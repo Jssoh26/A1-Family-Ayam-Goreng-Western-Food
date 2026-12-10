@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/* =========================================================
+   A1 Family design tokens — derived from the logo:
+   chick yellow, A1 green, beak orange, charcoal outline,
+   warm kopitiam cream paper.
+   ========================================================= */
+@theme {
+  --color-cream: #fff8ea;
+  --color-cream-deep: #fbecc9;
+  --color-paper: #fffdf7;
+  --color-charcoal: #1d1a16;
+  --color-ink: #2b2620;
+  --color-muted: #6e6458;
+  --color-line: #e8dcc2;
+  --color-yolk: #ffd23f;
+  --color-yolk-deep: #f4b400;
+  --color-leaf: #2f8f3a;
+  --color-leaf-deep: #1f6b2a;
+  --color-chili: #d8452b;
+  --color-beak: #f08a24;
+  --color-success: #2f8f3a;
+  --color-warning: #b7791f;
+  --color-danger: #c53030;
+  --color-info: #2b6cb0;
+
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(29 26 22 / 0.06), 0 8px 24px -12px rgb(29 26 22 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(29 26 22 / 0.08), 0 18px 40px -16px rgb(29 26 22 / 0.35);
+
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade: fade 0.5s ease both;
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--color-yolk); color: var(--color-charcoal); }
+
+:focus-visible { outline: 3px solid var(--color-leaf); outline-offset: 2px; border-radius: 6px; }
+
+/* Kopitiam tile texture used behind sections */
+.tile-bg {
+  background-color: var(--color-cream);
+  background-image:
+    linear-gradient(45deg, rgb(255 210 63 / 0.10) 25%, transparent 25%, transparent 75%, rgb(255 210 63 / 0.10) 75%),
+    linear-gradient(45deg, rgb(255 210 63 / 0.10) 25%, transparent 25%, transparent 75%, rgb(255 210 63 / 0.10) 75%);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Scroll-triggered reveal (see components/site/Reveal.tsx) */
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+.safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+.safe-x { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+
+/* Admin tables scroll horizontally on small screens instead of overflowing the page */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }

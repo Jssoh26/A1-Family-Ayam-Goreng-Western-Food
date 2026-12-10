@@ -1,0 +1,26 @@
+"use client";
+import { useActionState } from "react";
+import type { ActionResult } from "@/lib/action-result";
+import { FormMessage, SubmitButton } from "@/components/ui/ActionForm";
+import type { ButtonVariant } from "@/components/ui/styles";
+
+/** Like ActionForm, but displays a one-time secret (temp password / link) returned by the action. */
+export function SecretResultForm({ action, children, submitLabel, variant = "primary", confirm }: {
+  action: (p: ActionResult | null, fd: FormData) => Promise<ActionResult>; children: React.ReactNode; submitLabel: string; variant?: ButtonVariant; confirm?: string;
+}) {
+  const [state, formAction] = useActionState(action, null);
+  const secret = state?.ok ? (state.data?.secret as string | undefined) : undefined;
+  return (
+    <form action={formAction} className="space-y-3" onSubmit={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}>
+      {children}
+      <FormMessage state={state} />
+      {secret && (
+        <div className="rounded-xl border-2 border-dashed border-yolk-deep bg-yolk/15 p-3 text-sm">
+          <p className="font-semibold">{String(state?.data?.secretLabel ?? "")}</p>
+          <code className="mt-2 block rounded bg-white px-2 py-1.5 font-mono text-sm break-all select-all">{secret}</code>
+        </div>
+      )}
+      <SubmitButton label={submitLabel} variant={variant} />
+    </form>
+  );
+}

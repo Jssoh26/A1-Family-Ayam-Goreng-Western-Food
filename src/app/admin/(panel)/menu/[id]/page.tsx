@@ -1,0 +1,133 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { MenuItemForm } from "@/components/admin/MenuItemForm";
+import { PageHeader, Panel, Table, td } from "@/components/admin/Page";
+import { FoodImage } from "@/components/site/FoodImage";
+import { ActionForm } from "@/components/ui/ActionForm";
+import { Badge, StatusBadge } from "@/components/ui/Badge";
+import { Checkbox, Field } from "@/components/ui/Field";
+import { requirePage } from "@/lib/auth/guard";
+import { isUuid, type SP } from "@/lib/admin-query";
+import { db } from "@/lib/db";
+import { fmtDateTime } from "@/lib/format";
+import { menuCategoryOptions } from "@/lib/menu-admin";
+import { formatSGD } from "@/lib/money";
+import { imageAction, outletAvailabilityAction, updateCostAction, updateMenuItemAction, uploadMenuImageAction } from "../actions";
+
+export const metadata = { title: "Edit menu item" };
+
+export default async function EditMenuItem({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
+  const s = await requirePage("menu.view");
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const sql = db();
+  const [item] = await sql`select m.*, m.price::text as price, m.promo_price::text as promo_price, m.current_cost::text as current_cost, c.name as category
+                             from app.menu_items m join app.menu_categories c on c.id = m.category_id where m.id = ${id}`;
+  if (!item) notFound();
+  const manage = s.permissions.has("menu.manage");
+  const costs = s.permissions.has("menu.costs");
+  const [images, prices, costHist, outlets, cats] = await Promise.all([
+    sql`select * from app.menu_item_images where menu_item_id = ${id} order by is_cover desc, display_order, created_at`,
+    sql`select h.*, u.full_name from app.menu_item_price_history h left join app.users u on u.id = h.changed_by where menu_item_id = ${id} order by effective_from desc limit 50`,
+    costs ? sql`select h.*, u.full_name from app.menu_item_cost_history h left join app.users u on u.id = h.changed_by where menu_item_id = ${id} order by effective_from desc limit 50` : Promise.resolve([]),
+    sql`select o.id, o.name, coalesce(a.is_available, true) as available from app.outlets o
+          left join app.outlet_menu_availability a on a.outlet_id = o.id and a.menu_item_id = ${id} where o.status <> 'archived' order by o.display_order`,
+    menuCategoryOptions(),
+  ]);
+  const cover = images.find((i) => i.is_cover) ?? images[0];
+  const saved = (await searchParams).saved;
+  return (
+    <>
+      <PageHeader title={item.name as string} back={{ href: "/admin/menu", label: "Menu" }}
+        description={<><StatusBadge status={item.status as string} /> {item.needs_verification ? <Badge tone="yellow">needs verification</Badge> : null} · last updated {fmtDateTime(item.updated_at as Date)}</>}
+        actions={item.status === "published" ? <Link className="text-sm font-semibold text-leaf-deep underline" href={`/menu/${item.slug}`} target="_blank">View on website ↗</Link> : null} />
+      {saved && <p role="status" className="mb-4 rounded-xl bg-leaf/10 px-4 py-3 text-sm text-leaf-deep">Item created.</p>}
+      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+        <div className="space-y-6">
+          {manage ? <Panel title="Details"><MenuItemForm action={updateMenuItemAction} item={item} categories={cats} /></Panel> : (
+            <Panel title="Details"><p className="text-sm">{item.category as string} · {item.price ? formatSGD(item.price as string) : "Price not set"}</p><p className="mt-2 text-sm text-muted">{(item.description as string) ?? ""}</p></Panel>
+          )}
+          <Panel title="Price history">
+            {prices.length === 0 ? <p className="text-sm text-muted">No price recorded yet.</p> : (
+              <Table head={["From", "To", "Price", "Promo", "Changed by", "Reason"]}>
+                {prices.map((p) => (
+                  <tr key={p.id as string}><td className={td}>{fmtDateTime(p.effective_from as Date)}</td><td className={td}>{p.effective_to ? fmtDateTime(p.effective_to as Date) : "current"}</td>
+                    <td className={td}>{formatSGD(p.price as string)}</td><td className={td}>{p.promo_price ? formatSGD(p.promo_price as string) : "—"}</td>
+                    <td className={td}>{(p.full_name as string) ?? "—"}</td><td className={td}>{(p.reason as string) ?? "—"}</td></tr>
+                ))}
+              </Table>
+            )}
+          </Panel>
+          {costs && (
+            <Panel title="Cost per serving">
+              <p className="mb-3 text-sm text-muted">Used to calculate cost of goods sold. Each sale stores the cost at the time of sale, so changing it here doesn&apos;t alter past profit figures.
+                Current: <strong className="text-ink">{item.current_cost ? formatSGD(item.current_cost as string) : "unknown"}</strong>{item.cost_is_estimate && item.current_cost ? " (estimate)" : ""}</p>
+              <ActionForm action={updateCostAction} submitLabel="Update cost" resetOnSuccess confirm="Update the cost? It applies to sales recorded from now on.">
+                <input type="hidden" name="id" value={id} />
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field label="New cost $" name="cost" inputMode="decimal" required />
+                  <Field label="Source" name="source" maxLength={120} placeholder="e.g. recipe costing Dec 2026" className="sm:col-span-2" />
+                </div>
+                <Checkbox label="This is an estimate" name="is_estimate" defaultChecked />
+              </ActionForm>
+              {costHist.length > 0 && <div className="mt-4"><Table head={["From", "To", "Cost", "Estimate", "By", "Source"]}>
+                {costHist.map((c) => (
+                  <tr key={c.id as string}><td className={td}>{fmtDateTime(c.effective_from as Date)}</td><td className={td}>{c.effective_to ? fmtDateTime(c.effective_to as Date) : "current"}</td>
+                    <td className={td}>{formatSGD(c.unit_cost as string)}</td><td className={td}>{c.is_estimate ? "yes" : "no"}</td><td className={td}>{(c.full_name as string) ?? "—"}</td><td className={td}>{(c.source as string) ?? "—"}</td></tr>
+                ))}
+              </Table></div>}
+            </Panel>
+          )}
+        </div>
+        <div className="space-y-6">
+          <Panel title="Website preview">
+            <div className="overflow-hidden rounded-2xl border border-line">
+              <FoodImage image={cover ? { path: cover.storage_path as string, alt: cover.alt_text as string, isRealPhoto: cover.is_real_photo as boolean } : null} name={item.name as string} className="aspect-[4/3]" sizes="22rem" />
+              <div className="p-3">
+                <p className="font-display text-lg font-bold">{item.name as string}</p>
+                <p className="text-sm font-semibold">{item.price ? formatSGD(item.price as string) : "Ask at stall"}</p>
+                {!item.is_available && <Badge tone="red">Unavailable today</Badge>}
+              </div>
+            </div>
+          </Panel>
+          <Panel title="Photos">
+            {images.length === 0 && <p className="mb-3 text-sm text-muted">No photos yet — the website shows a branded “photo coming soon” tile.</p>}
+            <ul className="space-y-3">
+              {images.map((img) => (
+                <li key={img.id as string} className="flex gap-3">
+                  <FoodImage image={{ path: img.storage_path as string, alt: img.alt_text as string, isRealPhoto: img.is_real_photo as boolean }} name="" className="size-20 shrink-0 rounded-lg" sizes="80px" />
+                  <div className="min-w-0 text-xs">
+                    <p className="truncate">{img.alt_text as string}</p>
+                    {img.is_cover ? <Badge tone="green">cover</Badge> : null} {!img.is_real_photo && <Badge>illustration</Badge>}
+                    {manage && (
+                      <div className="mt-1 flex gap-2">
+                        {!img.is_cover && <ActionForm action={imageAction} hideSubmit className="space-y-0"><input type="hidden" name="image_id" value={img.id as string} /><input type="hidden" name="op" value="cover" /><button className="font-semibold text-leaf-deep hover:underline">Make cover</button></ActionForm>}
+                        <ActionForm action={imageAction} hideSubmit className="space-y-0" confirm="Remove this photo?"><input type="hidden" name="image_id" value={img.id as string} /><input type="hidden" name="op" value="delete" /><button className="font-semibold text-danger hover:underline">Remove</button></ActionForm>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {manage && (
+              <ActionForm action={uploadMenuImageAction} submitLabel="Upload photo" resetOnSuccess className="mt-4 border-t border-line pt-4">
+                <input type="hidden" name="id" value={id} />
+                <Field label="Image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required hint="JPG, PNG or WebP, up to 5 MB" />
+                <Field label="Alt text" name="alt_text" required maxLength={200} placeholder="e.g. Chicken chop with fries and coleslaw" />
+                <Checkbox label="This is a real photo of our dish" name="is_real_photo" defaultChecked hint="Untick for illustrations — the site labels them as such" />
+              </ActionForm>
+            )}
+          </Panel>
+          {manage && outlets.length > 0 && (
+            <Panel title="Availability by outlet">
+              <ActionForm action={outletAvailabilityAction} submitLabel="Save availability">
+                <input type="hidden" name="id" value={id} />
+                {outlets.map((o) => <Checkbox key={o.id as string} label={o.name as string} name={`outlet_${o.id}`} defaultChecked={o.available as boolean} />)}
+              </ActionForm>
+            </Panel>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

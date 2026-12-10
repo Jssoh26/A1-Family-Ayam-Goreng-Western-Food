@@ -1,0 +1,156 @@
+# PROJECT LOG: A1 Family website and admin platform
+
+> **Read this first.** This is the handoff record for anyone, human or AI assistant, continuing the project. It says what exists, why it was built that way, what has been verified, and what is still open. Append a dated entry at the bottom whenever you make significant changes.
+
+## 1. What this project is
+
+A production-quality customer website and internal business platform for **A1 Family Ayam Goreng & Western Food**, a Singapore kopitiam Western-food stall.
+
+- Motto: *"A Taste of the Good Old Days. Made for Today."*
+- Supporting line: *"Old-School Western. Heart of Singapore."*
+
+One Next.js app serves both the public site and `/admin`. They share one PostgreSQL database (Supabase in production) through server-side code only.
+
+The owner plans a **mobile app later**. Section 7 explains how to reuse this backend.
+
+## 2. Verified business facts (do not invent others)
+
+| Fact | Value | Source / status |
+|---|---|---|
+| Name | A1 Family Ayam Goreng & Western Food | Owner |
+| UEN | 52930349C | Owner-provided ACRA info |
+| Registered | 10 Oct 2000 | ACRA. Site says "Registered in Singapore since 2000" and computes years dynamically. |
+| Entity type | Partnership | **Subject to verification** (setting `business.entity_type`) |
+| Status | Live | ACRA |
+| Registered address | — | **Deliberately not published** |
+| Historical outlet 1 | Blk 477 Tampines St 43 #01-192 | **Unverified as current.** Seeded `pending_verification`, hidden publicly. |
+| Historical outlet 2 | Blk 406 Tampines St 41, Everyday Come Coffeeshop #01-06 | **Unverified as current.** Seeded `pending_verification`, hidden publicly. |
+| Press | Tidbits (2019) https://tidbitsmag.com/western-food-stalls/ ; AHAT blog (8 Dec 2012) https://ahat247.wordpress.com/2012/12/08/a1-family-ayam-goreng-western-food-everyday-come-coffeeshop/ | Linked only; content not copied |
+| Social | Instagram https://www.instagram.com/a1_family_ayam_goreng/ ; Facebook https://www.facebook.com/a1familyayamgoreng477/ | Linked only; nothing scraped or embedded |
+| Menu | 31 items transcribed from the owner's two menu-board photos (`public/brand/menu-board-*.jpg`) | **Prices not entered.** The photos were not legible enough to read prices reliably. Items are published as "Ask at stall" with `needs_verification = true`. |
+| Halal / food-safety certifications | none claimed | Do not claim any unless verified |
+| Reviews | none seeded | Never fabricate. Admins add genuine ones with a source link or permission note. |
+
+The owner said (2nd message): *"the admin can populate the backend, you are free to use any placeholder item/image in the mean time."* As a result, the menu uses text-only placeholders, and food photos are left empty. There are no stock or AI images presented as the real food.
+
+## 3. Architecture and key decisions (with reasons)
+
+| Decision | Why |
+|---|---|
+| **Next.js 16 App Router**, Server Components + Server Actions; `src/proxy.ts` (Next 16's renamed middleware) | One deployable for site + admin; no client-side DB access; first-class server mutations |
+| **postgres.js direct to Postgres as restricted role `a1_app`**, not supabase-js from the browser | Guarantees the browser can never hit the DB; RLS + grants give a second layer; `prepare:false` for Supabase's transaction pooler |
+| **Custom auth** (Argon2id, server sessions, TOTP), not Supabase Auth | The brief needed admin-only account creation, enforced MFA for admins, forced password change, lockout, an immutable audit trail and no tokens in localStorage, all enforced server-side. Supabase Auth would have put JWTs in the browser and split the user model. |
+| **Supabase used for Postgres + private Storage only** | Storage is reached server-side with the service-role key (never in the browser) |
+| **Money as integer cents** in JS, `numeric(12,2)` in SQL | No float errors; DB CHECK constraints re-verify totals |
+| **Sale lines snapshot price and cost**; price and cost history tables | "Price changes never alter past transactions" |
+| **Corrections void and re-record**; adjustments are separate signed rows; DB trigger blocks editing financial fields | Original records are preserved; history can be audited |
+| **"Incomplete data" instead of a profit figure** when any sale lacks a cost | Avoids misleading financials |
+| **Two COGS methods** (item-cost default, purchases); ingredient purchases are shown separately under item-cost | Prevents double counting |
+| **AI extraction**: `claude-opus-5-5`, `beta.messages.parse` with a Zod schema, no tools, server-only, a document-is-data system prompt, deterministic validation, human approval always | Brief: never auto-approve; documents are untrusted |
+| **Audit log append-only** at the DB level (grant + trigger for every role) | "Audit logs must not be editable or deletable…" |
+| **Consent-gated, anonymous analytics** (no cookies) | PDPA; clicks never presented as purchases |
+| **Charts are hand-written SVG**, colour-blind-validated blue `#257de0` / orange `#f47230` (the brand palette failed a CVD check), single axis, tooltips, table view | No chart dependency; accessible |
+| **No QR library** for MFA set-up (otpauth link + setup key instead) | Avoids an unnecessary dependency |
+| `revalidateTag(tag, { expire: 0 })` through the `invalidate()` helper (`src/lib/revalidate.ts`); public data cached with `unstable_cache` + tags | Next 16 API; admin edits show up immediately |
+| Root layout reads `headers()` (nonce CSP), so pages render dynamically | A strict nonce-based CSP needs a per-request nonce |
+
+### Important Next.js 16 specifics (read `node_modules/next/dist/docs/` before changing framework code)
+
+- Middleware is `src/proxy.ts`, exporting `proxy`.
+- `revalidateTag` requires a second argument.
+- `experimental.serverActions.bodySizeLimit = "11mb"` is set for uploads.
+- Setting a cookie inside a Server Action makes the router re-render the current page. That caused a bug (fixed 2026-12-10): the MFA set-up page redirected away before showing the recovery codes. Pages that show one-time secrets after an action must keep rendering the same client component.
+
+## 4. Map of the code
+
+- `src/lib/`:
+  - auth: `auth/{session,login,guard,password,password-policy,totp,tokens,permissions}.ts`
+  - money and finance: `money.ts`, `periods.ts`, `finance-calc.ts` (pure), `finance.ts` (queries)
+  - business data: `sales.ts`, `expenses.ts`, `documents.ts`, `promotions-calc.ts` (pure), `promotions.ts` (locked redemption), `public-data.ts`, `content.ts`, `settings.ts`
+  - AI: `ai/{schema,extract,validate,run}.ts`
+  - infrastructure: `storage.ts` (local/supabase + magic-byte validation), `audit.ts`, `rate-limit.ts`, `crypto.ts`, `env.ts`, `export.ts` (CSV/XLSX), `safe-action.ts`
+- `src/app/(site)/`: public pages.
+- `src/app/admin/(auth)/`: sign-in, MFA, reset, invite, forced password change, MFA set-up.
+- `src/app/admin/(panel)/<module>/`: `page.tsx` + `actions.ts` for dashboard, analytics, sales, expenses, receipts, menu, outlets, promotions, enquiries, content, reviews, users, audit-logs, security, settings, account.
+- `src/app/api/admin/`: documents (upload, file, extract) and export. `src/app/api/events` (analytics). `src/app/api/cron/maintenance`.
+- `supabase/migrations/`: schema (see `docs/DATABASE_SCHEMA.md`).
+- `scripts/`: `migrate.mjs`, `create-admin.mjs`, `check-sql.mjs`.
+- `tests/`: `unit/` (Vitest), `integration/` (Vitest against local Postgres), `e2e/` (Playwright).
+
+## 5. Verification status (what has actually been run)
+
+**2026-12-10.** All run in the build container, against PostgreSQL 16 locally (`a1dev`) and a production build (`next build` + `next start`).
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | pass |
+| `eslint .` | pass (0 problems) |
+| `next build` | pass (71 routes) |
+| `node scripts/check-sql.mjs` (PREPAREs 258 SQL statements against the schema) | pass. It first found **6 real bugs** (audit queries used `created_at` instead of `occurred_at`; a missing `expense_categories.description` column), which were fixed. |
+| `npm test` (Vitest unit) | **84/84 pass**. Covers money, periods, finance definitions, promotions, TOTP RFC vector, password policy, audit redaction, CSV injection, AI validation. It found a real bug: `toCents("17,00.5")` was accepted as $1,700.50. Fixed: thousands separators must be correctly placed. |
+| `npm run test:integration` (as `a1_app`) | **12/12 pass**. Covers RLS on every table, no PUBLIC grants, append-only audit log, sales immutability, price-history isolation, 10-way concurrent redemption with limit 1 producing exactly 1, phone stored as a hash. |
+| `npm run test:e2e` (Playwright, Chromium) | **32/32 pass**. Covers MFA-first then password-change onboarding, TOTP and single-use recovery codes, all 24 admin pages render with noindex, manual sale with server-side totals, logout, unauthenticated redirects and 401s, CSRF 403s, staff RBAC 403s with audit, upload spoofing/SVG rejected, lockout, security headers, public pages/SEO/404/consent. It found a real bug: recovery codes were never displayed after MFA enrolment. Fixed. |
+
+**Not verified here:**
+
+- A real Supabase project. The API host was blocked in the build environment, so deployment steps are documented but were not executed.
+- A live Claude API call. No key was available: the extraction code path, schema and validation are unit-tested, but the network call itself was not exercised.
+- Email sending (Resend), Turnstile and the Google Maps embed (all optional, all off without keys).
+- Real mobile devices. Layouts were built mobile-first but tested only in desktop Chromium.
+
+## 6. Open items and next steps
+
+### Owner
+
+1. Confirm which outlet address(es) are current, then activate them in the admin.
+2. Enter menu prices and costs, verify the transcribed names, and upload real food photos.
+3. Fill in the founder story placeholders in Content; verify timeline entries.
+4. Confirm the entity type (Partnership) against the latest ACRA profile.
+5. Decide on optional services: email, Turnstile, Maps key, AI key.
+
+### Engineering
+
+1. Deploy (`docs/DEPLOYMENT.md`). On Vercel, set the max upload size to 4 MB (platform body limit).
+2. Experiments: wire variant assignment into public pages. The schema and admin exist; nothing is shown to visitors yet.
+3. Automatic deletion of documents past `retention_until`. Currently it is only recorded.
+4. Optional: QR code on MFA set-up; image compression before upload; POS import (`source = 'pos_import'` is reserved).
+5. Re-run `node scripts/check-sql.mjs` after any SQL change. It catches column and table typos that TypeScript cannot.
+
+## 7. For the future mobile app
+
+- **Reuse the database and business logic, not the cookie sessions.**
+  - Add a versioned JSON API under `src/app/api/v1/` that reuses the pure modules: `finance-calc`, `promotions-calc`, `money`, `periods`, `ai/validate`.
+  - Reuse the data functions in `src/lib/*` as well.
+- **Auth for the app:**
+  - Add a token flow (short-lived access tokens plus rotating refresh tokens stored hashed, like `user_sessions`), kept in the platform secure store. Never AsyncStorage/localStorage.
+  - Keep MFA.
+  - Enforce the same permission checks: write a `requireBearer(req, perm)` equivalent of `requireApi`.
+- **Customer-facing features** (the `user` role exists but has no access today) should get their own permission set. Never reuse staff permissions.
+- **Public data** (menu, outlets, promotions, content) is already shaped for an API by `src/lib/public-data.ts`.
+
+## 8. Conventions for whoever continues
+
+- Never invent business facts, prices, reviews or financial data. Ask the owner.
+- Every mutation must:
+  - call `requireAction(permission)` (or `requireApi` in route handlers);
+  - validate its input with Zod;
+  - run multi-step writes in `db().begin()`;
+  - call `auditTx` or `audit`;
+  - call `invalidate(...)` for public data.
+- Never edit an applied migration; add a new one, and give new tables RLS + the `a1_app` policy + grants.
+- Never expose secrets to the client (`NEXT_PUBLIC_` only for genuinely public keys). Never log credentials.
+- Run the full check list in `docs/DEPLOYMENT.md` § "Running tests before a release" and record results here. Don't claim a test passes unless it was run.
+- Commits end with the co-author trailer used in this repository's history.
+
+## 9. Change log
+
+### 2026-12-10: initial build (Claude Code session)
+
+- Built the whole public site, the admin platform (16 modules), the database (5 migrations), the auth and security layer, AI receipt import, exports, documentation and three test suites.
+- Bugs found by testing and fixed the same day:
+  - MFA recovery codes not shown after enrolment;
+  - wrong audit-log column in 3 queries;
+  - missing `expense_categories.description`;
+  - lenient thousands-separator parsing;
+  - React lint errors (setState in effects).
+- Delivery status at the end of the session: see the final report in the conversation and the git history.
