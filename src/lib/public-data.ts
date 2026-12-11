@@ -1,4 +1,5 @@
 import "server-only";
+import { formatPressDate, mediaSrc, type DatePrecision } from "./press-date";
 import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import { TAGS } from "./settings";
@@ -124,22 +125,47 @@ export const getPublicReviews = unstable_cache(
   { tags: [TAGS.reviews], revalidate: 300 },
 );
 
-export interface TimelineEntry { id: string; year: number; dateLabel: string | null; title: string; body: string; sourceLabel: string | null; sourceUrl: string | null }
-export interface MediaFeature { id: string; publication: string; title: string; url: string; year: number | null; summary: string | null }
+export interface TimelineEntry {
+  id: string; year: number; dateLabel: string | null; title: string; body: string; sourceLabel: string | null; sourceUrl: string | null;
+  image: { path: string; alt: string; caption: string | null; credit: string | null } | null;
+}
+export interface MediaFeature {
+  id: string; publication: string; title: string; url: string; year: number | null; summary: string | null;
+  /** Only set when the date was checked on the article; formatted at its verified precision. */
+  dateText: string | null; dateIso: string | null;
+  logo: { src: string; alt: string } | null; thumbnail: { src: string; alt: string } | null;
+}
 export interface SocialPost { id: string; platform: string; postUrl: string; imagePath: string | null; caption: string | null }
 
 export const getHeritage = unstable_cache(
   async (): Promise<{ timeline: TimelineEntry[]; media: MediaFeature[]; social: SocialPost[] }> => {
     const sql = db();
     const [timeline, media, social] = await Promise.all([
-      sql`select id, year, date_label, title, body, source_label, source_url from app.timeline_entries
-           where is_published and is_verified order by year, display_order`,
-      sql`select id, publication, title, url, year, summary from app.media_features where is_published order by display_order, year desc`,
+      sql`select id, year, date_label, title, body, source_label, source_url, image_path, image_alt, image_caption, image_credit, image_is_real
+            from app.timeline_entries where is_published and is_verified order by year, display_order`,
+      sql`select id, publication, title, url, year, summary, published_on::text as published_on, date_precision, date_verified,
+                 logo_path, logo_alt, thumbnail_path, thumbnail_alt, thumbnail_permission
+            from app.media_features where is_published order by display_order, published_on desc nulls last`,
       sql`select id, platform, post_url, image_path, caption from app.social_posts where is_published order by display_order limit 12`,
     ]);
     return {
-      timeline: timeline.map((t) => ({ id: t.id as string, year: t.year as number, dateLabel: t.date_label as string | null, title: t.title as string, body: t.body as string, sourceLabel: t.source_label as string | null, sourceUrl: t.source_url as string | null })),
-      media: media.map((m) => ({ id: m.id as string, publication: m.publication as string, title: m.title as string, url: m.url as string, year: m.year as number | null, summary: m.summary as string | null })),
+      timeline: timeline.map((t) => ({
+        id: t.id as string, year: t.year as number, dateLabel: t.date_label as string | null, title: t.title as string, body: t.body as string,
+        sourceLabel: t.source_label as string | null, sourceUrl: t.source_url as string | null,
+        // Real photographs only (also enforced by a database constraint).
+        image: t.image_path && t.image_is_real ? { path: mediaSrc(t.image_path as string), alt: t.image_alt as string, caption: t.image_caption as string | null, credit: t.image_credit as string | null } : null,
+      })),
+      media: media.map((m) => {
+        const verified = Boolean(m.date_verified);
+        return {
+          id: m.id as string, publication: m.publication as string, title: m.title as string, url: m.url as string,
+          year: verified ? (m.year as number | null) : null, summary: m.summary as string | null,
+          dateText: verified ? formatPressDate(m.published_on as string | null, m.date_precision as DatePrecision) : null,
+          dateIso: verified && m.published_on ? (m.date_precision === "day" ? (m.published_on as string) : m.date_precision === "month" ? (m.published_on as string).slice(0, 7) : (m.published_on as string).slice(0, 4)) : null,
+          logo: m.logo_path ? { src: mediaSrc(m.logo_path as string), alt: (m.logo_alt as string) || (m.publication as string) } : null,
+          thumbnail: m.thumbnail_path && m.thumbnail_permission ? { src: mediaSrc(m.thumbnail_path as string), alt: m.thumbnail_alt as string } : null,
+        };
+      }),
       social: social.map((s) => ({ id: s.id as string, platform: s.platform as string, postUrl: s.post_url as string, imagePath: s.image_path as string | null, caption: s.caption as string | null })),
     };
   },

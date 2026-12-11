@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useContext, useEffect, useMemo, useState } from "react";
 import type { ActionResult } from "@/lib/action-result";
-import { FormMessage, FormSuccessContext, SubmitButton } from "@/components/ui/ActionForm";
+import { FormMessage, FormPendingContext, FormSuccessContext, SubmitButton, useSubmitKeepingValues } from "@/components/ui/ActionForm";
 import { cx, input, label } from "@/components/ui/styles";
 
 export interface MenuOption { id: string; name: string; price: string | null; category: string }
@@ -17,6 +17,7 @@ export function SaleForm({ action, menu, outlets, payments, defaults, extra, sub
   defaults: { occurredAt: string; outletId?: string; paymentMethodId?: string; referenceNo?: string; notes?: string; discount?: string; tax?: string; lines?: Omit<Line, "key">[]; correctedFrom?: string };
 }) {
   const [state, formAction] = useActionState(action, null);
+  const { pending, submit } = useSubmitKeepingValues(formAction);
   const onSuccess = useContext(FormSuccessContext);
   useEffect(() => { if (state?.ok) onSuccess?.(state); }, [state, onSuccess]);
   const [seq, setSeq] = useState(1 + (defaults.lines?.length ?? 0));
@@ -30,7 +31,8 @@ export function SaleForm({ action, menu, outlets, payments, defaults, extra, sub
   const total = subtotal - cents(discount || "0");
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} className="space-y-6" onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); }}>
+      <FormPendingContext.Provider value={pending}>
       {onSuccess && <input type="hidden" name="_from" value="list" />}
       {defaults.correctedFrom && <input type="hidden" name="corrected_from" value={defaults.correctedFrom} />}
       <input type="hidden" name="lines" value={JSON.stringify(lines.map((l) => ({ menuItemId: l.menuItemId || null, name: l.name, quantity: l.quantity, unitPrice: l.unitPrice })))} />
@@ -108,6 +110,7 @@ export function SaleForm({ action, menu, outlets, payments, defaults, extra, sub
       {extra}
       <FormMessage state={state} />
       <SubmitButton label={submitLabel ?? (defaults.correctedFrom ? "Save correction (voids the original)" : "Record sale")} />
+      </FormPendingContext.Provider>
     </form>
   );
 }

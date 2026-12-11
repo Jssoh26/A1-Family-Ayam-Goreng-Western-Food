@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useContext, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/action-result";
-import { FormMessage, FormSuccessContext, SubmitButton } from "@/components/ui/ActionForm";
+import { FormMessage, FormPendingContext, FormSuccessContext, SubmitButton, useSubmitKeepingValues } from "@/components/ui/ActionForm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { ButtonVariant } from "@/components/ui/styles";
 
@@ -10,6 +10,7 @@ export function SecretResultForm({ action, children, submitLabel, variant = "pri
   action: (p: ActionResult | null, fd: FormData) => Promise<ActionResult>; children: React.ReactNode; submitLabel: string; variant?: ButtonVariant; confirm?: string;
 }) {
   const [state, formAction] = useActionState(action, null);
+  const { pending, submit } = useSubmitKeepingValues(formAction);
   const secret = state?.ok ? (state.data?.secret as string | undefined) : undefined;
   const ref = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
@@ -18,10 +19,15 @@ export function SecretResultForm({ action, children, submitLabel, variant = "pri
   useEffect(() => { if (state?.ok) onSuccess?.(state); }, [state, onSuccess]);
   return (
     <form ref={ref} action={formAction} className="space-y-3" onSubmit={(e) => {
-      if (!confirm || confirmed.current) { confirmed.current = false; return; }
       e.preventDefault();
-      if (ref.current?.reportValidity()) setAsking(true);
+      if (confirm && !confirmed.current) {
+        if (ref.current?.reportValidity()) setAsking(true);
+        return;
+      }
+      confirmed.current = false;
+      submit(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
     }}>
+      <FormPendingContext.Provider value={pending}>
       {children}
       <FormMessage state={state} />
       {secret && (
@@ -35,6 +41,7 @@ export function SecretResultForm({ action, children, submitLabel, variant = "pri
         <ConfirmDialog open={asking} options={{ title: confirm, confirmLabel: submitLabel, tone: variant === "danger" ? "danger" : "default" }}
           onClose={() => setAsking(false)} onConfirm={() => { setAsking(false); confirmed.current = true; ref.current?.requestSubmit(); }} />
       )}
+      </FormPendingContext.Provider>
     </form>
   );
 }

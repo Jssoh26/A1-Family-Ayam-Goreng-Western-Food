@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useActionState, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useActionState, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { ConfirmDialog, type ConfirmOptions } from "./ConfirmDialog";
 import { button, cx, type ButtonVariant } from "./styles";
@@ -13,7 +13,26 @@ type Action = (prev: ActionResult | null, formData: FormData) => Promise<ActionR
  */
 export const FormSuccessContext = createContext<((r: ActionResult) => void) | null>(null);
 
-/** Form wired to a Server Action with pending state and accessible feedback. */
+/** Pending state of the surrounding form, for submit buttons (see useSubmitKeepingValues). */
+export const FormPendingContext = createContext<boolean | null>(null);
+
+/**
+ * Submits a form to its action inside a transition instead of through the form's
+ * `action` prop. React 19 resets every field of a form submitted via `action` once
+ * the action finishes, even when the server rejected the input, which wipes what
+ * the person typed. Call `submit` from onSubmit after `preventDefault()`. Keep
+ * `action={formAction}` on the form too, so it still works without JavaScript.
+ */
+export function useSubmitKeepingValues(formAction: (fd: FormData) => void) {
+  const [pending, start] = useTransition();
+  const submit = useCallback((form: HTMLFormElement, submitter?: HTMLElement | null) => {
+    const fd = new FormData(form, submitter ?? null);
+    start(() => formAction(fd));
+  }, [formAction]);
+  return { pending, submit };
+}
+
+/** Form wired to a Server Action with pending state and accessible feedback. Fields keep their values when the server rejects them. */
 export function ActionForm({
   action, children, submitLabel = "Save", submitVariant = "primary", className, resetOnSuccess = false, confirm, hideSubmit = false,
 }: {
@@ -24,6 +43,7 @@ export function ActionForm({
   hideSubmit?: boolean;
 }) {
   const [state, formAction] = useActionState(action, null);
+  const { pending, submit } = useSubmitKeepingValues(formAction);
   const ref = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
   const [asking, setAsking] = useState(false);
@@ -31,6 +51,8 @@ export function ActionForm({
   useEffect(() => {
     if (!state?.ok) return;
     if (resetOnSuccess) ref.current?.reset();
+    // A saved upload shouldn't be sent again by the next save.
+    ref.current?.querySelectorAll<HTMLInputElement>('input[type="file"]').forEach((f) => { f.value = ""; });
     onSuccess?.(state);
   }, [state, resetOnSuccess, onSuccess]);
   const opts: ConfirmOptions | null = !confirm ? null : typeof confirm === "string"
@@ -42,11 +64,16 @@ export function ActionForm({
       action={formAction}
       className={cx("space-y-4", className)}
       onSubmit={(e) => {
-        if (!opts || confirmed.current) { confirmed.current = false; return; }
         e.preventDefault();
-        if (ref.current?.reportValidity()) setAsking(true);
+        if (opts && !confirmed.current) {
+          if (ref.current?.reportValidity()) setAsking(true);
+          return;
+        }
+        confirmed.current = false;
+        submit(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
       }}
     >
+      <FormPendingContext.Provider value={pending}>
       {onSuccess && <input type="hidden" name="_from" value="list" />}
       {children}
       <FormMessage state={state} />
@@ -55,12 +82,14 @@ export function ActionForm({
         <ConfirmDialog open={asking} options={opts} onClose={() => setAsking(false)}
           onConfirm={() => { setAsking(false); confirmed.current = true; ref.current?.requestSubmit(); }} />
       )}
+      </FormPendingContext.Provider>
     </form>
   );
 }
 
 export function SubmitButton({ label, variant = "primary", className }: { label: string; variant?: ButtonVariant; className?: string }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const pending = useContext(FormPendingContext) ?? status.pending;
   return (
     <button type="submit" disabled={pending} className={button(variant, "md", className)} aria-busy={pending}>
       {pending && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}

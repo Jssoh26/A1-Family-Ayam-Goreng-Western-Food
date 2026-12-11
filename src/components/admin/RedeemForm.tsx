@@ -1,13 +1,12 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { useActionState, useContext, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/action-result";
-import { FormMessage } from "@/components/ui/ActionForm";
+import { FormMessage, FormPendingContext, useSubmitKeepingValues } from "@/components/ui/ActionForm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { button, input, label } from "@/components/ui/styles";
 
 function Buttons() {
-  const { pending } = useFormStatus();
+  const pending = useContext(FormPendingContext) ?? false;
   const btn = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
   return (
@@ -27,8 +26,10 @@ function Buttons() {
 
 export function RedeemForm({ action, outlets }: { action: (p: ActionResult | null, fd: FormData) => Promise<ActionResult>; outlets: { id: string; name: string }[] }) {
   const [state, formAction] = useActionState(action, null);
+  const { pending, submit } = useSubmitKeepingValues(formAction);
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); }}>
+      <FormPendingContext.Provider value={pending}>
       <div className="grid gap-4 sm:grid-cols-2">
         <div><label className={label} htmlFor="code">Code *</label>
           <input id="code" name="code" required autoCapitalize="characters" autoComplete="off" className={input + " font-mono text-lg tracking-widest uppercase"} /></div>
@@ -47,6 +48,7 @@ export function RedeemForm({ action, outlets }: { action: (p: ActionResult | nul
       </div>
       <FormMessage state={state} />
       <Buttons />
+      </FormPendingContext.Provider>
     </form>
   );
 }

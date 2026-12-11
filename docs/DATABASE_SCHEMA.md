@@ -106,8 +106,11 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
 
 - **site_settings**: key → JSON value, with an `is_public` flag. Only public keys reach the website. Holds business facts, contact details, social URLs, feature switches, the COGS method and the MFA policy.
 - **content_entries** / **content_versions**: draft JSON, `published_version`, and an immutable version history (publish and revert each create a new version).
-- **timeline_entries**: the Our Story timeline. A `published` entry requires `verified`.
-- **media_features**: "As featured in" links (Tidbits 2019, AHAT 2012).
+- **timeline_entries**: the Our Journey timeline. A `published` entry requires `verified`. One optional photo (`image_path` under `public/journey/`, `image_alt`, `image_caption`, `image_credit`); a CHECK refuses a photo unless `image_is_real` is set and it has alt text, so only real photographs can be attached.
+- **media_features**: "Featured in" articles (Tidbits 2019, AHAT 8 Dec 2012).
+  - Date: `published_on` + `date_precision` (`day`/`month`/`year`) + `date_verified`. The site shows a date only when verified, and only to its precision.
+  - Optional `logo_path` (`/brand/press/…` shipped with the site, or `public/press/…` in storage) with `logo_alt`.
+  - Optional `thumbnail_path` + `thumbnail_alt`, allowed only with a recorded `thumbnail_permission` (CHECK).
 - **social_posts**: links to Instagram/Facebook posts chosen by an admin. Content is never scraped.
 - **reviews**:
   - Source: `source` (`google`/`facebook`/`instagram`/`direct_testimonial`), `source_url`, `permission_note`.

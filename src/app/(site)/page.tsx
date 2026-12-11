@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { FeaturedIn } from "@/components/site/FeaturedIn";
 import { FoodImage } from "@/components/site/FoodImage";
-import { ArrowIcon, ClockIcon, ExternalIcon, PinIcon, StarIcon } from "@/components/site/Icons";
+import { JourneyTimeline } from "@/components/site/JourneyTimeline";
+import { ArrowIcon, ClockIcon, PinIcon, StarIcon } from "@/components/site/Icons";
 import { Parallax } from "@/components/site/Parallax";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
@@ -197,47 +199,32 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ---------------- Timeline preview ---------------- */}
+      {/* ---------------- Our journey ---------------- */}
       {heritage.timeline.length > 0 && (
-        <section className="bg-charcoal py-16 text-cream sm:py-20" aria-labelledby="journey-title">
-          <div className="safe-x mx-auto max-w-6xl">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-yolk">Our journey</p>
-            <h2 id="journey-title" className="mt-2 font-display text-3xl font-bold sm:text-4xl">A neighbourhood story, told plate by plate</h2>
-            <ol className="mt-10 grid gap-5 md:grid-cols-4">
-              {heritage.timeline.map((t, i) => (
-                <Reveal as="li" key={t.id} delay={i * 80} className="relative rounded-2xl border border-white/10 bg-white/5 p-5">
-                  <p className="font-display text-3xl font-bold text-yolk">{t.dateLabel === "Today" ? "Today" : t.year}</p>
-                  <h3 className="mt-2 font-semibold text-cream">{t.title}</h3>
-                  <p className="mt-2 text-sm text-cream/70">{t.body}</p>
-                  {t.sourceUrl && (
-                    <a href={t.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-yolk hover:underline">
-                      Source: {t.sourceLabel} <ExternalIcon />
-                    </a>
-                  )}
-                </Reveal>
-              ))}
-            </ol>
+        <section className="overflow-x-clip bg-charcoal py-16 text-cream sm:py-24" aria-labelledby="journey-title">
+          <div className="safe-x mx-auto max-w-5xl">
+            <Reveal className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-yolk">Our journey</p>
+              <h2 id="journey-title" className="mt-2 font-display text-3xl font-bold sm:text-5xl">A neighbourhood story, told plate by plate</h2>
+            </Reveal>
+            <div className="mt-14">
+              <JourneyTimeline entries={heritage.timeline} tone="dark" />
+            </div>
+            <p className="mt-12 text-center">
+              <Link href="/our-story" className={button("outline", "md", "border-cream/60 text-cream hover:bg-cream hover:text-charcoal")}>Read our full story <ArrowIcon /></Link>
+            </p>
           </div>
         </section>
       )}
 
-      {/* ---------------- As featured in ---------------- */}
+      {/* ---------------- Featured in ---------------- */}
       {heritage.media.length > 0 && (
-        <section className="py-14" aria-labelledby="press-title">
+        <section className="bg-cream-deep/60 py-16 sm:py-20" aria-labelledby="press-title">
           <div className="safe-x mx-auto max-w-6xl">
-            <h2 id="press-title" className="text-center text-xs font-bold uppercase tracking-[0.25em] text-muted">As featured in</h2>
-            <ul className="mt-6 grid gap-4 md:grid-cols-2">
-              {heritage.media.map((m) => (
-                <li key={m.id}>
-                  <a href={m.url} target="_blank" rel="noopener noreferrer" className="group flex h-full flex-col rounded-2xl border border-line bg-paper p-6 transition hover:border-charcoal/30 hover:shadow-[var(--shadow-card)]">
-                    <span className="font-display text-2xl font-bold text-charcoal">{m.publication}</span>
-                    <span className="mt-1 text-sm text-muted">{m.title}{m.year ? ` · ${m.year}` : ""}</span>
-                    {m.summary && <span className="mt-3 text-sm text-ink/80">{m.summary}</span>}
-                    <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-leaf-deep group-hover:underline">Read the article <ExternalIcon /></span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <SectionHeading id="press-title" eyebrow="In the press" title="Featured in">
+              What food writers and bloggers have said about the stall.
+            </SectionHeading>
+            <div className="mt-10"><FeaturedIn media={heritage.media} /></div>
           </div>
         </section>
       )}

@@ -2,18 +2,20 @@
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { submitEnquiry } from "@/app/(site)/contact/actions";
-import { FormMessage, SubmitButton } from "../ui/ActionForm";
+import { FormMessage, FormPendingContext, SubmitButton, useSubmitKeepingValues } from "../ui/ActionForm";
 import { input, label } from "../ui/styles";
 import { track } from "./analytics";
 
 export function ContactForm({ token, outlets, turnstileSiteKey }: { token: string; outlets: { id: string; name: string }[]; turnstileSiteKey: string | null }) {
   const [state, action] = useActionState(submitEnquiry, null);
+  const { pending, submit } = useSubmitKeepingValues(action);
   useEffect(() => {
     if (state?.ok) track("enquiry_submit");
   }, [state]);
   if (state?.ok) return <FormMessage state={state} />;
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); }}>
+      <FormPendingContext.Provider value={pending}>
       <input type="hidden" name="ft" value={token} />
       <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden">
         <label>Leave this empty <input name="website" tabIndex={-1} autoComplete="off" /></label>
@@ -51,6 +53,7 @@ export function ContactForm({ token, outlets, turnstileSiteKey }: { token: strin
       </label>
       <FormMessage state={state} />
       <SubmitButton label="Send message" />
+      </FormPendingContext.Provider>
     </form>
   );
 }

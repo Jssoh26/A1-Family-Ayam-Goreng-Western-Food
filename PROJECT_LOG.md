@@ -185,3 +185,21 @@ The owner said (2nd message): *"the admin can populate the backend, you are free
 - Fix in `src/lib/db.ts`: `max_pipeline: 1`, plus `query_timeout: 30`, so a silent pooler produces an error instead of a hang. Regression test: `tests/integration/db-options.test.ts`.
 - The earlier "idle connection recycling" change (c64e401) was based on a wrong guess and has been reverted.
 - Local pgbouncer in transaction mode does NOT reproduce this; only the real Supavisor does.
+
+### 2026-12-11: UI/UX refinement brief: admin lists, navigation, Journey and Featured in
+
+- **Admin lists (phase 2):** every admin list (menu, menu categories, outlets, promotions, reviews, users, enquiries, receipts, sales, expenses, expense categories, suppliers, audit log, Our Journey, Featured in) now uses one toolkit:
+  - `src/lib/list.ts`, `src/lib/lists/*`, and `src/components/admin/list/*`;
+  - server-side paging (10 per page) with numbering that continues across pages, jump to page, and "Showing x–y of N";
+  - live debounced search that keeps filters; sortable columns;
+  - per-row edit and delete; bulk select (row, page, or all matching, capped at 500) with a confirmation dialog;
+  - "Create new" panels that hide the list, show a toast on save and refresh it.
+  - Financial records are voided with a reason, never deleted. The audit log is read-only. `window.confirm` was replaced by `ConfirmDialog`.
+- **Navigation (phase 3):** the public header keeps a fixed height and collapses to logo + menu button once scrolled. The menu panel closes on outside click, Escape or navigation, and focus returns to the button. `Reveal` gained variants and hides content only once JavaScript runs. `Parallax` is transform-only, runs only while on screen, and is off under reduced motion. The real stall photo (`public/brand/stall-front.jpg`, supplied by the owner) is used on the home and Our Story pages.
+- **Forms keep their values on errors:** React 19 resets a form submitted through its `action` prop even when the server rejects it, which wiped what the person typed. `useSubmitKeepingValues` in `ActionForm.tsx` submits inside a transition instead. It is used by ActionForm, SecretResultForm, SaleForm, RedeemForm and ContactForm, and those forms keep `action=` so they still work without JavaScript. File inputs are cleared after a successful save.
+- **Our Journey and Featured in (phase 4):** migration `20261211000001_journey_press.sql` (photos on timeline entries; verified date, precision, logo and permission-gated thumbnail on media features).
+  - Admin pages: `/admin/content/journey` and `/admin/content/press`.
+  - Public components: `JourneyTimeline` (scroll-filled line, alternating photo/text) and `FeaturedIn` (editorial cards).
+  - The Tidbits logo (`public/brand/press/tidbits-mag.png`) was supplied by the owner. AHAT has no logo on file, so its name is set in type.
+- **SQL Editor updates:** `scripts/build-setup-sql.mjs` now also writes `supabase/setup/updates/<migration>.sql`, one paste-ready file per migration. Tested on a scratch database: applying out of order is refused, a re-run is refused, and `npm run migrate` afterwards reports "up to date".
+- **Owner action needed:** paste `supabase/setup/updates/20261211000001_journey_press.sql` into the Supabase SQL Editor before deploying this code. The new pages query the new columns.

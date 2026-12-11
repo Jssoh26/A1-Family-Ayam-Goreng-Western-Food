@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ExternalIcon, FacebookIcon, InstagramIcon } from "@/components/site/Icons";
+import { FeaturedIn } from "@/components/site/FeaturedIn";
+import { FacebookIcon, InstagramIcon } from "@/components/site/Icons";
+import { JourneyTimeline } from "@/components/site/JourneyTimeline";
+import { Parallax } from "@/components/site/Parallax";
 import { Reveal } from "@/components/site/Reveal";
 import { TrackedLink } from "@/components/site/Track";
 import { button } from "@/components/ui/styles";
@@ -31,40 +34,33 @@ export default async function StoryPage() {
 
       <section className="safe-x mx-auto grid max-w-6xl gap-12 py-16 md:grid-cols-[1.2fr_1fr]">
         <div className="space-y-5 text-lg leading-relaxed text-ink">
-          {story?.paragraphs.map((p, i) => <Reveal key={i}><p>{p}</p></Reveal>)}
+          {story?.paragraphs.map((p, i) => <Reveal key={i} delay={Math.min(i, 4) * 60}><p>{p}</p></Reveal>)}
         </div>
         <div className="space-y-4">
-          <figure className="overflow-hidden rounded-[var(--radius-card)] bg-charcoal shadow-[var(--shadow-card)]">
-            <Image src="/brand/menu-board-stall.jpg" alt="The illuminated menu board above the A1 Ayam Goreng & Western Food stall" width={596} height={335} className="w-full" />
-            <figcaption className="px-4 py-3 text-xs text-cream/70">The menu board above our stall.</figcaption>
-          </figure>
-          <figure className="overflow-hidden rounded-[var(--radius-card)] bg-charcoal shadow-[var(--shadow-card)]">
+          <Reveal variant="right" as="figure" className="overflow-hidden rounded-[var(--radius-card)] bg-charcoal shadow-[var(--shadow-card)]">
+            <div className="overflow-hidden">
+              <Parallax speed={0.05} max={16} className="scale-110">
+                <Image src="/brand/stall-front.jpg" alt="The A1 Family Ayam Goreng & Western Food stall front, with its menu board of dishes and the chick mascot above the counter" width={595} height={336} className="w-full" />
+              </Parallax>
+            </div>
+            <figcaption className="px-4 py-3 text-xs text-cream/70">Our stall, with the menu board above the counter.</figcaption>
+          </Reveal>
+          <Reveal variant="right" delay={120} as="figure" className="overflow-hidden rounded-[var(--radius-card)] bg-charcoal shadow-[var(--shadow-card)]">
             <Image src="/brand/menu-board-closeup.jpg" alt="Close-up of the menu board: fried chicken, chicken chop, fish, rice and spaghetti dishes" width={447} height={447} className="w-full" />
             <figcaption className="px-4 py-3 text-xs text-cream/70">Fried chicken, chops, rice and spaghetti — the classics.</figcaption>
-          </figure>
+          </Reveal>
         </div>
       </section>
 
       {heritage.timeline.length > 0 && (
-        <section className="tile-bg py-16 sm:py-20" aria-labelledby="timeline-title">
-          <div className="safe-x mx-auto max-w-3xl">
-            <h2 id="timeline-title" className="text-center font-display text-3xl font-bold sm:text-4xl">Our journey</h2>
-            <ol className="relative mt-12 border-l-4 border-yolk pl-8">
-              {heritage.timeline.map((t) => (
-                <Reveal as="li" key={t.id} className="relative mb-10 last:mb-0">
-                  <span className="absolute -left-[2.85rem] top-1 flex size-9 items-center justify-center rounded-full bg-charcoal text-xs font-bold text-yolk ring-4 ring-cream" aria-hidden>●</span>
-                  <p className="text-sm font-bold uppercase tracking-wider text-chili">{t.dateLabel ?? t.year}</p>
-                  <h3 className="mt-1 font-display text-2xl font-bold text-charcoal">{t.title}</h3>
-                  <p className="mt-2 text-ink/85">{t.body}</p>
-                  {t.sourceUrl && (
-                    <a href={t.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-leaf-deep hover:underline">
-                      {t.sourceLabel ?? "Source"} <ExternalIcon />
-                    </a>
-                  )}
-                </Reveal>
-              ))}
-            </ol>
-            <p className="mt-10 text-center text-xs text-muted">Historical references describe the business at the time of writing; they are not a record of continuous operation at any one location.</p>
+        <section className="tile-bg overflow-x-clip py-16 sm:py-24" aria-labelledby="timeline-title">
+          <div className="safe-x mx-auto max-w-5xl">
+            <Reveal className="text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">Since {heritage.timeline[0].year}</p>
+              <h2 id="timeline-title" className="mt-2 font-display text-3xl font-bold sm:text-5xl">Our journey</h2>
+            </Reveal>
+            <div className="mt-14"><JourneyTimeline entries={heritage.timeline} /></div>
+            <p className="mx-auto mt-12 max-w-2xl text-center text-xs text-muted">Historical references describe the business at the time of writing; they are not a record of continuous operation at any one location.</p>
           </div>
         </section>
       )}
@@ -87,17 +83,8 @@ export default async function StoryPage() {
       {(heritage.media.length > 0 || info.instagram || info.facebook) && (
         <section className="bg-cream-deep py-16" aria-labelledby="press">
           <div className="safe-x mx-auto max-w-6xl">
-            <h2 id="press" className="font-display text-3xl font-bold">As featured in</h2>
-            <ul className="mt-6 grid gap-4 md:grid-cols-2">
-              {heritage.media.map((m) => (
-                <li key={m.id}>
-                  <a href={m.url} target="_blank" rel="noopener noreferrer" className="block rounded-2xl bg-paper p-6 hover:shadow-[var(--shadow-card)]">
-                    <span className="font-display text-xl font-bold">{m.publication}</span>
-                    <span className="block text-sm text-muted">{m.title}{m.year ? ` (${m.year})` : ""}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <h2 id="press" className="font-display text-3xl font-bold sm:text-4xl">{heritage.media.length > 0 ? "Featured in" : "Follow us"}</h2>
+            {heritage.media.length > 0 && <div className="mt-8"><FeaturedIn media={heritage.media} /></div>}
             {heritage.social.length > 0 && (
               <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {heritage.social.map((p) => (
