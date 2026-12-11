@@ -1,10 +1,6 @@
-import { OutletForm } from "@/components/admin/OutletForm";
-import { PageHeader, Panel } from "@/components/admin/Page";
-import { requirePage } from "@/lib/auth/guard";
-import { saveOutletAction } from "../actions";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Add outlet" };
-export default async function NewOutlet() {
-  await requirePage("outlets.manage");
-  return (<><PageHeader title="Add outlet" back={{ href: "/admin/outlets", label: "Outlets" }} /><Panel><OutletForm action={saveOutletAction} /></Panel></>);
+// The create form now lives on the outlets list ("New outlet"). Keep this address working for bookmarks.
+export default function NewOutlet() {
+  redirect("/admin/outlets?create=1");
 }

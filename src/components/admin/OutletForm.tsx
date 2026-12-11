@@ -10,7 +10,8 @@ export function OutletForm({ action, outlet }: { action: (p: ActionResult | null
   const v = (k: string) => (outlet?.[k] === null || outlet?.[k] === undefined ? "" : String(outlet[k]));
   const hours = (outlet?.opening_hours as Hours[] | undefined) ?? [];
   return (
-    <ActionForm action={action} submitLabel={outlet ? "Save outlet" : "Create outlet"}>
+    <ActionForm action={action} submitLabel={outlet ? "Save outlet" : "Create outlet"}
+      confirm={outlet ? "Save changes to this outlet? If it is active, the website updates immediately." : undefined}>
       {outlet && <input type="hidden" name="id" value={v("id")} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Outlet name" name="name" required maxLength={120} defaultValue={v("name")} />

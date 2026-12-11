@@ -35,7 +35,8 @@ export function PromotionForm({ action, d, outlets, items, categories }: {
   const [allOutlets, setAllOutlets] = useState(d.all_outlets ?? true);
   const [allItems, setAllItems] = useState(d.all_items ?? true);
   return (
-    <ActionForm action={action} submitLabel={d.id ? "Save promotion" : "Create as draft"}>
+    <ActionForm action={action} submitLabel={d.id ? "Save promotion" : "Create as draft"}
+      confirm={d.id ? "Save changes to this promotion? If it is active, customers see the new terms immediately." : undefined}>
       {d.id && <input type="hidden" name="id" value={d.id} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Promotion name" name="name" required maxLength={120} defaultValue={d.name} />

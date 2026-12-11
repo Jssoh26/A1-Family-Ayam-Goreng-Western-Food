@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { ToastProvider } from "@/components/ui/Toast";
 import { cx } from "@/components/ui/styles";
 import type { NavGroup } from "./nav";
 
@@ -67,7 +68,7 @@ export function AdminShell({ nav, user, logout, children }: {
           <aside className="absolute inset-y-0 left-0 w-72 bg-charcoal">{sidebar}</aside>
         </div>
       )}
-      <main id="admin-main" className="min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">{children}</main>
+      <main id="admin-main" className="min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-8"><ToastProvider>{children}</ToastProvider></main>
     </div>
   );
 }

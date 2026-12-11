@@ -1,17 +1,26 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionResult } from "@/lib/action-result";
 import { FormMessage } from "@/components/ui/ActionForm";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { button, input, label } from "@/components/ui/styles";
 
 function Buttons() {
   const { pending } = useFormStatus();
+  const btn = useRef<HTMLButtonElement>(null);
+  const [asking, setAsking] = useState(false);
   return (
     <div className="flex flex-wrap gap-3">
       <button name="mode" value="check" disabled={pending} className={button("outline")}>Check code</button>
-      <button name="mode" value="confirm" disabled={pending} className={button("primary")}
-        onClick={(e) => { if (!window.confirm("Record this redemption? It counts towards the promotion's limits.")) e.preventDefault(); }}>Confirm redemption</button>
+      <button ref={btn} name="mode" value="confirm" disabled={pending} className={button("primary")}
+        onClick={(e) => {
+          e.preventDefault();
+          if (btn.current?.form?.reportValidity()) setAsking(true);
+        }}>Confirm redemption</button>
+      <ConfirmDialog open={asking} onClose={() => setAsking(false)}
+        options={{ title: "Record this redemption?", description: "It counts towards the promotion's limits and appears in its report.", confirmLabel: "Record redemption" }}
+        onConfirm={() => { setAsking(false); /* requestSubmit does not fire click, so this won't re-open the dialog */ btn.current?.form?.requestSubmit(btn.current); }} />
     </div>
   );
 }

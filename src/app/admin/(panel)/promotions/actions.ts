@@ -11,6 +11,8 @@ import { generatePromoCode } from "@/lib/promotions-calc";
 import { checkOrRedeem } from "@/lib/promotions";
 import { invalidate } from "@/lib/revalidate";
 import { bool, optStr, safeAction, str, UserError } from "@/lib/safe-action";
+import { plural, resolveIds, safeBulk } from "@/lib/list";
+import { promotionFilters } from "@/lib/lists/promotions";
 
 const amt = z.string().nullable().transform((v, ctx) => {
   if (!v) return null;
@@ -93,6 +95,7 @@ export const savePromotionAction = safeAction("promotions.save", async (fd) => {
     return pid!;
   });
   invalidate("promotions");
+  if (!id && fd.get("_from") === "list") return ok(`Promotion "${v.name}" created as a draft.`, { href: `/admin/promotions/${newId}`, hrefLabel: "Open to activate" });
   if (!id) redirect(`/admin/promotions/${newId}?saved=1`);
   return ok("Promotion saved.");
 });
@@ -173,4 +176,30 @@ export const reverseRedemptionAction = safeAction("promotions.reverse", async (f
   await audit({ actorUserId: s.user.id, actorLabel: s.user.email, action: "promotions.reverse_redemption", resourceType: "promotion", resourceId: row.promotion_id as string, metadata: { ref: row.redemption_ref, reason } });
   invalidate("promotions");
   return ok(`Redemption ${row.redemption_ref} reversed.`);
+});
+
+/**
+ * Row/bulk actions. "Delete" archives the promotion (ending it if it is still running);
+ * redemptions and their discount history are never removed.
+ */
+const BULK_TRANSITIONS: Record<string, { from: string[]; to: string; done: string }> = {
+  pause: { from: ["active"], to: "paused", done: "paused" },
+  end: { from: ["active", "paused", "draft"], to: "ended", done: "ended" },
+  archive: { from: ["draft", "active", "paused", "ended"], to: "archived", done: "archived" },
+};
+export const promotionBulkAction = safeBulk("promotions", async (input) => {
+  const s = await requireAction("promotions.manage");
+  const op = z.enum(["pause", "end", "archive"]).parse(input.op);
+  const t = BULK_TRANSITIONS[op];
+  const sql = db();
+  const ids = await resolveIds(input, (sp, limit) => sql`select p.id from app.promotions p where ${promotionFilters(sql, sp).where} limit ${limit}`);
+  const rows = await sql.begin(async (tx) => {
+    const r = await tx`update app.promotions set status = ${t.to}, updated_by = ${s.user.id}
+                        where id = any(${ids}::uuid[]) and status = any(${t.from}::text[]) returning id, name`;
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: `promotions.bulk_${op}`, resourceType: "promotion", metadata: { ids: r.map((x) => x.id), names: r.map((x) => x.name) } });
+    return r;
+  });
+  invalidate("promotions");
+  const skipped = ids.length - rows.length;
+  return ok(`${plural(rows.length, "promotion")} ${t.done}.${skipped ? ` ${skipped} skipped (already ${t.to} or not allowed from their status).` : ""}`);
 });

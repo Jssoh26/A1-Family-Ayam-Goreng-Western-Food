@@ -9,6 +9,8 @@ import { fromSgLocalInput } from "@/lib/format";
 import { fromCents, toCents } from "@/lib/money";
 import { optStr, safeAction, str, UserError } from "@/lib/safe-action";
 import { insertSale, SaleSchema } from "@/lib/sales";
+import { plural, resolveIds, safeBulk } from "@/lib/list";
+import { saleFilters } from "@/lib/lists/sales";
 
 export const createSaleAction = safeAction("sales.create", async (fd) => {
   const s = await requireAction("sales.create");
@@ -46,6 +48,7 @@ export const createSaleAction = safeAction("sales.create", async (fd) => {
     });
     return sale;
   });
+  if (!correctedFrom && fd.get("_from") === "list") return ok(`Sale ${result.txnNo} recorded.`, { href: `/admin/sales/${result.id}`, hrefLabel: "View" });
   redirect(`/admin/sales/${result.id}?saved=1`);
 });
 
@@ -86,4 +89,26 @@ export const adjustSaleAction = safeAction("sales.adjust", async (fd) => {
       metadata: { txn_no: t.txn_no, adj_no: adj.adj_no, amount: fromCents(direction * amount), reason } });
   });
   return ok(`${kind === "refund" ? "Refund" : kind === "write_off" ? "Write-off" : "Correction"} recorded as a separate adjustment.`);
+});
+
+/**
+ * Row/bulk "delete" for sales: void with a reason. Sales are never deleted or edited; a voided
+ * sale stays on record (excluded from reports) and the database refuses deletes outright.
+ */
+export const saleBulkAction = safeBulk("sales", async (input) => {
+  const s = await requireAction("sales.adjust");
+  z.literal("void").parse(input.op);
+  const reason = z.string().trim().min(5, "Give a reason of at least 5 characters").max(300).parse(input.reason ?? "");
+  const sql = db();
+  const ids = await resolveIds(input, (sp, limit) => sql`select t.id from app.sales_transactions t where ${saleFilters(sql, sp).where} limit ${limit}`);
+  const rows = await sql.begin(async (tx) => {
+    const r = await tx`update app.sales_transactions set status = 'voided', voided_at = now(), voided_by = ${s.user.id}, void_reason = ${reason}
+                        where id = any(${ids}::uuid[]) and status = 'completed' returning id, txn_no`;
+    for (const x of r) {
+      await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: "sales.void", resourceType: "sales_transaction", resourceId: x.id as string, metadata: { txn_no: x.txn_no, reason, bulk: ids.length > 1 } });
+    }
+    return r;
+  });
+  const skipped = ids.length - rows.length;
+  return ok(`${plural(rows.length, "sale")} voided and kept on record.${skipped ? ` ${skipped} already voided.` : ""}`);
 });

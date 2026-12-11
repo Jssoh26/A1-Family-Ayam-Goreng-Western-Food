@@ -4,7 +4,7 @@ import { env } from "./env";
 
 // One pooled client per server process (reused across hot reloads in dev).
 // All queries use tagged templates => parameterised; never string-concatenate SQL.
-type Sql = postgres.Sql<Record<string, unknown>>;
+export type Sql = postgres.Sql<Record<string, unknown>>;
 const g = globalThis as unknown as { __a1sql?: Sql };
 
 export function db(): Sql {

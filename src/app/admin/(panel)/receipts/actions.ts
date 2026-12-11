@@ -12,6 +12,8 @@ import { fromCents, multiplyCents } from "@/lib/money";
 import { parseSgDate, sgDateString } from "@/lib/periods";
 import { bool, optStr, safeAction, str, UserError } from "@/lib/safe-action";
 import { insertSale, SaleSchema } from "@/lib/sales";
+import { plural, resolveIds, safeBulk } from "@/lib/list";
+import { documentFilters } from "@/lib/lists/documents";
 import { transactionFingerprint } from "@/lib/ai/validate";
 
 async function lockReviewable(tx: Tx, docId: string) {
@@ -88,4 +90,27 @@ export const rejectDocumentAction = safeAction("documents.reject", async (fd) =>
     await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: "documents.reject", resourceType: "document", resourceId: docId, metadata: { doc_no: d.doc_no, notes } });
   });
   return ok("Document rejected. No records were created.");
+});
+
+/**
+ * Row/bulk actions. Approved documents are evidence for sales and expenses and are never removed
+ * here. Others can be rejected (with a reason) or removed from the list (soft delete: the row and
+ * file are kept, marked deleted, so the audit trail stays intact).
+ */
+export const documentBulkAction = safeBulk("documents", async (input) => {
+  const s = await requireAction("documents.approve");
+  const op = z.enum(["reject", "delete"]).parse(input.op);
+  const sql = db();
+  const ids = await resolveIds(input, (sp, limit) => sql`select d.id from app.documents d where ${documentFilters(sql, sp).where} limit ${limit}`);
+  const reason = op === "reject" ? z.string().trim().min(3, "Say briefly why").max(300).parse(input.reason ?? "") : (input.reason ?? null);
+  const rows = await sql.begin(async (tx) => {
+    const r = op === "reject"
+      ? await tx`update app.documents set status = 'rejected', reviewed_by = ${s.user.id}, reviewed_at = now(), review_notes = ${reason}
+                  where id = any(${ids}::uuid[]) and deleted_at is null and status in ('needs_review', 'uploaded', 'failed') returning id, doc_no`
+      : await tx`update app.documents set deleted_at = now() where id = any(${ids}::uuid[]) and deleted_at is null and status <> 'approved' and status <> 'processing' returning id, doc_no`;
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: `documents.bulk_${op}`, resourceType: "document", metadata: { doc_nos: r.map((x) => x.doc_no), reason } });
+    return r;
+  });
+  const skipped = ids.length - rows.length;
+  return ok(`${plural(rows.length, "document")} ${op === "reject" ? "rejected" : "removed"}.${skipped ? ` ${skipped} skipped (approved or still processing).` : ""}`);
 });

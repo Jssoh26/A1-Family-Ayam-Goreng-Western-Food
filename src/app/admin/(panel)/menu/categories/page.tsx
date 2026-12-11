@@ -1,43 +1,53 @@
-import { PageHeader, Panel } from "@/components/admin/Page";
-import { ActionForm } from "@/components/ui/ActionForm";
-import { Checkbox, Field } from "@/components/ui/Field";
+import Link from "next/link";
+import { PageHeader } from "@/components/admin/Page";
+import { MenuCategoryForm } from "@/components/admin/ReferenceForms";
+import { AdminList } from "@/components/admin/list/AdminList";
+import { cells } from "@/components/admin/list/cells";
+import { DataTable, type BulkOp } from "@/components/admin/list/DataTable";
+import { ClearFilters, FilterSelect, SearchBox } from "@/components/admin/list/ListNav";
+import { Badge } from "@/components/ui/Badge";
 import { requirePage } from "@/lib/auth/guard";
+import type { SP } from "@/lib/admin-query";
 import { db } from "@/lib/db";
-import { saveMenuCategoryAction } from "../actions";
+import { PAGE_SIZE, pageInfo, redirectIfPastEnd } from "@/lib/list";
+import { simpleFilters } from "@/lib/lists/simple";
+import { menuCategoryBulkAction, saveMenuCategoryAction } from "../actions";
 
 export const metadata = { title: "Menu categories" };
 
-export default async function MenuCategories() {
+const BULK: BulkOp[] = [
+  { op: "hide", label: "Hide", confirm: { title: "Hide these categories from the website?", description: "Their items disappear from the public menu until shown again.", confirmLabel: "Hide" } },
+  { op: "show", label: "Show", confirm: { title: "Show these categories on the website?", confirmLabel: "Show" } },
+  { op: "delete", label: "Delete", tone: "danger", confirm: { title: "Delete these categories?", description: "Only empty categories are deleted. Categories that still contain items are kept (hide them instead).", confirmLabel: "Delete" } },
+];
+
+export default async function MenuCategories({ searchParams }: { searchParams: Promise<SP> }) {
   await requirePage("menu.manage");
-  const cats = await db()`select c.*, (select count(*) from app.menu_items m where m.category_id = c.id)::int as n from app.menu_categories c order by display_order, name`;
+  const sp = await searchParams;
+  const sql = db();
+  const f = simpleFilters(sql, sp, "c");
+  const [{ total }] = await sql`select count(*)::int as total from app.menu_categories c where ${f.where}`;
+  const info = pageInfo(total as number, f.page);
+  redirectIfPastEnd(info, f.page, sp, "/admin/menu/categories");
+  const rows = await sql`select c.*, (select count(*) from app.menu_items m where m.category_id = c.id)::int as n
+                           from app.menu_categories c where ${f.where} order by c.display_order, c.name limit ${PAGE_SIZE} offset ${(info.page - 1) * PAGE_SIZE}`;
   return (
     <>
       <PageHeader title="Menu categories" back={{ href: "/admin/menu", label: "Menu" }} description="Hidden categories don't appear on the website. Categories with items can't be deleted, only hidden." />
-      <div className="grid gap-4 lg:grid-cols-2">
-        {cats.map((c) => (
-          <Panel key={c.id as string} title={`${c.name} · ${c.n} item(s)`}>
-            <ActionForm action={saveMenuCategoryAction} submitLabel="Save">
-              <input type="hidden" name="id" value={c.id as string} />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Name" name="name" required maxLength={60} defaultValue={c.name as string} />
-                <Field label="Chinese name" name="name_zh" maxLength={60} defaultValue={(c.name_zh as string) ?? ""} />
-                <Field label="Description" name="description" maxLength={300} defaultValue={(c.description as string) ?? ""} className="sm:col-span-2" />
-                <Field label="Display order" name="display_order" type="number" min={0} max={999} defaultValue={String(c.display_order)} />
-                <Checkbox label="Shown on website" name="is_active" defaultChecked={c.is_active as boolean} className="self-end" />
-              </div>
-            </ActionForm>
-          </Panel>
-        ))}
-        <Panel title="Add category">
-          <ActionForm action={saveMenuCategoryAction} submitLabel="Add category" resetOnSuccess>
-            <Field label="Name" name="name" required maxLength={60} />
-            <Field label="Chinese name" name="name_zh" maxLength={60} />
-            <Field label="Description" name="description" maxLength={300} />
-            <Field label="Display order" name="display_order" type="number" min={0} max={999} defaultValue="50" />
-            <Checkbox label="Shown on website" name="is_active" defaultChecked />
-          </ActionForm>
-        </Panel>
-      </div>
+      <AdminList create={{ label: "New category", title: "Add a menu category", form: <MenuCategoryForm action={saveMenuCategoryAction} /> }}
+        toolbar={<><SearchBox placeholder="Category name" /><FilterSelect name="state" label="Shown" options={[{ value: "active", label: "On website" }, { value: "hidden", label: "Hidden" }]} /><ClearFilters keys={["q", "state"]} /></>}>
+        <DataTable noun="category" info={info} action={menuCategoryBulkAction} bulk={BULK} rowDelete={BULK[2]}
+          columns={[{ label: "Name" }, { label: "Items" }, { label: "Order" }, { label: "Status" }]}
+          rows={rows.map((c) => ({
+            id: c.id as string, label: c.name as string, editHref: `/admin/menu/categories/${c.id}`, deletable: (c.n as number) === 0, muted: !c.is_active,
+            cells: cells(
+              <><Link href={`/admin/menu/categories/${c.id}`} className="font-semibold text-leaf-deep hover:underline">{c.name as string}</Link>
+                {c.name_zh ? <span className="block text-xs text-muted">{c.name_zh as string}</span> : null}</>,
+              <Link href={`/admin/menu?category=${c.id}`} className="underline">{String(c.n)}</Link>, String(c.display_order),
+              c.is_active ? <Badge tone="green">on website</Badge> : <Badge>hidden</Badge>,
+            ),
+          }))} />
+      </AdminList>
     </>
   );
 }

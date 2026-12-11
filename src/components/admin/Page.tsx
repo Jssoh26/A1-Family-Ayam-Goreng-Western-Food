@@ -32,7 +32,7 @@ export function Panel({ title, children, className, actions }: { title?: string;
 
 export function Table({ head, children, empty }: { head: React.ReactNode[]; children: React.ReactNode; empty?: React.ReactNode }) {
   return (
-    <div className="table-wrap -mx-4 overflow-x-auto sm:mx-0">
+    <div className="table-wrap relative -mx-4 overflow-x-auto sm:mx-0">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
           <tr className="border-b border-line text-left text-xs tracking-wide text-muted uppercase">

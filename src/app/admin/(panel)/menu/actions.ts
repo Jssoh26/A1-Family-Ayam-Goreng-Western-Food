@@ -10,6 +10,9 @@ import { fromSgLocalInput } from "@/lib/format";
 import { fromCents, toCents } from "@/lib/money";
 import { invalidate } from "@/lib/revalidate";
 import { bool, optStr, safeAction, str, UserError } from "@/lib/safe-action";
+import { plural, resolveIds, safeBulk } from "@/lib/list";
+import { menuFilters } from "@/lib/lists/menu";
+import { simpleFilters } from "@/lib/lists/simple";
 import { deleteObject, putObject, validateUpload } from "@/lib/storage";
 
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || "item";
@@ -70,6 +73,7 @@ export const createMenuItemAction = safeAction("menu.create", async (fd) => {
     return row.id as string;
   });
   invalidate("menu");
+  if (fd.get("_from") === "list") return ok(`"${v.name}" created.`, { href: `/admin/menu/${id}`, hrefLabel: "Add photos" });
   redirect(`/admin/menu/${id}?saved=1`);
 });
 
@@ -197,4 +201,53 @@ export const saveMenuCategoryAction = safeAction("menu.category", async (fd) => 
   await audit({ actorUserId: s.user.id, actorLabel: s.user.email, action: v.id ? "menu.category_update" : "menu.category_create", resourceType: "menu_category", resourceId: v.id, metadata: { name: v.name, active: v.isActive } });
   invalidate("menu");
   return ok(v.id ? "Category saved." : `Category "${v.name}" added.`);
+});
+
+const MENU_BULK = {
+  publish: { set: { status: "published" }, done: "published" },
+  draft: { set: { status: "draft" }, done: "moved to draft (hidden from the website)" },
+  archive: { set: { status: "archived" }, done: "archived" },
+  available: { set: { is_available: true }, done: "marked available" },
+  unavailable: { set: { is_available: false }, done: "marked unavailable" },
+  feature: { set: { is_featured: true }, done: "featured" },
+  unfeature: { set: { is_featured: false }, done: "unfeatured" },
+} as const;
+
+/**
+ * Row and bulk actions on the menu list. Archive is the "delete": items stay in the database so
+ * past sales and price history keep pointing at them, and an archived item can be restored.
+ */
+export const menuBulkAction = safeBulk("menu", async (input) => {
+  const s = await requireAction("menu.manage");
+  const op = z.enum(Object.keys(MENU_BULK) as [keyof typeof MENU_BULK]).parse(input.op);
+  const sql = db();
+  const ids = await resolveIds(input, (sp, limit) => sql`select m.id from app.menu_items m where ${menuFilters(sql, sp).where} limit ${limit}`);
+  const { set, done } = MENU_BULK[op];
+  const changed = await sql.begin(async (tx) => {
+    const rows = await tx`update app.menu_items set ${tx(set as Record<string, unknown>)}, updated_by = ${s.user.id} where id = any(${ids}::uuid[]) returning id, name`;
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: `menu.bulk_${op}`, resourceType: "menu_item",
+      metadata: { count: rows.length, ids: rows.map((r) => r.id), names: rows.slice(0, 20).map((r) => r.name) } });
+    return rows.length;
+  });
+  invalidate("menu", "promotions");
+  return ok(`${plural(changed, "item")} ${done}.`);
+});
+
+/** Category row/bulk actions. Categories that still contain items can only be hidden, not deleted. */
+export const menuCategoryBulkAction = safeBulk("menu_categories", async (input) => {
+  const s = await requireAction("menu.manage");
+  const op = z.enum(["hide", "show", "delete"]).parse(input.op);
+  const sql = db();
+  const ids = await resolveIds(input, (sp, limit) => sql`select c.id from app.menu_categories c where ${simpleFilters(sql, sp, "c").where} limit ${limit}`);
+  const rows = await sql.begin(async (tx) => {
+    const r = op === "delete"
+      ? await tx`delete from app.menu_categories c where id = any(${ids}::uuid[]) and not exists (select 1 from app.menu_items m where m.category_id = c.id) returning id, name`
+      : await tx`update app.menu_categories set is_active = ${op === "show"} where id = any(${ids}::uuid[]) returning id, name`;
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: `menu.category_bulk_${op}`, resourceType: "menu_category", metadata: { names: r.map((x) => x.name) } });
+    return r;
+  });
+  invalidate("menu");
+  const n = rows.length;
+  const skipped = ids.length - n;
+  return ok(`${n === 1 ? "1 category" : `${n} categories`} ${op === "delete" ? "deleted" : op === "hide" ? "hidden from the website" : "shown on the website"}.${skipped && op === "delete" ? ` ${skipped} kept because they still contain items (hide them instead).` : ""}`);
 });

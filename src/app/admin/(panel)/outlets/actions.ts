@@ -7,6 +7,8 @@ import { ok } from "@/lib/action-result";
 import { requireAction } from "@/lib/auth/guard";
 import { invalidate } from "@/lib/revalidate";
 import { bool, optStr, safeAction, str, UserError } from "@/lib/safe-action";
+import { plural, resolveIds, safeBulk } from "@/lib/list";
+import { outletFilters } from "@/lib/lists/outlets";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "use HH:MM");
 const httpsUrl = z.url({ protocol: /^https$/ }).max(500).nullable();
@@ -79,6 +81,23 @@ export const saveOutletAction = safeAction("outlets.save", async (fd) => {
     return rowId!;
   });
   invalidate("outlets", "menu");
+  if (!id && fd.get("_from") === "list") return ok(`Outlet "${v.name}" added.`, { href: `/admin/outlets/${newId}`, hrefLabel: "Open" });
   if (!id) redirect(`/admin/outlets/${newId}`);
   return ok("Outlet saved.");
+});
+
+/** Row/bulk actions. "Delete" archives: sales, expenses and menu availability keep pointing at the outlet. */
+export const outletBulkAction = safeBulk("outlets", async (input) => {
+  const s = await requireAction("outlets.manage");
+  const op = z.enum(["inactive", "archive", "pending"]).parse(input.op);
+  const sql = db();
+  const ids = await resolveIds(input, (sp, limit) => sql`select o.id from app.outlets o where ${outletFilters(sql, sp).where} limit ${limit}`);
+  const status = op === "archive" ? "archived" : op === "pending" ? "pending_verification" : "inactive";
+  const n = await sql.begin(async (tx) => {
+    const rows = await tx`update app.outlets set status = ${status} where id = any(${ids}::uuid[]) and status <> ${status} returning id, name`;
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: `outlets.bulk_${op}`, resourceType: "outlet", metadata: { status, ids: rows.map((r) => r.id), names: rows.map((r) => r.name) } });
+    return rows.length;
+  });
+  invalidate("outlets", "menu");
+  return ok(`${plural(n, "outlet")} ${op === "archive" ? "archived" : op === "pending" ? "moved back to pending verification" : "hidden from the website"}.`);
 });

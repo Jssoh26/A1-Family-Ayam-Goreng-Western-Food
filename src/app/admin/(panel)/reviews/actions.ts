@@ -1,12 +1,14 @@
 "use server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { audit } from "@/lib/audit";
+import { audit, auditTx } from "@/lib/audit";
 import { ok } from "@/lib/action-result";
 import { requireAction } from "@/lib/auth/guard";
 import { parseSgDate } from "@/lib/periods";
 import { invalidate } from "@/lib/revalidate";
 import { bool, optStr, safeAction, str } from "@/lib/safe-action";
+import { plural, resolveIds, safeBulk } from "@/lib/list";
+import { reviewFilters } from "@/lib/lists/reviews";
 
 export const saveReviewAction = safeAction("reviews.save", async (fd) => {
   const s = await requireAction("reviews.manage");
@@ -45,4 +47,26 @@ export const saveReviewAction = safeAction("reviews.save", async (fd) => {
   await audit({ actorUserId: s.user.id, actorLabel: s.user.email, action: id ? "reviews.update" : "reviews.create", resourceType: "review", resourceId: id, metadata: { source: v.source, published: v.isPublished } });
   invalidate("reviews");
   return ok("Review saved.");
+});
+
+/**
+ * Row/bulk actions. Publishing only affects reviews already marked verified; delete removes the
+ * copied review (reviews are not financial records), and every change is audit-logged.
+ */
+export const reviewBulkAction = safeBulk("reviews", async (input) => {
+  const s = await requireAction("reviews.manage");
+  const op = z.enum(["publish", "hide", "delete"]).parse(input.op);
+  const sql = db();
+  const ids = await resolveIds(input, (sp, limit) => sql`select r.id from app.reviews r where ${reviewFilters(sql, sp).where} limit ${limit}`);
+  const n = await sql.begin(async (tx) => {
+    const rows = op === "delete"
+      ? await tx`delete from app.reviews where id = any(${ids}::uuid[]) returning id, source, reviewer_name`
+      : await tx`update app.reviews set is_published = ${op === "publish"} where id = any(${ids}::uuid[]) and (${op} = 'hide' or is_verified) returning id`;
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: `reviews.bulk_${op}`, resourceType: "review", metadata: { ids: rows.map((r) => r.id) } });
+    return rows.length;
+  });
+  invalidate("reviews");
+  const skipped = ids.length - n;
+  const done = op === "delete" ? "deleted" : op === "publish" ? "published" : "hidden from the website";
+  return ok(`${plural(n, "review")} ${done}.${skipped && op === "publish" ? ` ${skipped} skipped: only verified reviews can be published.` : ""}`);
 });

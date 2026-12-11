@@ -1,68 +1,58 @@
-import { PageHeader, Panel, Table, td } from "@/components/admin/Page";
-import { ActionForm } from "@/components/ui/ActionForm";
+import Link from "next/link";
+import { PageHeader } from "@/components/admin/Page";
+import { ExpenseCategoryForm } from "@/components/admin/ReferenceForms";
+import { AdminList } from "@/components/admin/list/AdminList";
+import { cells } from "@/components/admin/list/cells";
+import { DataTable, type BulkOp } from "@/components/admin/list/DataTable";
+import { ClearFilters, FilterSelect, SearchBox } from "@/components/admin/list/ListNav";
 import { Badge } from "@/components/ui/Badge";
-import { Field, Select, TextArea } from "@/components/ui/Field";
+import { button } from "@/components/ui/styles";
 import { requirePage } from "@/lib/auth/guard";
+import type { SP } from "@/lib/admin-query";
 import { db } from "@/lib/db";
 import { kindLabel } from "@/lib/expense-options";
-import { saveCategoryAction, saveSupplierAction, toggleCategoryAction } from "../actions";
+import { PAGE_SIZE, pageInfo, redirectIfPastEnd } from "@/lib/list";
+import { simpleFilters } from "@/lib/lists/simple";
+import { expenseCategoryBulkAction, saveCategoryAction } from "../actions";
 
-export const metadata = { title: "Expense categories & suppliers" };
+export const metadata = { title: "Expense categories" };
 
-export default async function CategoriesPage() {
+const BULK: BulkOp[] = [
+  { op: "hide", label: "Hide", confirm: { title: "Hide these categories?", description: "They can't be chosen for new expenses. Past expenses keep their category.", confirmLabel: "Hide" } },
+  { op: "show", label: "Show", confirm: { title: "Make these categories available again?", confirmLabel: "Show" } },
+  { op: "delete", label: "Delete", tone: "danger", confirm: { title: "Delete these categories?", description: "Only unused custom categories are deleted. Built-in categories and any used by expenses are kept (hide them instead).", confirmLabel: "Delete" } },
+];
+
+export default async function CategoriesPage({ searchParams }: { searchParams: Promise<SP> }) {
   await requirePage("expenses.manage");
-  const [cats, sups] = await Promise.all([
-    db()`select id, name, kind, description, is_system, is_active from app.expense_categories order by display_order, name`,
-    db()`select id, name, contact, phone, email from app.suppliers order by name`,
-  ]);
+  const sp = await searchParams;
+  const sql = db();
+  const f = simpleFilters(sql, sp, "c");
+  const [{ total }] = await sql`select count(*)::int as total from app.expense_categories c where ${f.where}`;
+  const info = pageInfo(total as number, f.page);
+  redirectIfPastEnd(info, f.page, sp, "/admin/expenses/categories");
+  const rows = await sql`select c.id, c.name, c.kind, c.description, c.is_system, c.is_active, (select count(*) from app.expenses e where e.category_id = c.id)::int as used
+                           from app.expense_categories c where ${f.where} order by c.display_order, c.name limit ${PAGE_SIZE} offset ${(info.page - 1) * PAGE_SIZE}`;
   return (
     <>
-      <PageHeader title="Categories & suppliers" back={{ href: "/admin/expenses", label: "Expenses" }}
-        description="The category type decides how an expense affects profit: direct costs (ingredients, packaging) relate to cost of goods; operating expenses reduce net profit; capital purchases are tracked but excluded from profit." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-        <Panel title="Categories">
-          <Table head={["Name", "Type", "Status", ""]}>
-            {cats.map((c) => (
-              <tr key={c.id as string}>
-                <td className={td}>{c.name as string}{c.description ? <span className="block text-xs text-muted">{c.description as string}</span> : null}</td>
-                <td className={td}>{kindLabel(c.kind as string)}</td>
-                <td className={td}>{c.is_active ? <Badge tone="green">active</Badge> : <Badge>hidden</Badge>}{c.is_system ? <Badge className="ml-1">built-in</Badge> : null}</td>
-                <td className={td}>
-                  <ActionForm action={toggleCategoryAction} hideSubmit className="space-y-0">
-                    <input type="hidden" name="id" value={c.id as string} />
-                    <button className="text-sm font-semibold text-leaf-deep hover:underline">{c.is_active ? "Hide" : "Re-activate"}</button>
-                  </ActionForm>
-                </td>
-              </tr>
-            ))}
-          </Table>
-        </Panel>
-        <Panel title="Add a custom category">
-          <ActionForm action={saveCategoryAction} submitLabel="Add category" resetOnSuccess>
-            <Field label="Name" name="name" required maxLength={60} />
-            <Select label="Type" name="kind" options={[{ value: "operating", label: "Operating expense" }, { value: "direct_cost", label: "Direct cost (ingredients, packaging)" }, { value: "capital", label: "Equipment / capital" }]} />
-            <TextArea label="Description" name="description" maxLength={300} rows={2} />
-          </ActionForm>
-        </Panel>
-        <Panel title="Suppliers">
-          {sups.length === 0 ? <p className="text-sm text-muted">No suppliers yet.</p> : (
-            <Table head={["Name", "Contact", "Phone", "Email"]}>
-              {sups.map((x) => (
-                <tr key={x.id as string}><td className={td}>{x.name as string}</td><td className={td}>{(x.contact as string) ?? "—"}</td><td className={td}>{(x.phone as string) ?? "—"}</td><td className={td}>{(x.email as string) ?? "—"}</td></tr>
-              ))}
-            </Table>
-          )}
-        </Panel>
-        <Panel title="Add a supplier">
-          <ActionForm action={saveSupplierAction} submitLabel="Add supplier" resetOnSuccess>
-            <Field label="Name" name="name" required maxLength={120} />
-            <Field label="Contact person" name="contact" maxLength={120} />
-            <Field label="Phone" name="phone" maxLength={40} />
-            <Field label="Email" name="email" type="email" maxLength={254} />
-            <TextArea label="Notes" name="notes" maxLength={500} rows={2} />
-          </ActionForm>
-        </Panel>
-      </div>
+      <PageHeader title="Expense categories" back={{ href: "/admin/expenses", label: "Expenses" }}
+        description="The category type decides how an expense affects profit: direct costs (ingredients, packaging) relate to cost of goods; operating expenses reduce net profit; capital purchases are tracked but excluded from profit."
+        actions={<Link className={button("light", "sm")} href="/admin/expenses/suppliers">Suppliers</Link>} />
+      <AdminList create={{ label: "New category", title: "Add a custom category", form: <ExpenseCategoryForm action={saveCategoryAction} /> }}
+        toolbar={<><SearchBox placeholder="Category name" /><FilterSelect name="state" label="Shown" options={[{ value: "active", label: "Active" }, { value: "hidden", label: "Hidden" }]} /><ClearFilters keys={["q", "state"]} /></>}>
+        <DataTable noun="category" info={info} action={expenseCategoryBulkAction} bulk={BULK} rowDelete={BULK[2]}
+          columns={[{ label: "Name" }, { label: "Type" }, { label: "Expenses" }, { label: "Status" }]}
+          rows={rows.map((c) => ({
+            id: c.id as string, label: c.name as string, editHref: `/admin/expenses/categories/${c.id}`,
+            deletable: !c.is_system && (c.used as number) === 0, muted: !c.is_active,
+            cells: cells(
+              <><Link href={`/admin/expenses/categories/${c.id}`} className="font-semibold text-leaf-deep hover:underline">{c.name as string}</Link>
+                {c.description ? <span className="block text-xs text-muted">{c.description as string}</span> : null}</>,
+              kindLabel(c.kind as string), String(c.used),
+              <span className="flex flex-wrap gap-1">{c.is_active ? <Badge tone="green">active</Badge> : <Badge>hidden</Badge>}{c.is_system ? <Badge>built-in</Badge> : null}</span>,
+            ),
+          }))} />
+      </AdminList>
     </>
   );
 }

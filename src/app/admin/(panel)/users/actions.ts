@@ -10,6 +10,8 @@ import { issueAuthToken } from "@/lib/auth/tokens";
 import { randomToken } from "@/lib/crypto";
 import { sendEmail } from "@/lib/email";
 import { safeAction, str, UserError } from "@/lib/safe-action";
+import { plural, resolveIds, safeBulk } from "@/lib/list";
+import { userFilters } from "@/lib/lists/users";
 
 const ROLE = z.enum(["admin", "staff", "user"]);
 
@@ -90,4 +92,35 @@ export const userSecurityAction = safeAction("users.security", async (fd) => {
   if (op === "revoke_sessions" && id === s.user.id) redirect("/admin/login");
   const messages = { reset_link: "Password reset link created (valid 30 minutes). Send it to the user securely.", reset_mfa: "Two-factor authentication reset. They'll set it up again at next sign-in (admins must).", revoke_sessions: "All their sessions were signed out.", unlock: "Account unlocked." };
   return ok(messages[op], out.secret ? { secret: out.secret, secretLabel: "Reset link (shown once)" } : undefined);
+});
+
+/**
+ * Row/bulk actions. Accounts are never deleted (the audit log and financial records refer to them):
+ * "remove" disables the account and signs it out everywhere. You can't act on your own account,
+ * and at least one active administrator must remain.
+ */
+export const userBulkAction = safeBulk("users", async (input) => {
+  const s = await requireAction("users.manage");
+  const op = z.enum(["disable", "enable", "signout"]).parse(input.op);
+  const sql = db();
+  const all = await resolveIds(input, (sp, limit) => sql`select u.id from app.users u where ${userFilters(sql, sp).where} limit ${limit}`);
+  const ids = all.filter((id) => id !== s.user.id);
+  if (ids.length === 0) throw new UserError("You can't change your own account here. Ask another administrator.");
+  const n = await sql.begin(async (tx) => {
+    let rows;
+    if (op === "disable") {
+      rows = await tx`update app.users set status = 'disabled' where id = any(${ids}::uuid[]) and status <> 'disabled' returning id, email`;
+      const [{ admins }] = await tx`select count(*)::int as admins from app.users where role_id = 'admin' and status = 'active'`;
+      if ((admins as number) === 0) throw new UserError("There must always be at least one active administrator.");
+      await tx`update app.user_sessions set revoked_at = now(), revoke_reason = 'role_or_status_change' where user_id = any(${ids}::uuid[]) and revoked_at is null`;
+    } else if (op === "enable") {
+      rows = await tx`update app.users set status = 'active', failed_login_count = 0, locked_until = null where id = any(${ids}::uuid[]) and status = 'disabled' returning id, email`;
+    } else {
+      rows = await tx`update app.user_sessions set revoked_at = now(), revoke_reason = 'admin_signout' where user_id = any(${ids}::uuid[]) and revoked_at is null returning user_id as id`;
+    }
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: `users.bulk_${op}`, resourceType: "user", metadata: { ids, affected: rows.length } });
+    return op === "signout" ? new Set(rows.map((r) => r.id)).size : rows.length;
+  });
+  const skippedSelf = all.length !== ids.length ? " Your own account was skipped." : "";
+  return ok(op === "signout" ? `Signed out ${plural(n, "user")} on every device.${skippedSelf}` : `${plural(n, "user")} ${op === "disable" ? "disabled and signed out" : "re-enabled"}.${skippedSelf}`);
 });

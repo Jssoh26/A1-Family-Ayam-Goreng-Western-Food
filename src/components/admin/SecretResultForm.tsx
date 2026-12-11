@@ -1,7 +1,8 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useContext, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/action-result";
-import { FormMessage, SubmitButton } from "@/components/ui/ActionForm";
+import { FormMessage, FormSuccessContext, SubmitButton } from "@/components/ui/ActionForm";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { ButtonVariant } from "@/components/ui/styles";
 
 /** Like ActionForm, but displays a one-time secret (temp password / link) returned by the action. */
@@ -10,8 +11,17 @@ export function SecretResultForm({ action, children, submitLabel, variant = "pri
 }) {
   const [state, formAction] = useActionState(action, null);
   const secret = state?.ok ? (state.data?.secret as string | undefined) : undefined;
+  const ref = useRef<HTMLFormElement>(null);
+  const confirmed = useRef(false);
+  const [asking, setAsking] = useState(false);
+  const onSuccess = useContext(FormSuccessContext);
+  useEffect(() => { if (state?.ok) onSuccess?.(state); }, [state, onSuccess]);
   return (
-    <form action={formAction} className="space-y-3" onSubmit={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}>
+    <form ref={ref} action={formAction} className="space-y-3" onSubmit={(e) => {
+      if (!confirm || confirmed.current) { confirmed.current = false; return; }
+      e.preventDefault();
+      if (ref.current?.reportValidity()) setAsking(true);
+    }}>
       {children}
       <FormMessage state={state} />
       {secret && (
@@ -21,6 +31,10 @@ export function SecretResultForm({ action, children, submitLabel, variant = "pri
         </div>
       )}
       <SubmitButton label={submitLabel} variant={variant} />
+      {confirm && (
+        <ConfirmDialog open={asking} options={{ title: confirm, confirmLabel: submitLabel, tone: variant === "danger" ? "danger" : "default" }}
+          onClose={() => setAsking(false)} onConfirm={() => { setAsking(false); confirmed.current = true; ref.current?.requestSubmit(); }} />
+      )}
     </form>
   );
 }

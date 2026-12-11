@@ -1,7 +1,7 @@
 "use client";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useContext, useEffect, useMemo, useState } from "react";
 import type { ActionResult } from "@/lib/action-result";
-import { FormMessage, SubmitButton } from "@/components/ui/ActionForm";
+import { FormMessage, FormSuccessContext, SubmitButton } from "@/components/ui/ActionForm";
 import { cx, input, label } from "@/components/ui/styles";
 
 export interface MenuOption { id: string; name: string; price: string | null; category: string }
@@ -17,6 +17,8 @@ export function SaleForm({ action, menu, outlets, payments, defaults, extra, sub
   defaults: { occurredAt: string; outletId?: string; paymentMethodId?: string; referenceNo?: string; notes?: string; discount?: string; tax?: string; lines?: Omit<Line, "key">[]; correctedFrom?: string };
 }) {
   const [state, formAction] = useActionState(action, null);
+  const onSuccess = useContext(FormSuccessContext);
+  useEffect(() => { if (state?.ok) onSuccess?.(state); }, [state, onSuccess]);
   const [seq, setSeq] = useState(1 + (defaults.lines?.length ?? 0));
   const [lines, setLines] = useState<Line[]>(
     defaults.lines?.length ? defaults.lines.map((l, i) => ({ ...l, key: i })) : [{ key: 0, menuItemId: "", name: "", quantity: "1", unitPrice: "" }],
@@ -29,6 +31,7 @@ export function SaleForm({ action, menu, outlets, payments, defaults, extra, sub
 
   return (
     <form action={formAction} className="space-y-6">
+      {onSuccess && <input type="hidden" name="_from" value="list" />}
       {defaults.correctedFrom && <input type="hidden" name="corrected_from" value={defaults.correctedFrom} />}
       <input type="hidden" name="lines" value={JSON.stringify(lines.map((l) => ({ menuItemId: l.menuItemId || null, name: l.name, quantity: l.quantity, unitPrice: l.unitPrice })))} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

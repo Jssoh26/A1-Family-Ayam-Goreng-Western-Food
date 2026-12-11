@@ -57,7 +57,7 @@ export default async function ExpenseDetail({ params, searchParams }: { params: 
           <div className="space-y-6">
             <Panel title="Edit details">
               <p className="mb-3 text-xs text-muted">The amount and date can&apos;t be edited — void this expense and enter a new one, so the change is traceable.</p>
-              <ActionForm action={updateExpenseDetailsAction} submitLabel="Save changes">
+              <ActionForm action={updateExpenseDetailsAction} submitLabel="Save changes" confirm="Save these details? The amount and date can't be changed here (void and re-enter instead).">
                 <input type="hidden" name="id" value={id} />
                 <Field label="Description" name="description" defaultValue={e.description as string} required maxLength={300} />
                 <Select label="Category" name="category_id" defaultValue={e.category_id as string} options={cats} />

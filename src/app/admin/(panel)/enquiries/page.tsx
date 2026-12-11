@@ -1,48 +1,57 @@
 import Link from "next/link";
-import { PageHeader, Pager, Panel, Table, td } from "@/components/admin/Page";
+import { PageHeader } from "@/components/admin/Page";
+import { AdminList } from "@/components/admin/list/AdminList";
+import { cells } from "@/components/admin/list/cells";
+import { DataTable, type BulkOp } from "@/components/admin/list/DataTable";
+import { ClearFilters, FilterSelect, SearchBox } from "@/components/admin/list/ListNav";
 import { StatusBadge } from "@/components/ui/Badge";
-import { input } from "@/components/ui/styles";
 import { requirePage } from "@/lib/auth/guard";
-import { one, pageFromParams, type SP } from "@/lib/admin-query";
+import type { SP } from "@/lib/admin-query";
 import { db } from "@/lib/db";
 import { fmtDateTime } from "@/lib/format";
+import { PAGE_SIZE, pageInfo, redirectIfPastEnd } from "@/lib/list";
+import { enquiryFilters } from "@/lib/lists/enquiries";
+import { enquiryBulkAction } from "./actions";
 
 export const metadata = { title: "Enquiries" };
-const PAGE = 50;
+
+const BULK: BulkOp[] = [
+  { op: "in_progress", label: "In progress", confirm: { title: "Mark these enquiries as in progress?", confirmLabel: "Mark in progress" } },
+  { op: "closed", label: "Close", confirm: { title: "Close these enquiries?", description: "Closed enquiries are deleted automatically after 2 years.", confirmLabel: "Close" } },
+  { op: "spam", label: "Spam", confirm: { title: "Mark these enquiries as spam?", confirmLabel: "Mark as spam" } },
+  { op: "delete", label: "Delete", tone: "danger", confirm: { title: "Delete these enquiries permanently?", description: "The customer's message and contact details are erased. Use this for spam or when a customer asks for their data to be deleted. This can't be undone.", confirmLabel: "Delete permanently" } },
+];
 
 export default async function EnquiriesPage({ searchParams }: { searchParams: Promise<SP> }) {
-  await requirePage("enquiries.view");
+  const s = await requirePage("enquiries.view");
+  const canManage = s.permissions.has("enquiries.manage");
   const sp = await searchParams;
-  const status = ["new", "in_progress", "closed", "spam"].includes(one(sp, "status") ?? "") ? one(sp, "status")! : null;
-  const page = pageFromParams(sp);
   const sql = db();
-  const [rows, [{ total }]] = await Promise.all([
-    sql`select id, name, topic, status, created_at, left(message, 90) as preview from app.customer_enquiries
-         where (${status}::text is null or status = ${status}::text) order by created_at desc limit ${PAGE} offset ${(page - 1) * PAGE}`,
-    sql`select count(*)::int as total from app.customer_enquiries where (${status}::text is null or status = ${status}::text)`,
-  ]);
+  const f = enquiryFilters(sql, sp);
+  const [{ total }] = await sql`select count(*)::int as total from app.customer_enquiries e where ${f.where}`;
+  const info = pageInfo(total as number, f.page);
+  redirectIfPastEnd(info, f.page, sp, "/admin/enquiries");
+  const rows = await sql`select e.id, e.name, e.topic, e.status, e.created_at, left(e.message, 90) as preview from app.customer_enquiries e
+                          where ${f.where} order by ${f.order} limit ${PAGE_SIZE} offset ${(info.page - 1) * PAGE_SIZE}`;
   return (
     <>
-      <PageHeader title="Customer enquiries" description="Messages from the website contact form. Personal data here is protected under the PDPA — use it only to reply. Closed and spam enquiries are deleted automatically after 2 years." />
-      <Panel>
-        <form method="get" className="mb-3 flex items-end gap-3">
-          <label className="text-xs font-semibold text-muted">Status
-            <select name="status" defaultValue={status ?? ""} className={input + " mt-1 py-2"}>
-              <option value="">All</option><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option><option value="spam">Spam</option>
-            </select></label>
-          <button className="rounded-full bg-charcoal px-4 py-2 text-sm font-semibold text-cream">Filter</button>
-        </form>
-        <Table head={["From", "Topic", "Message", "Received", "Status"]} empty={rows.length === 0 ? <p className="py-8 text-center text-sm text-muted">No enquiries.</p> : null}>
-          {rows.map((r) => (
-            <tr key={r.id as string} className="hover:bg-cream/60">
-              <td className={td}><Link className="font-semibold text-leaf-deep hover:underline" href={`/admin/enquiries/${r.id}`}>{r.name as string}</Link></td>
-              <td className={td}>{r.topic as string}</td><td className={td + " text-muted"}>{r.preview as string}</td>
-              <td className={td}>{fmtDateTime(r.created_at as Date)}</td><td className={td}><StatusBadge status={r.status as string} /></td>
-            </tr>
-          ))}
-        </Table>
-        <Pager page={page} pageSize={PAGE} total={total as number} params={{ status: status ?? undefined }} />
-      </Panel>
+      <PageHeader title="Customer enquiries" description="Messages from the website contact form. Personal data here is protected under the PDPA, so use it only to reply. Closed and spam enquiries are deleted automatically after 2 years." />
+      <AdminList toolbar={<>
+        <SearchBox placeholder="Name, email, topic or message" />
+        <FilterSelect name="status" label="Status" options={[{ value: "new", label: "New" }, { value: "in_progress", label: "In progress" }, { value: "closed", label: "Closed" }, { value: "spam", label: "Spam" }]} />
+        <ClearFilters keys={["q", "status", "sort", "dir"]} />
+      </>}>
+        <DataTable noun="enquiry" info={info} action={canManage ? enquiryBulkAction : undefined} bulk={canManage ? BULK : []} rowDelete={canManage ? BULK[3] : undefined}
+          editLabel="Open" empty={f.q ? `No enquiries match “${f.q}”.` : "No enquiries."}
+          columns={[{ label: "From", sort: "name" }, { label: "Topic" }, { label: "Message" }, { label: "Received", sort: "received" }, { label: "Status" }]}
+          rows={rows.map((r) => ({
+            id: r.id as string, label: `${r.name} (${r.topic})`, editHref: `/admin/enquiries/${r.id}`,
+            cells: cells(
+              <Link className="font-semibold text-leaf-deep hover:underline" href={`/admin/enquiries/${r.id}`}>{r.name as string}</Link>,
+              r.topic as string, <span className="text-muted">{r.preview as string}</span>, fmtDateTime(r.created_at as Date), <StatusBadge status={r.status as string} />,
+            ),
+          }))} />
+      </AdminList>
     </>
   );
 }
