@@ -3,8 +3,9 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { FeaturedIn } from "@/components/site/FeaturedIn";
 import { FoodImage } from "@/components/site/FoodImage";
+import { OutletCard } from "@/components/site/OutletCard";
 import { JourneyTimeline } from "@/components/site/JourneyTimeline";
-import { ArrowIcon, ClockIcon, PinIcon, StarIcon } from "@/components/site/Icons";
+import { ArrowIcon, StarIcon } from "@/components/site/Icons";
 import { Parallax } from "@/components/site/Parallax";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
@@ -15,7 +16,6 @@ import { PriceTag } from "@/components/site/MenuBrowser";
 import { getHeritage, getPublicMenu, getPublicOutlets, getPublicPromotions, getPublicReviews } from "@/lib/public-data";
 import { jsonLd, pageMeta, siteUrl } from "@/lib/seo";
 import { getPublicBusinessInfo, yearsSince } from "@/lib/settings";
-import { formatHoursToday } from "@/lib/hours";
 
 export const metadata = pageMeta({
   title: "Old-School Singapore Western Food since 2000",
@@ -266,22 +266,15 @@ export default async function HomePage() {
         <div className="safe-x mx-auto max-w-6xl">
           <SectionHeading id="visit-title" eyebrow="Visit us" title="Find our stall" />
           {outlets.length ? (
-            <ul className="mt-10 grid gap-5 md:grid-cols-2">
-              {outlets.map((o, i) => (
-                <Reveal as="li" key={o.id} delay={i * 100} className="rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
-                  <h3 className="font-display text-2xl font-bold">{o.name}</h3>
-                  {o.coffeeshopName && <p className="text-sm font-semibold text-chili">{o.coffeeshopName}</p>}
-                  <p className="mt-3 flex gap-2 text-ink"><PinIcon className="mt-0.5 size-5 shrink-0 text-muted" />{o.addressLine}{o.unitNo ? `, ${o.unitNo}` : ""}, Singapore {o.postalCode}</p>
-                  <p className="mt-2 flex gap-2 text-ink"><ClockIcon className="mt-0.5 size-5 shrink-0 text-muted" />{formatHoursToday(o.openingHours, o.hoursNote)}</p>
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {o.googleMapsUrl && (
-                      <TrackedLink event="directions_click" data={{ outletId: o.id }} href={o.googleMapsUrl} className={button("primary", "sm")}>Get directions</TrackedLink>
-                    )}
-                    <Link href="/outlets" className={button("outline", "sm")}>Hours &amp; map</Link>
-                  </div>
-                </Reveal>
-              ))}
-            </ul>
+            <>
+              <ul className="mt-10 grid gap-5 md:grid-cols-2">
+                {outlets.map((o, i) => (
+                  <Reveal as="li" key={o.id} delay={i * 100}><OutletCard o={o} headingLevel={3} /></Reveal>
+                ))}
+              </ul>
+              {info.hoursDisclaimer && <p className="mt-5 text-sm text-muted">{info.hoursDisclaimer}</p>}
+              <Link href="/outlets" className={button("outline", "md", "mt-6")}>Map &amp; all outlet details <ArrowIcon /></Link>
+            </>
           ) : (
             <div className="mt-8 max-w-2xl rounded-2xl border border-line bg-paper p-6">
               <p className="font-semibold">Outlet details are being confirmed.</p>

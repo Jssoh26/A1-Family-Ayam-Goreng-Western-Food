@@ -1,9 +1,10 @@
-import { ClockIcon, PhoneIcon, PinIcon } from "@/components/site/Icons";
+import { OutletCard, outletAddress } from "@/components/site/OutletCard";
 import { OutletMap } from "@/components/site/OutletMap";
+import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { TrackedLink } from "@/components/site/Track";
 import { button } from "@/components/ui/styles";
-import { DAY_NAMES, directionsUrl, hoursForDay, isOpenNow } from "@/lib/hours";
+import { dailySummary, directionsUrl, formatHoursToday } from "@/lib/hours";
 import { getPublicOutlets } from "@/lib/public-data";
 import { pageMeta } from "@/lib/seo";
 import { getPublicBusinessInfo } from "@/lib/settings";
@@ -16,8 +17,12 @@ export const metadata = pageMeta({
 
 export default async function OutletsPage() {
   const [outlets, info] = await Promise.all([getPublicOutlets(), getPublicBusinessInfo()]);
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? null;
-  const pins = outlets.filter((o) => o.latitude !== null && o.longitude !== null).map((o) => ({ id: o.id, name: o.name, lat: o.latitude!, lng: o.longitude!, directionsUrl: directionsUrl(o) }));
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || null;
+  const mapOutlets = outlets.map((o) => ({
+    id: o.id, name: o.name, address: outletAddress(o), directionsUrl: directionsUrl(o), lat: o.latitude, lng: o.longitude, embedUrl: o.mapEmbedUrl,
+    hours: o.temporarilyClosed ? "Temporarily closed" : (dailySummary(o.openingHours) ?? formatHoursToday(o.openingHours, null, new Date(), o.exceptions)),
+  }));
+  const hasMap = Boolean(apiKey) || outlets.some((o) => o.mapEmbedUrl);
   return (
     <div className="safe-x mx-auto max-w-6xl pb-20 pt-10">
       <SectionHeading eyebrow="Visit us" title="Outlets & opening hours">
@@ -38,57 +43,24 @@ export default async function OutletsPage() {
         </div>
       ) : (
         <>
-          <div className="mt-10"><OutletMap pins={pins} apiKey={apiKey} /></div>
-          <ul className="mt-8 grid gap-6 md:grid-cols-2">
-            {outlets.map((o) => {
-              const open = isOpenNow(o.openingHours);
-              return (
-                <li key={o.id} id={o.slug} className="rounded-[var(--radius-card)] bg-paper p-6 shadow-[var(--shadow-card)] sm:p-8">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="font-display text-2xl font-bold">{o.name}</h2>
-                      {o.coffeeshopName && <p className="font-semibold text-chili">{o.coffeeshopName}</p>}
-                    </div>
-                    {open !== null && (
-                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${open ? "bg-leaf/15 text-leaf-deep" : "bg-charcoal/10 text-ink"}`}>{open ? "Open now" : "Closed now"}</span>
-                    )}
-                  </div>
-                  <address className="mt-4 flex gap-2 not-italic text-ink">
-                    <PinIcon className="mt-0.5 size-5 shrink-0 text-muted" />
-                    <span>{o.addressLine}{o.unitNo ? `, ${o.unitNo}` : ""}<br />Singapore {o.postalCode}</span>
-                  </address>
-                  {o.openingHours.length > 0 ? (
-                    <table className="mt-4 w-full text-sm">
-                      <caption className="sr-only">Opening hours for {o.name}</caption>
-                      <tbody>
-                        {DAY_NAMES.map((d, i) => (
-                          <tr key={d} className="border-b border-line/60 last:border-0">
-                            <th scope="row" className="py-1.5 pr-4 text-left font-medium text-muted">{d}</th>
-                            <td className="py-1.5 text-right">{hoursForDay(o.openingHours, i)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <p className="mt-4 flex gap-2 text-muted"><ClockIcon className="size-5 shrink-0" /> Opening hours to be confirmed</p>
-                  )}
-                  {o.hoursNote && <p className="mt-2 text-xs text-muted">{o.hoursNote}</p>}
-                  <div className="mt-6 flex flex-wrap gap-2">
-                    <TrackedLink event="directions_click" data={{ outletId: o.id }} href={directionsUrl(o)} className={button("primary", "sm")}>Directions</TrackedLink>
-                    {o.phone && (
-                      <TrackedLink event="call_click" data={{ outletId: o.id }} href={`tel:${o.phone.replace(/[^\d+]/g, "")}`} className={button("outline", "sm")}>
-                        <PhoneIcon className="size-4" /> {o.phone}
-                      </TrackedLink>
-                    )}
-                    {o.googleBusinessUrl && (
-                      <TrackedLink event="outlet_select" data={{ outletId: o.id }} href={o.googleBusinessUrl} className={button("ghost", "sm")}>Google reviews &amp; photos</TrackedLink>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-6 text-xs text-muted">Maps and directions are provided by Google Maps, a third-party service subject to Google&apos;s terms and privacy policy.</p>
+          <div className={`mt-10 grid gap-8 ${hasMap ? "lg:grid-cols-[1.15fr_1fr]" : ""}`}>
+            {hasMap && (
+              <div className="lg:sticky lg:top-24 lg:self-start">
+                <OutletMap outlets={mapOutlets} apiKey={apiKey} />
+              </div>
+            )}
+            <ul className={`grid gap-6 ${hasMap ? "" : "md:grid-cols-2"}`}>
+              {outlets.map((o, i) => (
+                <Reveal as="li" key={o.id} delay={i * 90}><OutletCard o={o} /></Reveal>
+              ))}
+            </ul>
+          </div>
+          {info.hoursDisclaimer && (
+            <p className="mt-8 rounded-2xl border border-line bg-paper px-5 py-4 text-sm text-ink">
+              <span className="font-semibold">Please note: </span>{info.hoursDisclaimer}
+            </p>
+          )}
+          <p className="mt-4 text-xs text-muted">Maps and directions are provided by Google Maps, a third-party service subject to Google&apos;s terms and privacy policy.</p>
         </>
       )}
     </div>

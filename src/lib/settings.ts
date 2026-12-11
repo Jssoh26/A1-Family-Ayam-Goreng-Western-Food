@@ -25,6 +25,7 @@ export interface PublicBusinessInfo {
   phone: string | null;
   instagram: string | null;
   facebook: string | null;
+  hoursDisclaimer: string | null;
 }
 
 /** Only `is_public` settings ever reach the public site. Cached; invalidated on change. */
@@ -41,6 +42,7 @@ export const getPublicBusinessInfo = unstable_cache(
       phone: str("contact.phone"),
       instagram: str("social.instagram"),
       facebook: str("social.facebook"),
+      hoursDisclaimer: str("outlets.hours_disclaimer"),
     };
   },
   ["public-business-info"],

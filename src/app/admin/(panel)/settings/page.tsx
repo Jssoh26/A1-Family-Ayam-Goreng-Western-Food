@@ -17,6 +17,9 @@ const GROUPS: { title: string; items: { key: string; label: string; kind: Kind; 
     { key: "social.instagram", label: "Instagram URL", kind: "text" },
     { key: "social.facebook", label: "Facebook URL", kind: "text" },
   ] },
+  { title: "Outlets", items: [
+    { key: "outlets.hours_disclaimer", label: "Note under opening hours", kind: "text", hint: "Shown on the website under every outlet's hours" },
+  ] },
   { title: "Business", items: [
     { key: "business.entity_type", label: "Entity type (internal)", kind: "text", hint: "Verify against the latest ACRA business profile" },
   ] },

@@ -26,9 +26,22 @@ export function OutletForm({ action, outlet }: { action: (p: ActionResult | null
         <Field label="Google Maps link" name="google_maps_url" type="url" maxLength={500} defaultValue={v("google_maps_url")} className="sm:col-span-2" />
         <Field label="Google Business Profile link" name="google_business_url" type="url" maxLength={500} defaultValue={v("google_business_url")} />
         <Field label="Google Place ID" name="google_place_id" maxLength={200} defaultValue={v("google_place_id")} />
+        <Field label="Map embed link (optional)" name="map_embed_url" type="url" maxLength={2000} defaultValue={v("map_embed_url")} className="sm:col-span-2"
+          placeholder="https://www.google.com/maps/embed?pb=…"
+          hint="Shows a map without a Google API key. In Google Maps: find the stall → Share → Embed a map → Copy HTML, then paste only the link inside src=&quot;…&quot;." />
       </div>
       <fieldset className="rounded-2xl border border-line p-4">
+        <legend className="px-1 text-sm font-semibold">Notices &amp; closures</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextArea label="Notice on the website (optional)" name="public_notice" maxLength={300} rows={2} defaultValue={v("public_notice")} className="sm:col-span-2"
+            placeholder="e.g. Closed for renovation from 3 to 9 March" />
+          <Checkbox label="Temporarily closed" name="temporarily_closed" defaultChecked={Boolean(outlet?.temporarily_closed)} hint="Shows “Temporarily closed” instead of open/closed" />
+          <Field label="Closed until (optional)" name="closed_until" type="date" defaultValue={v("closed_until")} hint="After this date the outlet shows as open again automatically" />
+        </div>
+      </fieldset>
+      <fieldset className="rounded-2xl border border-line p-4">
         <legend className="px-1 text-sm font-semibold">Opening hours</legend>
+        <p className="mb-3 text-xs text-muted">If a closing time is earlier than the opening time (e.g. 10:00 → 00:30), it means the stall closes after midnight. Public holidays and one-off changes go under “Changed hours” below.</p>
         <div className="space-y-2">
           {DAY_NAMES.map((d, i) => {
             const h = hours.find((x) => x.day === i);

@@ -1,5 +1,6 @@
 import "server-only";
 import { formatPressDate, mediaSrc, type DatePrecision } from "./press-date";
+import type { HourException } from "./hours";
 import { unstable_cache } from "next/cache";
 import { db } from "./db";
 import { TAGS } from "./settings";
@@ -81,20 +82,30 @@ export interface PublicOutlet {
   id: string; slug: string; name: string; coffeeshopName: string | null; addressLine: string; unitNo: string | null;
   postalCode: string; latitude: number | null; longitude: number | null; phone: string | null;
   openingHours: OpeningHours[]; hoursNote: string | null; googleMapsUrl: string | null; googleBusinessUrl: string | null;
+  notice: string | null; temporarilyClosed: boolean; closedUntil: string | null; mapEmbedUrl: string | null;
+  /** Hour exceptions (public holidays etc.) from yesterday onwards. */
+  exceptions: HourException[];
 }
 
 export const getPublicOutlets = unstable_cache(
   async (): Promise<PublicOutlet[]> => {
     const rows = await db()`
-      select id, slug, name, coffeeshop_name, address_line, unit_no, postal_code, latitude::float8 as lat, longitude::float8 as lng,
-             phone, opening_hours, hours_note, google_maps_url, google_business_url
-        from app.outlets where status = 'active' order by display_order, name`;
+      select o.id, o.slug, o.name, o.coffeeshop_name, o.address_line, o.unit_no, o.postal_code, o.latitude::float8 as lat, o.longitude::float8 as lng,
+             o.phone, o.opening_hours, o.hours_note, o.google_maps_url, o.google_business_url,
+             o.public_notice, o.temporarily_closed and (o.closed_until is null or o.closed_until >= (now() at time zone 'Asia/Singapore')::date) as temporarily_closed,
+             o.closed_until::text as closed_until, o.map_embed_url,
+             coalesce((select json_agg(json_build_object('date', e.on_date::text, 'closed', e.is_closed, 'open', e.open_time, 'close', e.close_time, 'note', e.note) order by e.on_date)
+                         from app.outlet_hour_exceptions e
+                        where e.outlet_id = o.id and e.on_date >= (now() at time zone 'Asia/Singapore')::date - 1), '[]'::json) as exceptions
+        from app.outlets o where o.status = 'active' order by o.display_order, o.name`;
     return rows.map((o) => ({
       id: o.id as string, slug: o.slug as string, name: o.name as string, coffeeshopName: o.coffeeshop_name as string | null,
       addressLine: o.address_line as string, unitNo: o.unit_no as string | null, postalCode: o.postal_code as string,
       latitude: o.lat as number | null, longitude: o.lng as number | null, phone: o.phone as string | null,
       openingHours: (o.opening_hours as OpeningHours[]) ?? [], hoursNote: o.hours_note as string | null,
       googleMapsUrl: o.google_maps_url as string | null, googleBusinessUrl: o.google_business_url as string | null,
+      notice: o.public_notice as string | null, temporarilyClosed: Boolean(o.temporarily_closed), closedUntil: o.temporarily_closed ? (o.closed_until as string | null) : null,
+      mapEmbedUrl: o.map_embed_url as string | null, exceptions: (o.exceptions as HourException[]) ?? [],
     }));
   },
   ["public-outlets"],

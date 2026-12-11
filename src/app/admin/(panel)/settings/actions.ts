@@ -14,6 +14,7 @@ const EDITABLE: Record<string, z.ZodType> = {
   "social.instagram": z.url({ protocol: /^https$/ }).nullable(),
   "social.facebook": z.url({ protocol: /^https$/ }).nullable(),
   "business.entity_type": z.string().trim().max(60).nullable(),
+  "outlets.hours_disclaimer": z.string().trim().max(300).nullable(),
   "finance.gst_registered": z.boolean(),
   "finance.cogs_method": z.enum(["item_cost", "purchases"]),
   "security.require_admin_mfa": z.boolean(),
