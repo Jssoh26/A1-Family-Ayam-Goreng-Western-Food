@@ -66,6 +66,9 @@ Set these in Vercel → Project → Settings → Environment Variables (Producti
 2. Add the environment variables, then deploy.
 3. `vercel.json` schedules `/api/cron/maintenance` daily at 19:30 UTC (03:30 Singapore time) for retention clean-up. It authenticates with `CRON_SECRET`.
 4. Add your domain and set `SITE_URL` to it.
+5. Open `https://<domain>/api/health`. It shows `{"ok":true,"database":"ok"}` when the app can reach the database. Otherwise it shows a short error code and a hint (for example `28P01`, a wrong password), never the connection string; the full error is in Vercel → Logs.
+
+Public pages render on request (`dynamic = "force-dynamic"` in `src/app/(site)/layout.tsx`), so the build never connects to the database. Their data is still cached with `unstable_cache` and refreshed by tag when an admin saves.
 
 Platform limits to check against your Vercel plan:
 

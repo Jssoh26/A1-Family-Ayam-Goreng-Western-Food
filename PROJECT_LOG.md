@@ -167,3 +167,10 @@ The owner said (2nd message): *"the admin can populate the backend, you are free
 - Fixed the docs: `a1_app` is created NOLOGIN, so the set-up must use `alter role a1_app with login password …`.
 - Storage requests now also send the key in the `apikey` header (needed for Supabase's newer secret keys; not yet tested against a real project).
 - **Maintenance rule:** whenever a migration is added, run `node scripts/build-setup-sql.mjs` and commit the regenerated file.
+
+### 2026-12-11: build no longer needs the database; health check
+
+- The first deploy on the owner's new Vercel account (build region iad1) failed: prerendering `/`, `/menu`, `/notices` and other public pages took over 60 s each, because their database queries did not complete from the build machine. The cause on the database side is not yet known (the owner will check `/api/health` on the live site).
+- Fix: `export const dynamic = "force-dynamic"` in `src/app/(site)/layout.tsx`, so public pages render on request. Data stays cached by `unstable_cache` with tags. Verified: `next build` with a database that never answers finishes in about 30 s.
+- Added `GET /api/health` (public, `no-store`). It returns `{ok:true,database:"ok"}`, or a short error code plus hint (env field names only, never values or the error text; the full error is logged). E2E test added.
+- Verified locally: lint, typecheck, 84 unit, 12 integration, 33 e2e tests pass, and check-sql finds no schema errors in 259 statements.

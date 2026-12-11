@@ -54,3 +54,12 @@ test("no localStorage auth tokens and analytics waits for consent", async ({ pag
   const keys = await page.evaluate(() => Object.keys(localStorage));
   expect(keys.filter((k) => /token|session|auth/i.test(k))).toHaveLength(0);
 });
+
+test("health check reports the database without leaking settings", async ({ request }) => {
+  const res = await request.get("/api/health");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["cache-control"]).toContain("no-store");
+  const body = await res.text();
+  expect(JSON.parse(body)).toEqual({ ok: true, database: "ok" });
+  expect(body).not.toMatch(/postgres|a1_app|password/i);
+});
