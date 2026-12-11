@@ -23,7 +23,7 @@ export async function putObject(p: string, body: Buffer, contentType: string): P
   if (e.STORAGE_DRIVER === "supabase") {
     const res = await fetch(`${e.SUPABASE_URL}/storage/v1/object/${e.SUPABASE_STORAGE_BUCKET}/${p}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": contentType, "x-upsert": "false" },
+      headers: { apikey: e.SUPABASE_SERVICE_ROLE_KEY!, Authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": contentType, "x-upsert": "false" },
       body: new Uint8Array(body),
     });
     if (!res.ok) throw new Error(`Storage upload failed (${res.status})`);
@@ -39,7 +39,7 @@ export async function getObject(p: string): Promise<Buffer | null> {
   const e = env();
   if (e.STORAGE_DRIVER === "supabase") {
     const res = await fetch(`${e.SUPABASE_URL}/storage/v1/object/${e.SUPABASE_STORAGE_BUCKET}/${p}`, {
-      headers: { Authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}` },
+      headers: { apikey: e.SUPABASE_SERVICE_ROLE_KEY!, Authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}` },
     });
     if (res.status === 404 || res.status === 400) return null;
     if (!res.ok) throw new Error(`Storage download failed (${res.status})`);
@@ -58,7 +58,7 @@ export async function deleteObject(p: string): Promise<void> {
   if (e.STORAGE_DRIVER === "supabase") {
     await fetch(`${e.SUPABASE_URL}/storage/v1/object/${e.SUPABASE_STORAGE_BUCKET}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
+      headers: { apikey: e.SUPABASE_SERVICE_ROLE_KEY!, Authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ prefixes: [p] }),
     });
     return;
