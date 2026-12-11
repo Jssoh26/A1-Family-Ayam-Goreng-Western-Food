@@ -15,7 +15,7 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
 }
 
 const STATUS_TONES: Record<string, Tone> = {
-  active: "green", published: "green", completed: "green", approved: "green", recorded: "green", confirmed: "green", running: "green", closed: "neutral",
+  active: "green", published: "green", applied: "green", completed: "green", approved: "green", recorded: "green", confirmed: "green", running: "green", closed: "neutral",
   draft: "yellow", pending: "yellow", pending_verification: "yellow", needs_review: "yellow", paused: "yellow", new: "blue", in_progress: "blue", processing: "blue", uploaded: "blue",
   disabled: "red", voided: "red", rejected: "red", failed: "red", archived: "neutral", inactive: "neutral", ended: "neutral", reversed: "red", spam: "neutral",
 };

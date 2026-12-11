@@ -67,6 +67,8 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
 - **menu_item_price_history** / **menu_item_cost_history**: `effective_from`/`effective_to`, value, reason, `changed_by`. A change closes the open row and inserts a new one.
 - **outlet_menu_availability**: per-outlet availability override.
 - Outlets also carry `public_notice`, `temporarily_closed` + `closed_until`, and `map_embed_url` (an official Google Maps "Embed a map" link only).
+- **outlet_menu_availability** also holds an optional outlet `price` (NULL = the standard price) and `updated_by`. **outlet_menu_price_history** records every outlet price change (`effective_from`/`effective_to`, reason, `source_import_id`); `a1_app` cannot delete from it.
+- **menu_imports** / **menu_import_lines**: Google menu screenshots (private storage under `private/menu-imports/`) read by Claude, and one review line per difference (`kind`: new/updated/unchanged/removed) with the admin's `decision` and final values. Lines change nothing until an admin applies them; new dishes are created as drafts needing verification, and "removed" only marks a dish unavailable at that outlet.
 - **outlet_hour_exceptions**: one row per outlet per date (`on_date`), either `is_closed` or replacement `open_time`/`close_time`, with a public `note`. Used for public holidays and special occasions.
 
 ### Sales and finance

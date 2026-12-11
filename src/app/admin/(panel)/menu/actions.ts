@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { setOutletItem } from "@/lib/menu-imports";
 import { db } from "@/lib/db";
 import { audit, auditTx } from "@/lib/audit";
 import { ok } from "@/lib/action-result";
@@ -175,16 +176,31 @@ export const imageAction = safeAction("menu.image", async (fd) => {
 export const outletAvailabilityAction = safeAction("menu.availability", async (fd) => {
   const s = await requireAction("menu.manage");
   const id = z.uuid().parse(str(fd, "id"));
-  const outlets = await db()`select id from app.outlets where status <> 'archived'`;
-  await db().begin(async (tx) => {
+  const reason = optStr(fd, "reason")?.slice(0, 300) ?? null;
+  const outlets = await db()`select id, name from app.outlets where status <> 'archived'`;
+  const prices = new Map<string, number | null>();
+  for (const o of outlets) {
+    const raw = str(fd, `price_${o.id}`).trim();
+    if (!raw) { prices.set(o.id as string, null); continue; }
+    let c: number;
+    try { c = toCents(raw); } catch { throw new UserError(`${o.name}: "${raw}" isn't a valid price.`); }
+    if (c < 0 || c > 100_000) throw new UserError(`${o.name}: the price must be between $0 and $1,000.`);
+    prices.set(o.id as string, c);
+  }
+  const changed = await db().begin(async (tx) => {
+    const names: string[] = [];
     for (const o of outlets) {
-      await tx`insert into app.outlet_menu_availability (outlet_id, menu_item_id, is_available) values (${o.id}, ${id}, ${bool(fd, `outlet_${o.id}`)})
-               on conflict (outlet_id, menu_item_id) do update set is_available = excluded.is_available, updated_at = now()`;
+      const did = await setOutletItem(tx, { outletId: o.id as string, itemId: id, available: bool(fd, `outlet_${o.id}`), price: prices.get(o.id as string) ?? null,
+        actor: s.user, reason: reason ?? "Outlet price set in admin" });
+      if (did) names.push(o.name as string);
     }
-    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: "menu.outlet_availability", resourceType: "menu_item", resourceId: id });
+    if (names.length && !reason) throw new UserError("You changed an outlet price — please give a short reason (e.g. 'Owner confirmed new price').");
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: names.length ? "menu.outlet_price_change" : "menu.outlet_availability", resourceType: "menu_item", resourceId: id,
+      metadata: { priceChangedAt: names, reason } });
+    return names;
   });
   invalidate("menu");
-  return ok("Outlet availability saved.");
+  return ok(changed.length ? `Saved. Outlet price changed at ${changed.join(", ")}; past sales are unchanged.` : "Outlet availability saved.");
 });
 
 export const saveMenuCategoryAction = safeAction("menu.category", async (fd) => {

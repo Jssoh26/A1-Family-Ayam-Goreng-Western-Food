@@ -52,7 +52,7 @@ export default async function MenuAdmin({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader title="Menu" description="The website menu is built from these records. Price changes are logged in price history and never change past sales."
-        actions={canManage ? <Link className={button("light", "sm")} href="/admin/menu/categories">Categories</Link> : null} />
+        actions={canManage ? <><Link className={button("light", "sm")} href="/admin/menu/import">Import from Google</Link><Link className={button("light", "sm")} href="/admin/menu/categories">Categories</Link></> : null} />
       {(unverified as number) > 0 && (
         <p className="mb-4 rounded-xl bg-yolk/20 px-4 py-3 text-sm">{unverified as number} item(s) in this list are marked <strong>needs verification</strong>. They were transcribed from the menu-board photos, so the owner needs to confirm names and prices.</p>
       )}

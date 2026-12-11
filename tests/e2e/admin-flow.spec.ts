@@ -9,7 +9,7 @@ const ADMIN_PAGES = [
   "/admin/dashboard", "/admin/analytics", "/admin/sales", "/admin/sales/new", "/admin/expenses", "/admin/expenses/new",
   "/admin/expenses/categories", "/admin/receipts", "/admin/menu", "/admin/menu/new", "/admin/menu/categories",
   "/admin/outlets", "/admin/outlets/new", "/admin/promotions", "/admin/promotions/new", "/admin/promotions/redeem",
-  "/admin/enquiries", "/admin/content", "/admin/content/journey", "/admin/content/press", "/admin/reviews", "/admin/reviews/google", "/admin/instagram", "/admin/users", "/admin/audit-logs", "/admin/security",
+  "/admin/enquiries", "/admin/content", "/admin/content/journey", "/admin/content/press", "/admin/menu/import", "/admin/reviews", "/admin/reviews/google", "/admin/instagram", "/admin/users", "/admin/audit-logs", "/admin/security",
   "/admin/settings", "/admin/account",
 ];
 

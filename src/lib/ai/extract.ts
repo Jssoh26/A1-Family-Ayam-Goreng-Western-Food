@@ -34,14 +34,21 @@ export interface ExtractionOutcome {
 
 let client: Anthropic | null = null;
 
+/** The shared server-side client. Throws ExtractionUnavailable when no key is configured. */
+export function aiClient(): Anthropic {
+  const e = env();
+  if (!e.ANTHROPIC_API_KEY) throw new ExtractionUnavailable("Claude API key is not configured (ANTHROPIC_API_KEY).");
+  client ??= new Anthropic({ apiKey: e.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 120_000 });
+  return client;
+}
+
 export function aiConfigured(): boolean {
   return Boolean(process.env.ANTHROPIC_API_KEY);
 }
 
 export async function extractDocument(file: Buffer, mime: "application/pdf" | "image/jpeg" | "image/png", hint?: string | null): Promise<ExtractionOutcome> {
   const e = env();
-  if (!e.ANTHROPIC_API_KEY) throw new ExtractionUnavailable("Claude API key is not configured (ANTHROPIC_API_KEY).");
-  client ??= new Anthropic({ apiKey: e.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 120_000 });
+  const client = aiClient();
 
   const data = file.toString("base64");
   const docBlock =

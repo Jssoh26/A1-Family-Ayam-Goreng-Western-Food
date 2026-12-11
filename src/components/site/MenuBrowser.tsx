@@ -103,6 +103,18 @@ export function PriceTag({ price, promoPrice }: { price: string | null; promoPri
   );
 }
 
+/** "Ubi Avenue 1: $9.90 · Not at Tampines Street 43" — only where an outlet differs. */
+export function OutletPriceNotes({ notes, className }: { notes: PublicMenuItem["outletNotes"]; className?: string }) {
+  if (!notes.length) return null;
+  return (
+    <p className={cx("text-xs text-muted", className)}>
+      {notes.map((n, i) => (
+        <span key={n.outlet}>{i > 0 && " · "}{!n.available ? `Not at ${n.outlet}` : `${n.outlet}: ${n.price ? formatSGD(n.price) : "price at stall"}`}</span>
+      ))}
+    </p>
+  );
+}
+
 export function MenuCardLink({ item, children }: { item: PublicMenuItem; children: React.ReactNode }) {
   return (
     <Link href={`/menu/${item.slug}`} onClick={() => track("item_click", { menuItemId: item.id })}
@@ -125,6 +137,7 @@ export function MenuCard({ item }: { item: PublicMenuItem }) {
           <PriceTag price={item.price} promoPrice={item.promoPrice} />
         </div>
         {item.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{item.description}</p>}
+        <OutletPriceNotes notes={item.outletNotes} className="mt-2" />
         <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
           {!item.isAvailable && <span className="rounded-full bg-charcoal px-2.5 py-0.5 text-xs font-semibold text-cream">Currently unavailable</span>}
           {item.isFeatured && <span className="rounded-full bg-leaf/12 px-2.5 py-0.5 text-xs font-semibold text-leaf-deep">Popular</span>}

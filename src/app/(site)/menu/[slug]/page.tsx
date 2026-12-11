@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { FoodImage } from "@/components/site/FoodImage";
 import { ArrowIcon } from "@/components/site/Icons";
 import { PriceTag } from "@/components/site/MenuBrowser";
+import { formatSGD } from "@/lib/money";
 import { ItemViewTracker } from "@/components/site/ItemViewTracker";
 import { button } from "@/components/ui/styles";
 import { getContent } from "@/lib/content";
@@ -56,6 +57,11 @@ export default async function MenuItemPage({ params }: { params: Promise<{ slug:
           <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-charcoal">{item.name}</h1>
           {item.nameZh && <p className="mt-1 text-xl text-muted" lang="zh">{item.nameZh}</p>}
           <div className="mt-5 flex items-center gap-3 text-xl"><PriceTag price={item.price} promoPrice={item.promoPrice} /></div>
+          {item.outletNotes.length > 0 && (
+            <ul className="mt-3 space-y-0.5 text-sm text-muted">
+              {item.outletNotes.map((n) => <li key={n.outlet}>{!n.available ? `Not available at ${n.outlet}` : `At ${n.outlet}: ${n.price ? formatSGD(n.price) : "price at the stall"}`}</li>)}
+            </ul>
+          )}
           {!item.isAvailable && <p className="mt-4 rounded-xl bg-charcoal px-4 py-2 text-sm font-semibold text-cream">Currently unavailable — please check at the stall.</p>}
           {item.description && <p className="mt-6 text-lg leading-relaxed text-ink">{item.description}</p>}
           {item.dietaryNotes && <p className="mt-4 rounded-xl bg-cream-deep px-4 py-3 text-sm"><strong>Dietary notes: </strong>{item.dietaryNotes}</p>}

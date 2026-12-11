@@ -25,6 +25,8 @@ export interface PublicMenuItem {
   categorySlug: string;
   categoryName: string;
   image: { path: string; alt: string; isRealPhoto: boolean } | null;
+  /** Only outlets where this item differs from the standard: its own price, or not offered there. */
+  outletNotes: { outlet: string; price: string | null; available: boolean }[];
 }
 
 export interface PublicCategory { id: string; slug: string; name: string; nameZh: string | null; description: string | null }
@@ -44,7 +46,10 @@ export const getPublicMenu = unstable_cache(
                   then m.promo_price::text end as promo_price,
              m.is_available, m.is_featured, m.tags, m.dietary_notes,
              c.id as category_id, c.slug as category_slug, c.name as category_name,
-             img.storage_path, img.alt_text, img.is_real_photo
+             img.storage_path, img.alt_text, img.is_real_photo,
+             (select coalesce(json_agg(json_build_object('outlet', o.name, 'price', a.price::text, 'available', a.is_available) order by o.display_order), '[]'::json)
+                from app.outlet_menu_availability a join app.outlets o on o.id = a.outlet_id and o.status = 'active'
+               where a.menu_item_id = m.id and (not a.is_available or (a.price is not null and a.price is distinct from m.price))) as outlet_notes
         from app.menu_items m
         join app.menu_categories c on c.id = m.category_id and c.is_active
         left join lateral (
@@ -70,6 +75,7 @@ export const getPublicMenu = unstable_cache(
         categorySlug: m.category_slug as string,
         categoryName: m.category_name as string,
         image: m.storage_path ? { path: m.storage_path as string, alt: (m.alt_text as string) || (m.name as string), isRealPhoto: m.is_real_photo as boolean } : null,
+        outletNotes: (m.outlet_notes as PublicMenuItem["outletNotes"]) ?? [],
       })),
     };
   },

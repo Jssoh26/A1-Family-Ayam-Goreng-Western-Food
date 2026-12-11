@@ -30,7 +30,7 @@ export default async function EditMenuItem({ params, searchParams }: { params: P
     sql`select * from app.menu_item_images where menu_item_id = ${id} order by is_cover desc, display_order, created_at`,
     sql`select h.*, u.full_name from app.menu_item_price_history h left join app.users u on u.id = h.changed_by where menu_item_id = ${id} order by effective_from desc limit 50`,
     costs ? sql`select h.*, u.full_name from app.menu_item_cost_history h left join app.users u on u.id = h.changed_by where menu_item_id = ${id} order by effective_from desc limit 50` : Promise.resolve([]),
-    sql`select o.id, o.name, coalesce(a.is_available, true) as available from app.outlets o
+    sql`select o.id, o.name, coalesce(a.is_available, true) as available, a.price::text as outlet_price from app.outlets o
           left join app.outlet_menu_availability a on a.outlet_id = o.id and a.menu_item_id = ${id} where o.status <> 'archived' order by o.display_order`,
     menuCategoryOptions(),
   ]);
@@ -119,11 +119,22 @@ export default async function EditMenuItem({ params, searchParams }: { params: P
             )}
           </Panel>
           {manage && outlets.length > 0 && (
-            <Panel title="Availability by outlet">
-              <ActionForm action={outletAvailabilityAction} submitLabel="Save availability">
+            <Panel title="Outlets: availability and price">
+              <ActionForm action={outletAvailabilityAction} submitLabel="Save outlets">
                 <input type="hidden" name="id" value={id} />
-                {outlets.map((o) => <Checkbox key={o.id as string} label={o.name as string} name={`outlet_${o.id}`} defaultChecked={o.available as boolean} />)}
+                <p className="text-xs text-muted">Leave a price empty to use the standard price{item.price ? ` (${formatSGD(item.price as string)})` : ""}. Outlet prices apply to future sales only.</p>
+                {outlets.map((o) => (
+                  <div key={o.id as string} className="rounded-xl bg-cream-deep/50 p-3">
+                    <Checkbox label={`Offered at ${o.name as string}`} name={`outlet_${o.id}`} defaultChecked={o.available as boolean} />
+                    <label className="mt-2 flex items-center gap-2 text-sm">Price here $
+                      <input name={`price_${o.id}`} defaultValue={(o.outlet_price as string | null) ?? ""} inputMode="decimal" placeholder="standard" aria-label={`Price at ${o.name as string}`}
+                        className="w-24 rounded-lg border border-line bg-white px-2 py-1" />
+                    </label>
+                  </div>
+                ))}
+                <Field label="Reason for a price change" name="reason" maxLength={300} placeholder="e.g. Owner confirmed new Ubi price" />
               </ActionForm>
+              <Link href="/admin/menu/import" className="mt-3 inline-block text-xs font-semibold text-leaf-deep underline">Update prices from a Google menu screenshot</Link>
             </Panel>
           )}
         </div>
