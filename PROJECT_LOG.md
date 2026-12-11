@@ -174,3 +174,5 @@ The owner said (2nd message): *"the admin can populate the backend, you are free
 - Fix: `export const dynamic = "force-dynamic"` in `src/app/(site)/layout.tsx`, so public pages render on request. Data stays cached by `unstable_cache` with tags. Verified: `next build` with a database that never answers finishes in about 30 s.
 - Added `GET /api/health` (public, `no-store`). It returns `{ok:true,database:"ok"}`, or a short error code plus hint (env field names only, never values or the error text; the full error is logged). E2E test added.
 - Verified locally: lint, typecheck, 84 unit, 12 integration, 33 e2e tests pass, and check-sql finds no schema errors in 259 statements.
+- Live check on a1-family.vercel.app: `/api/health` returned `{"ok":true,"database":"ok"}`, so the runtime reaches Supabase. Why the build machine's queries hung was not investigated further, since builds no longer query the database.
+- `vercel.json` now sets `"regions": ["sin1"]` so server code runs in Singapore, next to the Supabase database (ap-southeast-1), instead of Vercel's default US East.
