@@ -62,7 +62,7 @@ npm run migrate
 ```
 
 ```bash
-psql a1dev -c "alter role a1_app password 'devpassword'"
+psql a1dev -c "alter role a1_app with login password 'devpassword'"
 ```
 
 5. Create the first administrator. A temporary password is printed once.

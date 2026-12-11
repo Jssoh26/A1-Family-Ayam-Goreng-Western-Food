@@ -19,7 +19,7 @@ MIGRATION_DATABASE_URL='postgres://postgres.<ref>:<db-password>@aws-0-ap-southea
 4. **Give the runtime role a password.** Use a long random value, and run this in the SQL editor or with `psql`:
 
 ```sql
-alter role a1_app password '<long-random-password>';
+alter role a1_app with login password '<long-random-password>';
 ```
 
 The app connects as `postgres://a1_app.<ref>:<that-password>@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres` with `DATABASE_SSL=require`. Never give the app the `postgres` password or the service-role key as its database user.
