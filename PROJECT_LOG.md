@@ -176,3 +176,11 @@ The owner said (2nd message): *"the admin can populate the backend, you are free
 - Verified locally: lint, typecheck, 84 unit, 12 integration, 33 e2e tests pass, and check-sql finds no schema errors in 259 statements.
 - Live check on a1-family.vercel.app: `/api/health` returned `{"ok":true,"database":"ok"}`, so the runtime reaches Supabase. Why the build machine's queries hung was not investigated further, since builds no longer query the database.
 - `vercel.json` now sets `"regions": ["sin1"]` so server code runs in Singapore, next to the Supabase database (ap-southeast-1), instead of Vercel's default US East.
+
+### 2026-12-11: admin sign-in stuck on "Working…" (live site)
+
+- Symptom reported by the owner: after setting up two-factor authentication, the password-change form and later the sign-in form stayed on "Working…" indefinitely.
+- Reproduced once from a test browser with a made-up account: the sign-in POST got no response within 20 s. Later attempts, including one after 7 idle minutes, answered within 1 s. `/api/health` was fine throughout.
+- Most likely cause (not proven): the process is paused between requests, so database connections idle during a pause are never closed by `idle_timeout` and can be dropped by the network. Queries on dead sockets then wait indefinitely; once all 5 pool connections are stuck, every request queues behind them.
+- Fix: `db()` replaces a client unused for more than 30 s (wall clock). The old client lets running queries finish for up to 30 s, then closes. `runExtraction` takes a fresh client after the AI call. Integration tests are in `tests/integration/db-recycle.test.ts`.
+- If hangs recur, check the Vercel function logs for timed-out invocations, and consider a per-query timeout.

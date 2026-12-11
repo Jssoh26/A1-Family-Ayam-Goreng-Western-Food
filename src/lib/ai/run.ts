@@ -30,21 +30,24 @@ export async function runExtraction(documentId: string, actor: { id: string; ema
     if (!buf) throw new Error("Stored file is missing");
     const out = await extractDocument(buf, doc.mime_type as "application/pdf" | "image/jpeg" | "image/png", doc.doc_type_hint as string | null);
     const warnings = out.result ? validateExtraction(out.result) : [];
-    await sql`
+    // Take a fresh client after the (possibly long) AI call: db() may have
+    // replaced an idle client in the meantime (see db.ts).
+    const w = db();
+    await w`
       insert into app.document_extractions (document_id, attempt_no, model, status, result, warnings, overall_confidence, input_tokens, output_tokens, duration_ms, error_message, created_by)
-      values (${documentId}, ${attempt}, ${out.model}, ${out.status}, ${out.result ? sql.json(out.result as never) : null}, ${sql.json(warnings as never)},
+      values (${documentId}, ${attempt}, ${out.model}, ${out.status}, ${out.result ? w.json(out.result as never) : null}, ${w.json(warnings as never)},
               ${out.result ? Math.max(0, Math.min(1, out.result.overall_confidence)) : null}, ${out.inputTokens}, ${out.outputTokens}, ${out.durationMs}, ${out.message ?? null}, ${actor.id})`;
-    await sql`update app.documents set status = ${out.status === "succeeded" ? "needs_review" : "failed"}, error_message = ${out.message ?? null} where id = ${documentId}`;
+    await w`update app.documents set status = ${out.status === "succeeded" ? "needs_review" : "failed"}, error_message = ${out.message ?? null} where id = ${documentId}`;
     await audit({ actorUserId: actor.id, actorLabel: actor.email, action: "documents.extract", resourceType: "document", resourceId: documentId,
       metadata: { attempt, status: out.status, model: out.model, warnings: warnings.length } });
     return { ok: true, status: out.status === "succeeded" ? "needs_review" : "refused" };
   } catch (err) {
     const message = err instanceof ExtractionUnavailable ? err.message : "The AI service couldn't read this document. You can retry, or enter the details manually.";
     if (!(err instanceof ExtractionUnavailable)) logError("documents.extract_failed", err, { documentId });
-    await sql`
+    await db()`
       insert into app.document_extractions (document_id, attempt_no, model, status, error_message, created_by)
       values (${documentId}, ${attempt}, ${process.env.ANTHROPIC_MODEL ?? "unknown"}, 'failed', ${message}, ${actor.id})`;
-    await sql`update app.documents set status = 'failed', error_message = ${message} where id = ${documentId}`;
+    await db()`update app.documents set status = 'failed', error_message = ${message} where id = ${documentId}`;
     await audit({ actorUserId: actor.id, actorLabel: actor.email, action: "documents.extract", outcome: "failure", resourceType: "document", resourceId: documentId, metadata: { attempt } });
     return { ok: false, error: message };
   }
