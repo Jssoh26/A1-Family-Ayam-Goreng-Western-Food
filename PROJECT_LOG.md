@@ -177,10 +177,11 @@ The owner said (2nd message): *"the admin can populate the backend, you are free
 - Live check on a1-family.vercel.app: `/api/health` returned `{"ok":true,"database":"ok"}`, so the runtime reaches Supabase. Why the build machine's queries hung was not investigated further, since builds no longer query the database.
 - `vercel.json` now sets `"regions": ["sin1"]` so server code runs in Singapore, next to the Supabase database (ap-southeast-1), instead of Vercel's default US East.
 
-### 2026-12-11: admin sign-in stuck on "Working…" (live site)
+### 2026-12-11: admin pages hanging on the live site (fixed)
 
-- Symptom reported by the owner: after setting up two-factor authentication, the password-change form and later the sign-in form stayed on "Working…" indefinitely.
-- Reproduced once from a test browser with a made-up account: the sign-in POST got no response within 20 s. Later attempts, including one after 7 idle minutes, answered within 1 s. `/api/health` was fine throughout.
-- Most likely cause (not proven): the process is paused between requests, so database connections idle during a pause are never closed by `idle_timeout` and can be dropped by the network. Queries on dead sockets then wait indefinitely; once all 5 pool connections are stuck, every request queues behind them.
-- Fix: `db()` replaces a client unused for more than 30 s (wall clock). The old client lets running queries finish for up to 30 s, then closes. `runExtraction` takes a fresh client after the AI call. Integration tests are in `tests/integration/db-recycle.test.ts`.
-- If hangs recur, check the Vercel function logs for timed-out invocations, and consider a per-query timeout.
+- Symptom: after sign-in, the dashboard (where sign-in, MFA and password change redirect) loaded forever. Then other admin pages hung too, while `/api/health` and signed-out pages worked. The database showed no stuck queries.
+- Reproduced with a temporary staff test account (`claude-test@example.com`; the owner should disable it). Single-query pages answered in under 1 s. The dashboard, which runs many queries at once, hung or returned 500, and afterwards other pages hung as well.
+- Cause: Supavisor (Supabase's pooler on port 6543), before 2.10, hangs on pipelined queries in transaction mode, as documented in postgres.js's README under "Connection poolers". postgres.js pipelines concurrent queries on one connection by default.
+- Fix in `src/lib/db.ts`: `max_pipeline: 1`, plus `query_timeout: 30`, so a silent pooler produces an error instead of a hang. Regression test: `tests/integration/db-options.test.ts`.
+- The earlier "idle connection recycling" change (c64e401) was based on a wrong guess and has been reverted.
+- Local pgbouncer in transaction mode does NOT reproduce this; only the real Supavisor does.
