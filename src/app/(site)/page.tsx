@@ -3,6 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { FeaturedIn } from "@/components/site/FeaturedIn";
 import { FoodImage } from "@/components/site/FoodImage";
+import { GOOGLE_SELECTION_NOTE, GoogleReviewCard } from "@/components/site/GoogleReviews";
 import { OutletCard } from "@/components/site/OutletCard";
 import { JourneyTimeline } from "@/components/site/JourneyTimeline";
 import { ArrowIcon, StarIcon } from "@/components/site/Icons";
@@ -12,6 +13,7 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { TrackedLink } from "@/components/site/Track";
 import { button } from "@/components/ui/styles";
 import { getContent } from "@/lib/content";
+import { getPublicGoogleReviews } from "@/lib/google-reviews";
 import { PriceTag } from "@/components/site/MenuBrowser";
 import { getHeritage, getPublicMenu, getPublicOutlets, getPublicPromotions, getPublicReviews } from "@/lib/public-data";
 import { jsonLd, pageMeta, siteUrl } from "@/lib/seo";
@@ -30,6 +32,10 @@ export default async function HomePage() {
     getContent("home.hero"), getContent("brand"), getPublicBusinessInfo(), getPublicMenu(),
     getPublicOutlets(), getPublicReviews(), getHeritage(), getPublicPromotions(),
   ]);
+  const google = await getPublicGoogleReviews(outlets);
+  // Up to three, alternating outlets so each is represented; each card names its outlet.
+  const googlePicks = (google ?? []).flatMap((g) => g.reviews.map((r, i) => ({ r, outletName: g.outletName, i })))
+    .sort((a, b) => a.i - b.i || Number(b.r.featured) - Number(a.r.featured)).slice(0, 3);
   const years = yearsSince(info.registrationDate);
   const since = info.registrationDate?.slice(0, 4);
   const featured = menu.items.filter((i) => i.isFeatured).slice(0, 6);
@@ -233,7 +239,14 @@ export default async function HomePage() {
       <section className="tile-bg py-16 sm:py-20" aria-labelledby="reviews-title">
         <div className="safe-x mx-auto max-w-6xl">
           <SectionHeading id="reviews-title" eyebrow="Kind words" title="What our customers say" />
-          {reviews.length ? (
+          {googlePicks.length ? (
+            <>
+              <ul className="mt-10 grid gap-5 md:grid-cols-3">
+                {googlePicks.map(({ r, outletName }, i) => <GoogleReviewCard key={r.name} r={r} outletName={outletName} delay={i * 90} />)}
+              </ul>
+              <p className="mt-4 max-w-3xl text-xs text-muted">{GOOGLE_SELECTION_NOTE}</p>
+            </>
+          ) : reviews.length ? (
             <ul className="mt-10 grid gap-5 md:grid-cols-3">
               {reviews.slice(0, 3).map((r, i) => (
                 <Reveal as="li" key={r.id} delay={i * 90} className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">

@@ -82,6 +82,7 @@ export interface PublicOutlet {
   id: string; slug: string; name: string; coffeeshopName: string | null; addressLine: string; unitNo: string | null;
   postalCode: string; latitude: number | null; longitude: number | null; phone: string | null;
   openingHours: OpeningHours[]; hoursNote: string | null; googleMapsUrl: string | null; googleBusinessUrl: string | null;
+  googlePlaceId: string | null;
   notice: string | null; temporarilyClosed: boolean; closedUntil: string | null; mapEmbedUrl: string | null;
   /** Hour exceptions (public holidays etc.) from yesterday onwards. */
   exceptions: HourException[];
@@ -91,7 +92,7 @@ export const getPublicOutlets = unstable_cache(
   async (): Promise<PublicOutlet[]> => {
     const rows = await db()`
       select o.id, o.slug, o.name, o.coffeeshop_name, o.address_line, o.unit_no, o.postal_code, o.latitude::float8 as lat, o.longitude::float8 as lng,
-             o.phone, o.opening_hours, o.hours_note, o.google_maps_url, o.google_business_url,
+             o.phone, o.opening_hours, o.hours_note, o.google_maps_url, o.google_business_url, o.google_place_id,
              o.public_notice, o.temporarily_closed and (o.closed_until is null or o.closed_until >= (now() at time zone 'Asia/Singapore')::date) as temporarily_closed,
              o.closed_until::text as closed_until, o.map_embed_url,
              coalesce((select json_agg(json_build_object('date', e.on_date::text, 'closed', e.is_closed, 'open', e.open_time, 'close', e.close_time, 'note', e.note) order by e.on_date)
@@ -104,6 +105,7 @@ export const getPublicOutlets = unstable_cache(
       latitude: o.lat as number | null, longitude: o.lng as number | null, phone: o.phone as string | null,
       openingHours: (o.opening_hours as OpeningHours[]) ?? [], hoursNote: o.hours_note as string | null,
       googleMapsUrl: o.google_maps_url as string | null, googleBusinessUrl: o.google_business_url as string | null,
+      googlePlaceId: o.google_place_id as string | null,
       notice: o.public_notice as string | null, temporarilyClosed: Boolean(o.temporarily_closed), closedUntil: o.temporarily_closed ? (o.closed_until as string | null) : null,
       mapEmbedUrl: o.map_embed_url as string | null, exceptions: (o.exceptions as HourException[]) ?? [],
     }));

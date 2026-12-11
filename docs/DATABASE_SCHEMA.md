@@ -66,6 +66,8 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
 - **menu_item_images**: storage path under `public/menu/`, alt text, `is_real_photo`, cover flag.
 - **menu_item_price_history** / **menu_item_cost_history**: `effective_from`/`effective_to`, value, reason, `changed_by`. A change closes the open row and inserts a new one.
 - **outlet_menu_availability**: per-outlet availability override.
+- Outlets also carry `public_notice`, `temporarily_closed` + `closed_until`, and `map_embed_url` (an official Google Maps "Embed a map" link only).
+- **outlet_hour_exceptions**: one row per outlet per date (`on_date`), either `is_closed` or replacement `open_time`/`close_time`, with a public `note`. Used for public holidays and special occasions.
 
 ### Sales and finance
 
@@ -116,6 +118,10 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
   - Source: `source` (`google`/`facebook`/`instagram`/`direct_testimonial`), `source_url`, `permission_note`.
   - Content: author display name, rating, text, review date.
   - Publication: `is_verified` (+ `verified_by`), `is_published` (a CHECK requires verified before published).
+- **google_review_moderation**: admin hide/feature flags keyed by Google's review resource name (`places/…/reviews/…`). Google review text is never stored: it is fetched live from the Places API and cached for at most 6 hours.
+- **integration_status**: last attempt, last success and last error per external integration (e.g. `google_reviews:<outlet id>`), shown in the admin.
+- **instagram_accounts**: the two official accounts, the encrypted access token (`token_ciphertext`, never sent to the browser), token expiry/refresh times, sync status and last error.
+- **instagram_posts**: posts returned by the official Instagram API (deduplicated on `ig_media_id`), a locally stored image under `public/instagram/`, real like/comment counts with `metrics_at`, admin `is_hidden`/`is_featured`/`priority`, and `removed_at` when a post disappears from the account.
 - **customer_enquiries**: contact-form submissions, consent timestamp, `ip_hash` (HMAC), status, handler.
 - **experiments**, **analytics_events**: the consented, anonymous event stream (`event_type` from a fixed list, `path`, optional menu item/category/outlet/promotion ids, a random per-browser-session `visitor_id`, experiment variant). Clicks are interest signals, never purchases.
 

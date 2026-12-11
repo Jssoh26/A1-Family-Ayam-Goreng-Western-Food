@@ -30,7 +30,9 @@ export function AdminShell({ nav, user, logout, children }: {
             <p className="px-3 text-[0.7rem] font-semibold tracking-widest text-cream/50 uppercase">{g.title}</p>
             <ul className="mt-1 space-y-0.5">
               {g.items.map((i) => {
-                const active = path === i.href || path.startsWith(i.href + "/");
+                // Most specific match wins, so /admin/reviews/google doesn't also highlight "Reviews".
+                const active = (path === i.href || path.startsWith(i.href + "/"))
+                  && !g.items.some((o) => o.href.length > i.href.length && (path === o.href || path.startsWith(o.href + "/")));
                 return (
                   <li key={i.href}>
                     <Link href={i.href} aria-current={active ? "page" : undefined}
