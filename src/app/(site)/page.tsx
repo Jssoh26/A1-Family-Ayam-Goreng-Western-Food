@@ -14,6 +14,8 @@ import { TrackedLink } from "@/components/site/Track";
 import { button } from "@/components/ui/styles";
 import { getContent } from "@/lib/content";
 import { getPublicGoogleReviews } from "@/lib/google-reviews";
+import { getPublicInstagram } from "@/lib/instagram";
+import { InstagramFeed } from "@/components/site/InstagramFeed";
 import { PriceTag } from "@/components/site/MenuBrowser";
 import { getHeritage, getPublicMenu, getPublicOutlets, getPublicPromotions, getPublicReviews } from "@/lib/public-data";
 import { jsonLd, pageMeta, siteUrl } from "@/lib/seo";
@@ -28,9 +30,9 @@ export const metadata = pageMeta({
 
 export default async function HomePage() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const [hero, brand, info, menu, outlets, reviews, heritage, promos] = await Promise.all([
+  const [hero, brand, info, menu, outlets, reviews, heritage, promos, instagram] = await Promise.all([
     getContent("home.hero"), getContent("brand"), getPublicBusinessInfo(), getPublicMenu(),
-    getPublicOutlets(), getPublicReviews(), getHeritage(), getPublicPromotions(),
+    getPublicOutlets(), getPublicReviews(), getHeritage(), getPublicPromotions(), getPublicInstagram(),
   ]);
   const google = await getPublicGoogleReviews(outlets);
   // Up to three, alternating outlets so each is represented; each card names its outlet.
@@ -274,8 +276,20 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ---------------- Instagram ---------------- */}
+      {(instagram.posts.length > 0 || instagram.accounts.length > 0) && (
+        <section className="py-16 sm:py-20" aria-labelledby="instagram-title">
+          <div className="safe-x mx-auto max-w-6xl">
+            <SectionHeading id="instagram-title" eyebrow="On Instagram" title={instagram.posts.length ? "Fresh from our kitchen" : "Follow us on Instagram"}>
+              {instagram.posts.length ? "Recent posts from our Instagram accounts." : "See what’s coming out of the kitchen on our Instagram accounts."}
+            </SectionHeading>
+            <InstagramFeed data={instagram} />
+          </div>
+        </section>
+      )}
+
       {/* ---------------- Outlets ---------------- */}
-      <section className="py-16 sm:py-20" aria-labelledby="visit-title">
+      <section className="bg-cream-deep/60 py-16 sm:py-20" aria-labelledby="visit-title">
         <div className="safe-x mx-auto max-w-6xl">
           <SectionHeading id="visit-title" eyebrow="Visit us" title="Find our stall" />
           {outlets.length ? (

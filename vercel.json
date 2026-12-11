@@ -6,6 +6,10 @@
     {
       "path": "/api/cron/maintenance",
       "schedule": "30 19 * * *"
+    },
+    {
+      "path": "/api/cron/instagram",
+      "schedule": "15 22 * * *"
     }
   ]
 }

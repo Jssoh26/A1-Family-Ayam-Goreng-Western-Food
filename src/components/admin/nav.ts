@@ -23,6 +23,7 @@ export const NAV: NavGroup[] = [
     { href: "/admin/content", label: "Content & story", perm: "content.manage" },
     { href: "/admin/reviews", label: "Reviews", perm: "reviews.manage" },
     { href: "/admin/reviews/google", label: "Google reviews", perm: "reviews.manage" },
+    { href: "/admin/instagram", label: "Instagram", perm: "content.manage" },
   ] },
   { title: "Administration", items: [
     { href: "/admin/users", label: "Users & roles", perm: "users.manage" },
