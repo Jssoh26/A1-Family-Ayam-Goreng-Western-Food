@@ -1,12 +1,22 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-/** Fades content in when scrolled into view. Respects prefers-reduced-motion (CSS). */
-export function Reveal({ children, className = "", delay = 0, as: Tag = "div" }: { children: React.ReactNode; className?: string; delay?: number; as?: "div" | "section" | "li" }) {
+export type RevealVariant = "up" | "fade" | "left" | "right" | "scale";
+
+/**
+ * Fades content in once when it scrolls into view (IntersectionObserver; no scroll listeners).
+ * Uses only opacity and transform. With prefers-reduced-motion, content simply appears (CSS).
+ * Content is visible without JavaScript: the hidden starting state only applies once the
+ * script has marked the page with `js-reveal`.
+ */
+export function Reveal({ children, className = "", delay = 0, variant = "up", as: Tag = "div" }: {
+  children: React.ReactNode; className?: string; delay?: number; variant?: RevealVariant; as?: "div" | "section" | "li" | "figure" | "article";
+}) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    document.documentElement.classList.add("js-reveal");
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -21,7 +31,7 @@ export function Reveal({ children, className = "", delay = 0, as: Tag = "div" }:
   }, []);
   return (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    <Tag ref={ref as any} className={`reveal ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
+    <Tag ref={ref as any} data-reveal={variant} className={`reveal ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
       {children}
     </Tag>
   );

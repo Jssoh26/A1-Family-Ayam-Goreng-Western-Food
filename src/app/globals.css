@@ -65,8 +65,13 @@ body {
 }
 
 /* Scroll-triggered reveal (see components/site/Reveal.tsx) */
-.reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
-.reveal.is-visible { opacity: 1; transform: none; }
+/* Hidden only once JS has marked the page, so content is never lost without JavaScript. */
+.js-reveal .reveal { opacity: 0; transition: opacity .7s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
+.js-reveal .reveal[data-reveal="up"] { transform: translateY(18px); }
+.js-reveal .reveal[data-reveal="left"] { transform: translateX(-28px); }
+.js-reveal .reveal[data-reveal="right"] { transform: translateX(28px); }
+.js-reveal .reveal[data-reveal="scale"] { transform: scale(.96); }
+.js-reveal .reveal.is-visible { opacity: 1; transform: none; }
 
 /* Small UI motions (admin dialogs, toasts, panels). Disabled by the reduced-motion rule below. */
 @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -82,7 +87,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  .reveal { opacity: 1; transform: none; }
+  .js-reveal .reveal, .reveal { opacity: 1 !important; transform: none !important; }
+  .will-change-transform { transform: none !important; }
 }
 
 /* Admin tables scroll horizontally on small screens instead of overflowing the page */

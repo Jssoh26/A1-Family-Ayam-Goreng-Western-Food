@@ -3,6 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { FoodImage } from "@/components/site/FoodImage";
 import { ArrowIcon, ClockIcon, ExternalIcon, PinIcon, StarIcon } from "@/components/site/Icons";
+import { Parallax } from "@/components/site/Parallax";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { TrackedLink } from "@/components/site/Track";
@@ -61,7 +62,9 @@ export default async function HomePage() {
 
       {/* ---------------- Hero ---------------- */}
       <section className="relative isolate overflow-hidden bg-charcoal text-cream" aria-labelledby="hero-title">
-        <Image src="/brand/menu-board-stall.jpg" alt="" fill priority sizes="100vw" className="-z-20 object-cover opacity-35 blur-[2px] scale-105" />
+        <Parallax speed={0.3} max={70} className="absolute inset-x-0 -top-20 -bottom-20 -z-20">
+          <Image src="/brand/menu-board-stall.jpg" alt="" fill priority sizes="100vw" className="object-cover opacity-35 blur-[2px]" />
+        </Parallax>
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-charcoal/70 via-charcoal/80 to-charcoal" />
         <div className="safe-x mx-auto grid max-w-6xl items-center gap-10 py-16 sm:py-24 md:grid-cols-[1.25fr_1fr] md:py-28">
           <div className="animate-rise">
@@ -84,10 +87,12 @@ export default async function HomePage() {
               </p>
             )}
           </div>
-          <div className="relative mx-auto w-64 animate-fade sm:w-80 md:w-full md:max-w-sm">
-            <div className="absolute -inset-6 -z-10 rounded-full bg-yolk/25 blur-3xl" aria-hidden />
-            <Image src="/brand/a1-logo.png" alt="A1 Family Ayam Goreng & Western Food logo — a cheerful chick in a chef's hat" width={440} height={454} priority className="rounded-[2rem] shadow-2xl ring-4 ring-yolk/40" />
-          </div>
+          <Parallax speed={-0.08} max={40} className="relative mx-auto w-64 sm:w-80 md:w-full md:max-w-sm">
+            <div className="animate-fade">
+              <div className="absolute -inset-6 -z-10 rounded-full bg-yolk/25 blur-3xl" aria-hidden />
+              <Image src="/brand/a1-logo.png" alt="A1 Family Ayam Goreng & Western Food logo — a cheerful chick in a chef's hat" width={440} height={454} priority className="rounded-[2rem] shadow-2xl ring-4 ring-yolk/40" />
+            </div>
+          </Parallax>
         </div>
         {brand && (
           <div className="border-t border-white/10 bg-black/30">
@@ -97,26 +102,35 @@ export default async function HomePage() {
       </section>
 
       {/* ---------------- Heritage strip ---------------- */}
-      <section className="tile-bg py-16 sm:py-20" aria-labelledby="heritage-title">
+      <section className="tile-bg overflow-x-clip py-16 sm:py-20" aria-labelledby="heritage-title">
         <div className="safe-x mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
-          <Reveal>
+          <Reveal variant="left">
             <SectionHeading id="heritage-title" eyebrow="Our heritage" title={years ? `Over ${Math.floor(years / 5) * 5} years of old-school Western food` : "Old-school Western food"}>
               Registered in Singapore since {since ?? "2000"}. Serving familiar flavours and keeping the spirit of old-school Singapore
               Western food alive — the comforting kind you remember from the neighbourhood coffeeshop and the school canteen.
             </SectionHeading>
-            <Link href="/our-story" className={button("primary", "md", "mt-7")}>Read our story <ArrowIcon /></Link>
-          </Reveal>
-          <Reveal delay={120} className="grid grid-cols-3 gap-3 text-center">
+            <div className="mt-8 grid grid-cols-3 gap-3 text-center">
             {[
               { k: since ?? "2000", v: "Registered" },
               { k: years !== null ? `${years}` : "—", v: "Years" },
               { k: `${heritage.media.length}`, v: "Press features" },
             ].map((s) => (
-              <div key={s.v} className="rounded-2xl bg-paper px-3 py-6 shadow-[var(--shadow-card)]">
-                <p className="font-display text-3xl font-bold text-charcoal sm:text-4xl">{s.k}</p>
-                <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-muted">{s.v}</p>
+              <div key={s.v} className="rounded-2xl bg-paper px-2 py-5 shadow-[var(--shadow-card)]">
+                <p className="font-display text-2xl font-bold text-charcoal sm:text-4xl">{s.k}</p>
+                <p className="mt-1 text-[0.7rem] font-semibold uppercase tracking-wider text-muted sm:text-xs">{s.v}</p>
               </div>
             ))}
+            </div>
+            <Link href="/our-story" className={button("primary", "md", "mt-8")}>Read our story <ArrowIcon /></Link>
+          </Reveal>
+          <Reveal variant="right" delay={120} as="figure" className="relative">
+            <div className="absolute -inset-3 -z-10 rotate-2 rounded-[1.75rem] bg-yolk/60" aria-hidden />
+            <div className="overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow-lift)] ring-1 ring-black/5">
+              <Parallax speed={0.06} max={18} className="scale-110">
+                <Image src="/brand/stall-front.jpg" alt="The A1 Family Ayam Goreng & Western Food stall front, with its menu board of dishes and the chick mascot above the counter" width={595} height={336} sizes="(min-width: 768px) 560px, 100vw" className="aspect-[16/10] w-full object-cover" />
+              </Parallax>
+            </div>
+            <figcaption className="mt-3 text-center text-sm text-muted">Our stall, with the menu board above the counter.</figcaption>
           </Reveal>
         </div>
       </section>
@@ -149,9 +163,11 @@ export default async function HomePage() {
             </ul>
           ) : (
             <div className="mt-10 grid gap-6 md:grid-cols-2">
-              <figure className="overflow-hidden rounded-[var(--radius-card)] bg-charcoal shadow-[var(--shadow-card)]">
-                <Image src="/brand/menu-board-closeup.jpg" alt="The A1 Family menu board showing fried chicken, chops, rice and spaghetti dishes" width={447} height={447} className="h-full w-full object-cover" />
-              </figure>
+              <Reveal variant="left" as="figure" className="overflow-hidden rounded-[var(--radius-card)] bg-charcoal shadow-[var(--shadow-card)]">
+                <Parallax speed={0.06} max={20} className="h-full scale-110">
+                  <Image src="/brand/menu-board-closeup.jpg" alt="The A1 Family menu board showing fried chicken, chops, rice and spaghetti dishes" width={447} height={447} className="h-full w-full object-cover" />
+                </Parallax>
+              </Reveal>
               <div className="flex flex-col justify-center rounded-[var(--radius-card)] bg-paper p-8 shadow-[var(--shadow-card)]">
                 <h3 className="font-display text-2xl font-bold">Our online menu is being updated</h3>
                 <p className="mt-3 text-muted">
@@ -232,8 +248,8 @@ export default async function HomePage() {
           <SectionHeading id="reviews-title" eyebrow="Kind words" title="What our customers say" />
           {reviews.length ? (
             <ul className="mt-10 grid gap-5 md:grid-cols-3">
-              {reviews.slice(0, 3).map((r) => (
-                <li key={r.id} className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
+              {reviews.slice(0, 3).map((r, i) => (
+                <Reveal as="li" key={r.id} delay={i * 90} className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
                   {r.rating && (
                     <p className="flex text-yolk-deep" aria-label={`${r.rating} out of 5 stars`}>
                       {Array.from({ length: 5 }, (_, i) => <StarIcon key={i} filled={i < r.rating!} />)}
@@ -245,7 +261,7 @@ export default async function HomePage() {
                     {r.source === "google" ? "Google review" : r.source === "direct_testimonial" ? "Customer testimonial" : r.source}
                     {r.outletName ? ` · ${r.outletName}` : ""}{r.reviewDate ? ` · ${r.reviewDate}` : ""}
                   </p>
-                </li>
+                </Reveal>
               ))}
             </ul>
           ) : (
@@ -264,8 +280,8 @@ export default async function HomePage() {
           <SectionHeading id="visit-title" eyebrow="Visit us" title="Find our stall" />
           {outlets.length ? (
             <ul className="mt-10 grid gap-5 md:grid-cols-2">
-              {outlets.map((o) => (
-                <li key={o.id} className="rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
+              {outlets.map((o, i) => (
+                <Reveal as="li" key={o.id} delay={i * 100} className="rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
                   <h3 className="font-display text-2xl font-bold">{o.name}</h3>
                   {o.coffeeshopName && <p className="text-sm font-semibold text-chili">{o.coffeeshopName}</p>}
                   <p className="mt-3 flex gap-2 text-ink"><PinIcon className="mt-0.5 size-5 shrink-0 text-muted" />{o.addressLine}{o.unitNo ? `, ${o.unitNo}` : ""}, Singapore {o.postalCode}</p>
@@ -276,7 +292,7 @@ export default async function HomePage() {
                     )}
                     <Link href="/outlets" className={button("outline", "sm")}>Hours &amp; map</Link>
                   </div>
-                </li>
+                </Reveal>
               ))}
             </ul>
           ) : (
