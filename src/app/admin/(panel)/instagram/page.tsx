@@ -64,11 +64,11 @@ export default async function InstagramAdmin({ searchParams }: { searchParams: P
         {!anyConnected && <p className="mt-3 text-sm text-muted">Until an account is connected, the website links to both Instagram profiles and to the featured post instead of showing a feed.</p>}
       </details>
 
-      <div className="mb-8 grid gap-4 lg:grid-cols-2">
+      <div className="mb-8 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         {accounts.map((a) => (
           <Panel key={a.id as string} title={`@${a.username}`}
             actions={a.connected ? <Badge tone={a.last_error ? "red" : "green"}>{a.last_error ? "error" : "connected"}</Badge> : <Badge tone="yellow">not connected</Badge>}>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
+            <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               <div><dt className="text-muted">Last successful sync</dt><dd>{a.last_success_at ? fmtDateTime(a.last_success_at as string) : "Never"}</dd></div>
               <div><dt className="text-muted">Last attempt</dt><dd>{a.last_sync_at ? fmtDateTime(a.last_sync_at as string) : "—"}</dd></div>
               <div><dt className="text-muted">Posts stored</dt><dd>{a.posts as number}</dd></div>

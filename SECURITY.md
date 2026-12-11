@@ -69,6 +69,13 @@ To report a vulnerability, contact the business privately (see the Contact page)
 - Results are validated deterministically (`src/lib/ai/validate.ts`): dates, totals, line arithmetic, confidence and currency. Warnings are shown; numbers are never "fixed".
 - **Nothing is auto-approved.** An extraction only becomes a sale or expense when a user with `documents.approve` reviews and edits the form and approves it. Duplicate detection (file hash and transaction fingerprint) needs an explicit override.
 - Rate limits: 30 extractions per hour per user, and 300 per day across the system. A settings switch (`ai.extraction_enabled`) turns the feature off.
+- The **Google menu screenshot import** (`src/lib/ai/menu.ts`, `src/lib/menu-imports.ts`) follows the same rules: no tools, a strict schema, the image treated as data, the same rate limits and switch. Its output is a list of review lines; nothing changes on the menu until a user with `menu.manage` ticks lines and applies them. New dishes are created as unpublished drafts. Recorded sales keep their own price snapshots, and outlet price changes are kept in `outlet_menu_price_history`.
+
+## Third-party integrations
+
+- **Google reviews** use the official Places API (New) from the server only (`src/lib/google-reviews.ts`). The key is never sent to the browser, and review text is not stored in our database: it is cached for at most 6 hours, then fetched again. Admins can hide or feature a review; only the review's ID and that choice are stored.
+- **Instagram** uses the official Instagram API (`src/lib/instagram.ts`); nothing is scraped. Access tokens are checked against the account before they are saved, stored encrypted (AES-256-GCM), never returned to the browser and never logged (request URLs containing them are not logged). Images are fetched only from Instagram's CDN hosts and checked by their magic bytes before being stored. Pagination links are followed only back to `graph.instagram.com`.
+- **Maps:** with `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, the key is public by design and must be restricted by HTTP referrer. Without it, only official Google "Embed a map" links are accepted (validated against `https://www.google.com/maps/embed?pb=`).
 
 ## Financial integrity
 
@@ -120,4 +127,5 @@ Run on 2026-12-10 against a local PostgreSQL 16 database and a production build 
 - **Experiments (A/B tests)** are a data-model foundation only. They are not yet wired into public pages, and the admin labels them as such.
 - **Email delivery** (invites and resets) needs `RESEND_API_KEY`. Without it, admins copy the one-time link from the screen.
 - **Third-party services** (Supabase, Vercel, Anthropic, Google Maps, Cloudflare) have their own security and data-processing terms. Review them for PDPA purposes.
-- Keep dependencies updated (`npm audit`) and rotate `APP_ENCRYPTION_KEY` and API keys if they are ever exposed. Rotating `APP_ENCRYPTION_KEY` requires every user to re-enrol MFA.
+- **Google and Instagram terms** could not be read from this build environment (their developer sites were blocked), so the 6-hour review cache, the 4★ filter and the Instagram image copies follow a conservative reading. Check the current Google Maps Platform and Meta Platform Terms before going live.
+- Keep dependencies updated (`npm audit`) and rotate `APP_ENCRYPTION_KEY` and API keys if they are ever exposed. Rotating `APP_ENCRYPTION_KEY` requires every user to re-enrol MFA and to paste the Instagram tokens again.

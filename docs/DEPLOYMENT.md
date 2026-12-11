@@ -53,10 +53,13 @@ Set these in Vercel → Project → Settings → Environment Variables (Producti
 | `CRON_SECRET` | yes | A random string. Vercel sends it to `/api/cron/maintenance`. |
 | `STORAGE_DRIVER` | yes | `supabase` in production (`local` writes to disk and is for development only) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` | yes | Server-only. Never prefix with `NEXT_PUBLIC_`. |
-| `ANTHROPIC_API_KEY` | optional | Turns on AI receipt reading. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. |
+| `ANTHROPIC_API_KEY` | optional | Turns on AI receipt reading and the Google menu screenshot import. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. |
+| `GOOGLE_PLACES_API_KEY` | optional | Server-only key for Places API (New), used for live Google reviews. Restrict it to that API. Also add each outlet's Google Place ID in Admin → Outlets. Without it, the Reviews page shows manual reviews and a "pending configuration" notice. |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `ENQUIRY_NOTIFY_EMAIL` | optional | Invite and reset emails, plus enquiry notifications. Without them, admins copy links from the screen. |
 | `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | optional | Cloudflare Turnstile on the contact form |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | optional | Embedded map on Outlets. Restrict it by HTTP referrer to your domain. Without it, "Get directions" links still work. |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | optional | Interactive map with a pin per outlet. It is visible in the browser by design, so restrict it by HTTP referrer to your domain and to the Maps JavaScript API. Without it, the Outlets page uses each outlet's saved Google "Embed a map" link if there is one, and "Get directions" links always work. |
+
+Instagram needs no environment variable: an admin pastes each account's long-lived access token in Admin → Instagram, where it is stored encrypted with `APP_ENCRYPTION_KEY`.
 
 `MIGRATION_DATABASE_URL` is **not** needed by the running app. Keep it on your machine or in CI only.
 
@@ -64,7 +67,9 @@ Set these in Vercel → Project → Settings → Environment Variables (Producti
 
 1. Import the GitHub repository. The framework is detected as Next.js, and the build command is `next build`.
 2. Add the environment variables, then deploy.
-3. `vercel.json` schedules `/api/cron/maintenance` daily at 19:30 UTC (03:30 Singapore time) for retention clean-up. It authenticates with `CRON_SECRET`.
+3. `vercel.json` schedules two daily jobs, both authenticated with `CRON_SECRET`:
+   - `/api/cron/maintenance` at 19:30 UTC (03:30 Singapore time), for retention clean-up;
+   - `/api/cron/instagram` at 22:15 UTC (06:15 Singapore time), which renews Instagram tokens when due and fetches new posts.
 4. Add your domain and set `SITE_URL` to it.
 5. Open `https://<domain>/api/health`. It shows `{"ok":true,"database":"ok"}` when the app can reach the database. Otherwise it shows a short error code and a hint (for example `28P01`, a wrong password), never the connection string; the full error is in Vercel → Logs.
 

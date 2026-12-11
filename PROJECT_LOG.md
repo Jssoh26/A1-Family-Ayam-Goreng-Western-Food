@@ -203,3 +203,51 @@ The owner said (2nd message): *"the admin can populate the backend, you are free
   - The Tidbits logo (`public/brand/press/tidbits-mag.png`) was supplied by the owner. AHAT has no logo on file, so its name is set in type.
 - **SQL Editor updates:** `scripts/build-setup-sql.mjs` now also writes `supabase/setup/updates/<migration>.sql`, one paste-ready file per migration. Tested on a scratch database: applying out of order is refused, a re-run is refused, and `npm run migrate` afterwards reports "up to date".
 - **Owner action needed:** paste `supabase/setup/updates/20261211000001_journey_press.sql` into the Supabase SQL Editor before deploying this code. The new pages query the new columns.
+
+### 2026-12-11: UI/UX brief phases 5–8: outlets, Google reviews, Instagram, Google menu import, QA
+
+- **Outlets (phase 5, migration `20261211000002_outlets_hours.sql`):**
+  - Tampines St 43 and Ubi Ave 1 with the owner's addresses and hours (10am–12:30am, 11am–10pm), and the hours disclaimer setting.
+  - Past-midnight hours, date exceptions (public holidays, closures), temporary closure, public notice and map embed link.
+  - Map: one pin per outlet with a browser key, else the saved embed links; never the registered address.
+- **Google reviews (migration `20261211000003_integrations.sql`):**
+  - Places API (New), server-side, per outlet. Only 4★+ reviews are shown, labelled by outlet, with author attribution; there is no combined rating.
+  - Review text is not stored. It is cached for 6 h, and failures are not cached.
+  - Admin `/admin/reviews/google`: pending-configuration steps, refresh, last sync and errors, filters, hide/feature.
+- **Instagram (same migration):**
+  - Official Instagram API with Instagram Login. Tokens are pasted per account, checked, stored encrypted and renewed by `/api/cron/instagram` (daily 06:15 SGT).
+  - Posts are deduplicated on media id; images are copied locally from Instagram's CDN only. Posts deleted on Instagram are marked removed and their images deleted.
+  - Errors keep the existing posts. Like/comment counts are real only.
+  - Admin `/admin/instagram`.
+  - Home page: one large card plus four; honest fallback (profile links and the featured post C16Lj-AhIlm).
+- **Google menu import (phase 7, migration `20261211000004_menu_import.sql`):**
+  - A screenshot per outlet is read by Claude, producing a diff (new/changed/unchanged/missing).
+  - An admin ticks lines and applies them in one transaction:
+    - new dishes become drafts needing verification;
+    - prices become outlet prices with `outlet_menu_price_history`;
+    - missing dishes are only marked unavailable at that outlet.
+  - Sales keep their own price snapshots.
+  - Outlet prices can also be set by hand on a menu item (reason required). The public menu shows outlet differences.
+  - The Google Business Profile API (owner OAuth + approved access) was not available, so screenshots are the method.
+- **QA (phase 8):**
+
+  | Check | Result |
+  |---|---|
+  | lint, typecheck | clean |
+  | unit tests | 115 passed |
+  | integration tests | 22 passed (new: Instagram sync, menu import) |
+  | e2e | 33 passed |
+  | check-sql | no schema errors |
+  | `next build` | OK |
+  | public pages at 320/375/768/1280 | no overflow, no console errors |
+  | new admin pages at 320/375 | no overflow (Instagram admin fixed at 320) |
+
+  - Updated the e2e admin page list for the "/new → ?create=1" redirects introduced in phase 2.
+- **Not tested against the real services** (blocked from this environment or no credentials): Google Places, Instagram Graph and the Anthropic API were exercised with fakes only. The Google and Meta terms pages could not be read.
+- **Owner actions before deploying this code:** paste these into the Supabase SQL Editor, in order:
+  - `supabase/setup/updates/20261211000001_journey_press.sql`
+  - `supabase/setup/updates/20261211000002_outlets_hours.sql`
+  - `supabase/setup/updates/20261211000003_integrations.sql`
+  - `supabase/setup/updates/20261211000004_menu_import.sql`
+
+  Then push. Migration 0002 rewrites the Tampines St 43 row and adds Ubi Ave 1; if an Ubi outlet was already added by hand in production, merge or archive the duplicate.

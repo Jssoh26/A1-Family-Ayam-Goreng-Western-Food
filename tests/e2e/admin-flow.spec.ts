@@ -13,6 +13,11 @@ const ADMIN_PAGES = [
   "/admin/settings", "/admin/account",
 ];
 
+const REDIRECTS: Record<string, string> = {
+  "/admin/expenses/new": "/admin/expenses?create=1", "/admin/menu/new": "/admin/menu?create=1",
+  "/admin/outlets/new": "/admin/outlets?create=1", "/admin/promotions/new": "/admin/promotions?create=1",
+};
+
 let admin: { email: string; password: string };
 let newPassword: string;
 let secret: string;
@@ -55,7 +60,9 @@ test("every admin page renders without an error", async ({ page }) => {
   for (const path of ADMIN_PAGES) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBeLessThan(400);
-    await expect(page, path).toHaveURL(new RegExp(path.replace(/\//g, "\\/")));
+    // "/new" pages for list-managed records open the list's inline create panel instead.
+    const expected = REDIRECTS[path] ?? path;
+    await expect(page, path).toHaveURL(new RegExp(expected.replace(/[/?]/g, (c) => "\\" + c)));
     await expectNoErrorPage(page);
     // Admin pages are never indexed.
     await expect(page.locator('meta[name="robots"]').first(), path).toHaveAttribute("content", /noindex/);

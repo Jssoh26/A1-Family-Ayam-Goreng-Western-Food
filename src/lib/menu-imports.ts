@@ -7,6 +7,7 @@ import { logError } from "./log";
 import { fromCents, toCents, type Cents } from "./money";
 import { diffMenu, type ExistingDish } from "./menu-diff";
 import { getObject, putObject, validateUpload } from "./storage";
+import { getSetting } from "./settings";
 import { extractMenu } from "./ai/menu";
 import { ExtractionUnavailable } from "./ai/extract";
 import { UserError } from "./safe-action";
@@ -49,6 +50,7 @@ async function existingDishes(sql: Tx | ReturnType<typeof db>, outletId: string)
 /** Reads the screenshot with Claude and records the differences. Can be re-run. */
 export async function runMenuImport(id: string, actor: Actor): Promise<{ ok: true; lines: number } | { ok: false; error: string }> {
   const sql = db();
+  if ((await getSetting<boolean>("ai.extraction_enabled")) === false) return { ok: false, error: "AI reading is turned off in Settings." };
   const [imp] = await sql`update app.menu_imports set status = 'processing', error_message = null
                            where id = ${id} and status in ('uploaded', 'failed', 'needs_review') returning id, outlet_id, storage_path, mime_type`;
   if (!imp) return { ok: false, error: "This import can't be read again (it's being read, or was already applied or rejected)." };

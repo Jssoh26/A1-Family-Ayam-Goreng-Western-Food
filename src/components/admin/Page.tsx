@@ -20,8 +20,8 @@ export function Panel({ title, children, className, actions }: { title?: string;
   return (
     <section className={cx("rounded-2xl border border-line/70 bg-white p-4 shadow-sm sm:p-5", className)}>
       {(title || actions) && (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="text-base font-semibold text-ink">{title}</h2>}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {title && <h2 className="min-w-0 break-words text-base font-semibold text-ink">{title}</h2>}
           {actions}
         </div>
       )}
