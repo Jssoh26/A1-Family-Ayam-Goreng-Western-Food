@@ -57,7 +57,6 @@ Set these in Vercel → Project → Settings → Environment Variables (Producti
 | `GOOGLE_PLACES_API_KEY` | optional | Server-only key for Places API (New), used for live Google reviews. Restrict it to that API. Also add each outlet's Google Place ID in Admin → Outlets. Without it, the Reviews page shows manual reviews and a "pending configuration" notice. |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `ENQUIRY_NOTIFY_EMAIL` | optional | Invite and reset emails, plus enquiry notifications. Without them, admins copy links from the screen. |
 | `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | optional | Cloudflare Turnstile on the contact form |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | optional | Interactive map with a pin per outlet. It is visible in the browser by design, so restrict it by HTTP referrer to your domain and to the Maps JavaScript API. Without it, the Outlets page uses each outlet's saved Google "Embed a map" link if there is one, and "Get directions" links always work. |
 
 Instagram needs no environment variable: an admin pastes each account's long-lived access token in Admin → Instagram, where it is stored encrypted with `APP_ENCRYPTION_KEY`.
 
@@ -106,6 +105,16 @@ Run these in order:
 
 1. `npm run migrate` against production (new migrations only; already-applied files are verified by checksum).
 2. Deploy the new code. Migrations are written to be additive so the old code keeps working during the deploy.
+
+**Exception: data migrations that point at new files.** Some migrations reference files that ship with the new code, e.g. `20261213000002_menu_photos.sql`, which attaches photos under `/brand/menu/`. Run those **after** the deploy. Otherwise the old code would show broken images for the few minutes in between. The file's header says when this applies.
+
+For the December 2026 release, the order is:
+
+1. Run `20261213000001_refinements.sql`.
+2. Deploy.
+3. Run `20261213000002_menu_photos.sql`.
+
+The menu cache refreshes within 5 minutes.
 
 ## Backups and recovery
 

@@ -41,7 +41,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
         <FilterSelect name="status" label="Status" options={[{ value: "new", label: "New" }, { value: "in_progress", label: "In progress" }, { value: "closed", label: "Closed" }, { value: "spam", label: "Spam" }]} />
         <ClearFilters keys={["q", "status", "sort", "dir"]} />
       </>}>
-        <DataTable noun="enquiry" info={info} action={canManage ? enquiryBulkAction : undefined} bulk={canManage ? BULK : []} rowDelete={canManage ? BULK[3] : undefined}
+        <DataTable noun="enquiry" info={info} action={canManage ? enquiryBulkAction : undefined} bulk={canManage ? BULK : []} rowDelete={BULK[3]} deleteDenied="Your role can't delete enquiries. Ask an administrator."
           editLabel="Open" empty={f.q ? `No enquiries match “${f.q}”.` : "No enquiries."}
           columns={[{ label: "From", sort: "name" }, { label: "Topic" }, { label: "Message" }, { label: "Received", sort: "received" }, { label: "Status" }]}
           rows={rows.map((r) => ({

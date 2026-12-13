@@ -17,6 +17,10 @@ const GROUPS: { title: string; items: { key: string; label: string; kind: Kind; 
     { key: "social.instagram", label: "Instagram URL", kind: "text" },
     { key: "social.facebook", label: "Facebook URL", kind: "text" },
   ] },
+  { title: "GrabFood", items: [
+    { key: "ordering.grabfood_url", label: "GrabFood link", kind: "text", hint: "From the Grab app: open the store → Share. Must be a grab.com link. Empty hides the GrabFood button." },
+    { key: "ordering.grabfood_listing", label: "Which outlet is on GrabFood", kind: "text", hint: "As named on GrabFood, e.g. Tampines Street 43" },
+  ] },
   { title: "Outlets", items: [
     { key: "outlets.hours_disclaimer", label: "Note under opening hours", kind: "text", hint: "Shown on the website under every outlet's hours" },
   ] },

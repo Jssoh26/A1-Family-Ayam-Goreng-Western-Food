@@ -63,10 +63,17 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
 - **menu_categories**, **menu_items**:
   - Pricing: `price` (nullable means "Ask at stall"), `promo_price`, `current_cost`, `cost_is_estimate`.
   - Flags: `status` (`draft`/`published`/`archived`), `is_available`, `needs_verification`.
-- **menu_item_images**: storage path under `public/menu/`, alt text, `is_real_photo`, cover flag.
+- **menu_item_images**:
+  - `storage_path` is either an upload under `public/menu/` (served by `/media/…`) or a supplied photo that ships with the site under `/brand/menu/…` (see `docs/ASSETS.md`; listed in `src/lib/photo-library.ts`).
+  - Also: alt text, `is_real_photo` (false means the website shows an "Illustrative photo" label), cover flag, optional `width`/`height`, `display_order`.
+  - The website shows the cover photo, or the first photo if no cover is set.
+  - Removing a `/brand/` photo from a dish never deletes the file.
+  - Migration `20261213000002_menu_photos.sql` attached the seven supplied photos whose printed names match a dish. It is data only: no schema change.
 - **menu_item_price_history** / **menu_item_cost_history**: `effective_from`/`effective_to`, value, reason, `changed_by`. A change closes the open row and inserts a new one.
 - **outlet_menu_availability**: per-outlet availability override.
-- Outlets also carry `public_notice`, `temporarily_closed` + `closed_until`, and `map_embed_url` (an official Google Maps "Embed a map" link only).
+- Outlets also carry `public_notice`, `temporarily_closed` + `closed_until`, and `map_embed_url` (no longer used or edited since Dec 2026: the website map is built from `latitude`/`longitude`; the column is kept so old values are not lost).
+- `public_holidays` (on_date PK, name): the holiday calendar admins keep in Admin → Outlets → Public holidays. On a listed date with no `outlet_hour_exceptions` row for an outlet, the website shows "Hours may differ".
+- `instagram_posts.video_url` / `video_url_at` / `product_type`: the official API's temporary video file link (used for on-site playback until it expires; the official embed is the fallback) and whether a video is a Reel.
 - **outlet_menu_availability** also holds an optional outlet `price` (NULL = the standard price) and `updated_by`. **outlet_menu_price_history** records every outlet price change (`effective_from`/`effective_to`, reason, `source_import_id`); `a1_app` cannot delete from it.
 - **menu_imports** / **menu_import_lines**: Google menu screenshots (private storage under `private/menu-imports/`) read by Claude, and one review line per difference (`kind`: new/updated/unchanged/removed) with the admin's `decision` and final values. Lines change nothing until an admin applies them; new dishes are created as drafts needing verification, and "removed" only marks a dish unavailable at that outlet.
 - **outlet_hour_exceptions**: one row per outlet per date (`on_date`), either `is_closed` or replacement `open_time`/`close_time`, with a public `note`. Used for public holidays and special occasions.
@@ -124,6 +131,12 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
 - **integration_status**: last attempt, last success and last error per external integration (e.g. `google_reviews:<outlet id>`), shown in the admin.
 - **instagram_accounts**: the two official accounts, the encrypted access token (`token_ciphertext`, never sent to the browser), token expiry/refresh times, sync status and last error.
 - **instagram_posts**: posts returned by the official Instagram API (deduplicated on `ig_media_id`), a locally stored image under `public/instagram/`, real like/comment counts with `metrics_at`, admin `is_hidden`/`is_featured`/`priority`, and `removed_at` when a post disappears from the account.
+- **translations**: reviewed Chinese, Malay and Tamil text for admin-edited website content (one row per `resource_type` + `resource_id` + `field` + `locale`).
+  - `resource_type`: `content`, `menu_category`, `menu_item`, `timeline_entry` or `promotion`.
+  - `draft_value` (+ `draft_is_ai`) is work in progress and never shown publicly.
+  - `published_value` is shown only while its `source_hash` matches a hash of the current English text. When the English is edited, the site falls back to English until the translation is updated and published again.
+  - Dish names, prices, addresses and promotion codes are not translatable fields.
+  - RLS with the `a1_app` policy; no access for `anon`/`authenticated`.
 - **customer_enquiries**: contact-form submissions, consent timestamp, `ip_hash` (HMAC), status, handler.
 - **experiments**, **analytics_events**: the consented, anonymous event stream (`event_type` from a fixed list, `path`, optional menu item/category/outlet/promotion ids, a random per-browser-session `visitor_id`, experiment variant). Clicks are interest signals, never purchases.
 

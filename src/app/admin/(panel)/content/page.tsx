@@ -14,12 +14,13 @@ export const metadata = { title: "Content" };
 export default async function ContentPage() {
   await requirePage("content.manage");
   const sql = db();
-  const [entries, timeline, media, social] = await Promise.all([
+  const [entries, timeline, media, social, translated] = await Promise.all([
     sql`select e.key, e.published_version, e.draft is not null as has_draft, e.draft_updated_at, v.published_at
           from app.content_entries e left join app.content_versions v on v.entry_key = e.key and v.version_no = e.published_version`,
     sql`select is_published from app.timeline_entries`,
     sql`select is_published from app.media_features`,
     sql`select * from app.social_posts order by created_at desc`,
+    sql`select published_value is not null as published from app.translations`,
   ]);
   const byKey = new Map(entries.map((e) => [e.key as string, e]));
   return (
@@ -40,10 +41,11 @@ export default async function ContentPage() {
         </Table>
       </Panel>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
           { href: "/admin/content/journey", title: "Our Journey", text: "Dated story entries with real photos, shown on Our Story and the home page.", n: timeline.length, on: timeline.filter((t) => t.is_published).length, noun: "entries" },
           { href: "/admin/content/press", title: "Featured in", text: "Articles and blogs about the stall, with logo, verified date and link.", n: media.length, on: media.filter((m) => m.is_published).length, noun: "features" },
+          { href: "/admin/content/translations", title: "Translations", text: "Chinese, Malay and Tamil versions of this text, the menu, journey and promotions. English shows until a translation is published.", n: translated.length, on: translated.filter((t) => t.published).length, noun: "translated fields" },
         ].map((c) => (
           <Link key={c.href} href={c.href} className="group rounded-2xl border border-line bg-white p-5 shadow-sm transition hover:border-charcoal/30 hover:shadow-md">
             <p className="font-display text-xl font-bold group-hover:text-leaf-deep">{c.title} →</p>

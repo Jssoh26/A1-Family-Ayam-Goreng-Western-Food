@@ -12,7 +12,9 @@ import { Reveal } from "./Reveal";
  * touches transform and a data attribute. With prefers-reduced-motion (or
  * without JavaScript) the line is simply shown full.
  */
-export function JourneyTimeline({ entries, tone = "light" }: { entries: TimelineEntry[]; tone?: "light" | "dark" }) {
+export interface TimelineLabels { today: string; photoCredit: string; sourceLink: string; link: string; newTab: string }
+
+export function JourneyTimeline({ entries, tone = "light", labels }: { entries: TimelineEntry[]; tone?: "light" | "dark"; labels: TimelineLabels }) {
   const listRef = useRef<HTMLOListElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
 
@@ -57,7 +59,8 @@ export function JourneyTimeline({ entries, tone = "light" }: { entries: Timeline
 
       {entries.map((t, i) => {
         const right = i % 2 === 1; // md+: alternate which side the photo sits on
-        const label = t.dateLabel ?? String(t.year);
+        // "Today" is stored in English by admins; show it in the page's language.
+        const label = t.dateLabel === "Today" ? labels.today : (t.dateLabel ?? String(t.year));
         return (
           <li key={t.id} data-milestone className="group/ms relative pb-14 pl-12 last:pb-0 md:grid md:grid-cols-2 md:gap-16 md:pl-0">
             {/* Marker */}
@@ -76,13 +79,13 @@ export function JourneyTimeline({ entries, tone = "light" }: { entries: Timeline
                   </div>
                   {(t.image.caption || t.image.credit) && (
                     <figcaption className={`mt-2 text-xs ${dark ? "text-cream/60" : "text-muted"}`}>
-                      {t.image.caption}{t.image.caption && t.image.credit ? " · " : ""}{t.image.credit && <>Photo: {t.image.credit}</>}
+                      {t.image.caption}{t.image.caption && t.image.credit ? " · " : ""}{t.image.credit && <>{labels.photoCredit.replace("{credit}", t.image.credit)}</>}
                     </figcaption>
                   )}
                 </figure>
               ) : (
                 <p aria-hidden className={`hidden font-display text-7xl font-bold leading-none tracking-tight md:block lg:text-8xl ${dark ? "text-white/10" : "text-charcoal/10"} transition-colors duration-700 group-data-[passed]/ms:text-yolk/70`}>
-                  {label === "Today" ? "Today" : t.year}
+                  {t.dateLabel === "Today" ? labels.today : t.year}
                 </p>
               )}
             </Reveal>
@@ -95,7 +98,7 @@ export function JourneyTimeline({ entries, tone = "light" }: { entries: Timeline
               {t.sourceUrl && (
                 <a href={t.sourceUrl} target="_blank" rel="noopener noreferrer"
                   className={`mt-3 inline-flex items-center gap-1 text-sm font-semibold hover:underline ${dark ? "text-yolk" : "text-leaf-deep"}`}>
-                  Source: {t.sourceLabel ?? "link"} <ExternalIcon /><span className="sr-only"> (opens in a new tab)</span>
+                  {labels.sourceLink.replace("{label}", t.sourceLabel ?? labels.link)} <ExternalIcon /><span className="sr-only"> {labels.newTab}</span>
                 </a>
               )}
             </Reveal>

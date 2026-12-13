@@ -24,8 +24,8 @@
   --color-danger: #c53030;
   --color-info: #2b6cb0;
 
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", "Latha", serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", "Latha", sans-serif;
 
   --radius-card: 1.25rem;
   --shadow-card: 0 1px 2px rgb(29 26 22 / 0.06), 0 8px 24px -12px rgb(29 26 22 / 0.18);
@@ -93,3 +93,35 @@ body {
 
 /* Admin tables scroll horizontally on small screens instead of overflowing the page */
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Outlet map (Leaflet): pins, labels and popups in the site's style. */
+.a1-map { font: inherit; z-index: 0; }
+.a1-map .leaflet-control-attribution { font-size: 10px; background: rgb(255 253 247 / 0.85); }
+.a1-pin { background: none; border: 0; }
+.a1-pin svg { filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3)); }
+.a1-pin-label { background: var(--color-charcoal); color: var(--color-cream); border: 0; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); white-space: nowrap; }
+.a1-pin-label::before { display: none; }
+.a1-map .leaflet-popup-content-wrapper { border-radius: 16px; box-shadow: 0 12px 30px -8px rgb(0 0 0 / 0.35); }
+.a1-map .leaflet-popup-content { margin: 14px 16px; line-height: 1.45; font-size: 14px; color: var(--color-ink); }
+.a1-popup-name { display: block; font-family: var(--font-display, inherit); font-size: 17px; color: var(--color-charcoal); }
+.a1-popup-status { display: inline-block; margin: 6px 0 4px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: rgb(29 26 22 / 0.1); }
+.a1-popup-status.a1-open { background: rgb(47 143 58 / 0.15); color: var(--color-leaf-deep); }
+.a1-popup-status.a1-temporarily_closed { background: rgb(216 69 43 / 0.12); color: var(--color-chili); }
+.a1-popup-status.a1-hours_may_differ { background: rgb(255 210 63 / 0.35); }
+.a1-popup-line { margin: 2px 0 !important; }
+.a1-popup-hours { color: var(--color-muted); }
+.a1-popup-links { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 10px 0 0 !important; }
+.a1-popup-cta { display: inline-block; border-radius: 999px; background: var(--color-charcoal); color: var(--color-cream) !important; padding: 6px 14px; font-weight: 600; text-decoration: none; }
+.a1-popup-more { color: var(--color-leaf-deep) !important; font-weight: 600; }
+
+/* ---------------------------------------------------------------------
+   Chinese and Tamil pages use the fonts already on the visitor's device
+   (listed in the font stacks above), so no large font download is needed.
+   Wide letter-spacing and tight line-height suit Latin capitals, not these
+   scripts: relax them. (Unlayered, so these win over utility classes.)
+   --------------------------------------------------------------------- */
+:lang(zh) [class*="tracking-["], :lang(ta) [class*="tracking-["], :lang(zh) .tracking-wider, :lang(ta) .tracking-wider { letter-spacing: 0.04em; }
+:lang(zh) .italic, :lang(ta) .italic { font-style: normal; }
+:lang(ta) h1, :lang(ta) h2, :lang(ta) h3 { line-height: 1.35; overflow-wrap: anywhere; }
+:lang(zh) h1, :lang(zh) h2 { line-height: 1.25; }
+:lang(ta) body, :lang(ms) h1 { overflow-wrap: break-word; }

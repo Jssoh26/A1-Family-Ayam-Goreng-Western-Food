@@ -6,7 +6,7 @@ import { audit, auditTx } from "@/lib/audit";
 import { ok } from "@/lib/action-result";
 import { requireAction } from "@/lib/auth/guard";
 import { encrypt } from "@/lib/crypto";
-import { INSTAGRAM_TAG, syncInstagramAccount, whoAmI } from "@/lib/instagram";
+import { INSTAGRAM_TAG, MAX_FEATURED_EMBEDS, shortcodeFrom, syncInstagramAccount, whoAmI } from "@/lib/instagram";
 import { instagramFilters } from "@/lib/lists/instagram";
 import { plural, resolveIds, safeBulk } from "@/lib/list";
 import { safeAction, str, UserError } from "@/lib/safe-action";
@@ -97,4 +97,31 @@ export const instagramBulkAction = safeBulk("instagram", async (input) => {
   });
   refresh();
   return ok(`${plural(n, "post")} ${{ hide: "hidden from the website", show: "shown on the website", feature: "featured", unfeature: "no longer featured" }[op]}.`);
+});
+
+/**
+ * Featured posts: Instagram post or Reel links (one per line, best first). They are
+ * shown with Instagram's official embed, so any public post works, including
+ * collaborations and posts by visitors. Synced posts with the same link are marked featured.
+ */
+export const setFeaturedInstagramAction = safeAction("instagram.featured", async (fd) => {
+  const s = await requireAction("content.manage");
+  const lines = str(fd, "links").split(/\s+/).map((l) => l.trim()).filter(Boolean);
+  const codes: string[] = [];
+  for (const line of lines) {
+    const code = shortcodeFrom(line.split("?")[0].replace(/^http:/, "https:").replace("://instagram.com", "://www.instagram.com"));
+    if (!code) throw new UserError(`“${line.slice(0, 60)}” isn't an Instagram post or Reel link (it should look like https://www.instagram.com/p/… or /reel/…).`);
+    if (!codes.includes(code)) codes.push(code);
+  }
+  if (codes.length > MAX_FEATURED_EMBEDS) throw new UserError(`Feature at most ${MAX_FEATURED_EMBEDS} posts.`);
+  const sql = db();
+  await sql.begin(async (tx) => {
+    await tx`insert into app.site_settings (key, value, is_public, is_verified, description, updated_by)
+             values ('instagram.featured_shortcodes', ${tx.json(codes)}, true, true, 'Featured Instagram posts (official embed)', ${s.user.id})
+             on conflict (key) do update set value = excluded.value, updated_by = excluded.updated_by, updated_at = now()`;
+    await tx`update app.instagram_posts set is_featured = (shortcode = any(${codes}::text[])) where is_featured <> (shortcode = any(${codes}::text[]))`;
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: "instagram.featured", resourceType: "setting", resourceId: "instagram.featured_shortcodes", metadata: { count: codes.length } });
+  });
+  refresh();
+  return ok(codes.length ? `${codes.length} featured post${codes.length === 1 ? "" : "s"} saved.` : "No posts are featured now.");
 });

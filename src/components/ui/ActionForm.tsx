@@ -50,9 +50,14 @@ export function ActionForm({
   const onSuccess = useContext(FormSuccessContext);
   useEffect(() => {
     if (!state?.ok) return;
+    // A saved upload shouldn't be sent again by the next save. The change event
+    // lets file pickers with a preview clear it too.
+    const files = [...(ref.current?.querySelectorAll<HTMLInputElement>('input[type="file"]') ?? [])].filter((f) => f.value);
     if (resetOnSuccess) ref.current?.reset();
-    // A saved upload shouldn't be sent again by the next save.
-    ref.current?.querySelectorAll<HTMLInputElement>('input[type="file"]').forEach((f) => { f.value = ""; });
+    files.forEach((f) => {
+      f.value = "";
+      f.dispatchEvent(new Event("change", { bubbles: true }));
+    });
     onSuccess?.(state);
   }, [state, resetOnSuccess, onSuccess]);
   const opts: ConfirmOptions | null = !confirm ? null : typeof confirm === "string"
@@ -87,13 +92,13 @@ export function ActionForm({
   );
 }
 
-export function SubmitButton({ label, variant = "primary", className }: { label: string; variant?: ButtonVariant; className?: string }) {
+export function SubmitButton({ label, pendingLabel = "Working…", variant = "primary", className, name, value }: { label: string; pendingLabel?: string; variant?: ButtonVariant; className?: string; name?: string; value?: string }) {
   const status = useFormStatus();
   const pending = useContext(FormPendingContext) ?? status.pending;
   return (
-    <button type="submit" disabled={pending} className={button(variant, "md", className)} aria-busy={pending}>
+    <button type="submit" name={name} value={value} disabled={pending} className={button(variant, "md", className)} aria-busy={pending}>
       {pending && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
-      {pending ? "Working…" : label}
+      {pending ? pendingLabel : label}
     </button>
   );
 }

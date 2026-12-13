@@ -64,7 +64,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           columns={[{ label: "User", sort: "name" }, { label: "Role", sort: "role" }, { label: "Status" }, { label: "2FA" }, { label: "Last sign-in", sort: "last_login" }, { label: "Sessions" }]}
           rows={users.map((u) => ({
             id: u.id as string, label: `${u.full_name} (${u.email})`, editHref: `/admin/users/${u.id}`,
-            actionable: u.id !== s.user.id, deletable: u.status !== "disabled", muted: u.status === "disabled",
+            actionable: u.id !== s.user.id, deletable: u.status !== "disabled",
+            deleteDisabled: u.id === s.user.id ? "You can't disable your own account. Ask another administrator." : u.status === "disabled" ? "Already disabled. Open the user to turn the account back on." : undefined, muted: u.status === "disabled",
             cells: cells(
               <><Link className="font-semibold text-leaf-deep hover:underline" href={`/admin/users/${u.id}`}>{u.full_name as string}</Link>
                 {u.id === s.user.id && <Badge className="ml-1">you</Badge>}<span className="block text-xs text-muted">{u.email as string}</span></>,

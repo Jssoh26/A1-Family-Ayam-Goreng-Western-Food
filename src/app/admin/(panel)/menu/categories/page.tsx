@@ -39,7 +39,7 @@ export default async function MenuCategories({ searchParams }: { searchParams: P
         <DataTable noun="category" info={info} action={menuCategoryBulkAction} bulk={BULK} rowDelete={BULK[2]}
           columns={[{ label: "Name" }, { label: "Items" }, { label: "Order" }, { label: "Status" }]}
           rows={rows.map((c) => ({
-            id: c.id as string, label: c.name as string, editHref: `/admin/menu/categories/${c.id}`, deletable: (c.n as number) === 0, muted: !c.is_active,
+            id: c.id as string, label: c.name as string, editHref: `/admin/menu/categories/${c.id}`, deletable: (c.n as number) === 0, deleteDisabled: (c.n as number) > 0 ? "Has menu items, so it can't be deleted. Move or archive them first, or hide the category." : undefined, muted: !c.is_active,
             cells: cells(
               <><Link href={`/admin/menu/categories/${c.id}`} className="font-semibold text-leaf-deep hover:underline">{c.name as string}</Link>
                 {c.name_zh ? <span className="block text-xs text-muted">{c.name_zh as string}</span> : null}</>,

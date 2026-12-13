@@ -12,7 +12,9 @@ import { db } from "@/lib/db";
 import { fmtDateTime } from "@/lib/format";
 import { menuCategoryOptions } from "@/lib/menu-admin";
 import { formatSGD } from "@/lib/money";
-import { imageAction, outletAvailabilityAction, updateCostAction, updateMenuItemAction, uploadMenuImageAction } from "../actions";
+import { imageAction, outletAvailabilityAction, replaceMenuImageAction, updateCostAction, updateMenuImageAction, updateMenuItemAction, uploadMenuImageAction } from "../actions";
+import { PhotoFileInput } from "@/components/admin/PhotoFileInput";
+import { isBundledImage } from "@/lib/media-src";
 
 export const metadata = { title: "Edit menu item" };
 
@@ -41,7 +43,7 @@ export default async function EditMenuItem({ params, searchParams }: { params: P
       <PageHeader title={item.name as string} back={{ href: "/admin/menu", label: "Menu" }}
         description={<><StatusBadge status={item.status as string} /> {item.needs_verification ? <Badge tone="yellow">needs verification</Badge> : null} · last updated {fmtDateTime(item.updated_at as Date)}</>}
         actions={item.status === "published" ? <Link className="text-sm font-semibold text-leaf-deep underline" href={`/menu/${item.slug}`} target="_blank">View on website ↗</Link> : null} />
-      {saved && <p role="status" className="mb-4 rounded-xl bg-leaf/10 px-4 py-3 text-sm text-leaf-deep">Item created.</p>}
+      {saved && <p role="status" className="mb-4 rounded-xl bg-leaf/10 px-4 py-3 text-sm text-leaf-deep">{saved === "photo" ? "Photo added from the photo library. The website labels it as an illustrative photo." : "Item created."}</p>}
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
           {manage ? <Panel title="Details"><MenuItemForm action={updateMenuItemAction} item={item} categories={cats} /></Panel> : (
@@ -90,31 +92,56 @@ export default async function EditMenuItem({ params, searchParams }: { params: P
               </div>
             </div>
           </Panel>
-          <Panel title="Photos">
+          <Panel title="Photos" actions={manage ? <Link href={`/admin/menu/photos?dish=${id}`} className="text-sm font-semibold text-leaf-deep hover:underline">Choose from photo library</Link> : undefined}>
             {images.length === 0 && <p className="mb-3 text-sm text-muted">No photos yet — the website shows a branded “photo coming soon” tile.</p>}
-            <ul className="space-y-3">
-              {images.map((img) => (
-                <li key={img.id as string} className="flex gap-3">
-                  <FoodImage image={{ path: img.storage_path as string, alt: img.alt_text as string, isRealPhoto: img.is_real_photo as boolean }} name="" className="size-20 shrink-0 rounded-lg" sizes="80px" />
-                  <div className="min-w-0 text-xs">
-                    <p className="truncate">{img.alt_text as string}</p>
-                    {img.is_cover ? <Badge tone="green">cover</Badge> : null} {!img.is_real_photo && <Badge>illustration</Badge>}
-                    {manage && (
-                      <div className="mt-1 flex gap-2">
-                        {!img.is_cover && <ActionForm action={imageAction} hideSubmit className="space-y-0"><input type="hidden" name="image_id" value={img.id as string} /><input type="hidden" name="op" value="cover" /><button className="font-semibold text-leaf-deep hover:underline">Make cover</button></ActionForm>}
-                        <ActionForm action={imageAction} hideSubmit className="space-y-0" confirm="Remove this photo?"><input type="hidden" name="image_id" value={img.id as string} /><input type="hidden" name="op" value="delete" /><button className="font-semibold text-danger hover:underline">Remove</button></ActionForm>
+            {images.length > 1 && <p className="mb-3 text-xs text-muted">The website shows the cover photo.</p>}
+            <ul className="space-y-4">
+              {images.map((img) => {
+                const iid = img.id as string;
+                const bundled = isBundledImage(img.storage_path as string);
+                return (
+                  <li key={iid} className="flex gap-3 border-b border-line pb-4 last:border-0 last:pb-0">
+                    <FoodImage image={{ path: img.storage_path as string, alt: img.alt_text as string, isRealPhoto: true }} name="" className="size-20 shrink-0 rounded-lg" sizes="80px" />
+                    <div className="min-w-0 flex-1 text-xs">
+                      <p className="line-clamp-2 text-ink">{img.alt_text as string}</p>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {img.is_cover ? <Badge tone="green">cover</Badge> : null}
+                        {img.is_real_photo ? <Badge tone="blue">real photo</Badge> : <Badge>illustrative photo</Badge>}
+                        {bundled && <Badge tone="yellow">photo library</Badge>}
                       </div>
-                    )}
-                  </div>
-                </li>
-              ))}
+                      {manage && (
+                        <div className="mt-2 flex flex-wrap items-start gap-x-3 gap-y-1">
+                          {!img.is_cover && <ActionForm action={imageAction} hideSubmit className="space-y-0"><input type="hidden" name="image_id" value={iid} /><input type="hidden" name="op" value="cover" /><button className="font-semibold text-leaf-deep hover:underline">Make cover</button></ActionForm>}
+                          <details className="group/d w-full order-last">
+                            <summary className="cursor-pointer font-semibold text-leaf-deep hover:underline">Edit details</summary>
+                            <ActionForm action={updateMenuImageAction} submitLabel="Save details" className="mt-2 space-y-3 rounded-xl bg-cream/50 p-3">
+                              <input type="hidden" name="image_id" value={iid} />
+                              <Field label="Alt text" name="alt_text" id={`alt-${iid}`} required maxLength={200} defaultValue={img.alt_text as string} hint="Describe what the photo shows, for screen-reader users." />
+                              <Checkbox label="This is a real photo of our dish" name="is_real_photo" id={`real-${iid}`} defaultChecked={img.is_real_photo as boolean} hint="Untick for menu-board or sample pictures. The website then labels it “Illustrative photo”." />
+                            </ActionForm>
+                          </details>
+                          <details className="w-full order-last">
+                            <summary className="cursor-pointer font-semibold text-leaf-deep hover:underline">Replace file</summary>
+                            <ActionForm action={replaceMenuImageAction} submitLabel="Replace photo" className="mt-2 space-y-3 rounded-xl bg-cream/50 p-3">
+                              <input type="hidden" name="image_id" value={iid} />
+                              <PhotoFileInput id={`replace-${iid}`} label="New photo" />
+                              <p className="text-muted">The current photo stays until the new one has uploaded. Alt text, label and cover stay the same.</p>
+                            </ActionForm>
+                          </details>
+                          <ActionForm action={imageAction} hideSubmit className="space-y-0" confirm={{ title: "Remove this photo from the dish?", description: bundled ? "The photo stays in the photo library." : "The uploaded file is deleted.", confirmLabel: "Remove", tone: "danger" }}><input type="hidden" name="image_id" value={iid} /><input type="hidden" name="op" value="delete" /><button className="font-semibold text-danger hover:underline">Remove</button></ActionForm>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
             {manage && (
               <ActionForm action={uploadMenuImageAction} submitLabel="Upload photo" resetOnSuccess className="mt-4 border-t border-line pt-4">
                 <input type="hidden" name="id" value={id} />
-                <Field label="Image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required hint="JPG, PNG or WebP, up to 5 MB" />
-                <Field label="Alt text" name="alt_text" required maxLength={200} placeholder="e.g. Chicken chop with fries and coleslaw" />
-                <Checkbox label="This is a real photo of our dish" name="is_real_photo" defaultChecked hint="Untick for illustrations — the site labels them as such" />
+                <PhotoFileInput id="new-photo" label="Add a photo" />
+                <Field label="Alt text" name="alt_text" required maxLength={200} placeholder="e.g. Chicken chop with fries and coleslaw" hint="Describe what the photo shows, for screen-reader users." />
+                <Checkbox label="This is a real photo of our dish" name="is_real_photo" defaultChecked hint="Untick for menu-board or sample pictures. The website then labels it “Illustrative photo”." />
               </ActionForm>
             )}
           </Panel>

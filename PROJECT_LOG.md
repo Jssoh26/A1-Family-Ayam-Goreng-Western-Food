@@ -251,3 +251,98 @@ The owner said (2nd message): *"the admin can populate the backend, you are free
   - `supabase/setup/updates/20261211000004_menu_import.sql`
 
   Then push. Migration 0002 rewrites the Tampines St 43 row and adds Ubi Ave 1; if an Ubi outlet was already added by hand in production, merge or archive the duplicate.
+
+## 2026-12-13: design refinements, four languages, company assets
+
+Three briefs from the owner, delivered on one branch.
+
+### 1. Design refinements
+
+- **Hero:** a 12-second seamless loop made only from the owner's genuine stall photos (`docs/HERO_ANIMATION.md`). It shows the poster only under reduced motion or Data Saver, and has a pause button.
+- **Navbar:** the hamburger fix.
+- **Instagram:** previews, and on-site video playback from the official API's video link. The official embed is the fallback when the link expires (`instagram_posts.video_url`). Nothing is scraped.
+- **Outlets map:** Leaflet with free OneMap tiles, so the Google Maps key is no longer needed. Pins show live status: open, closed, temporarily closed, "hours may differ".
+  - Admins keep a public-holiday list (Admin → Outlets → Public holidays). On a listed date with no hours entered, the site says "Hours may differ".
+- **Footer:** clean-up; the registered name wraps properly.
+- **GrabFood:** a call to action shown only when `ordering.grabfood_url` is set in Settings.
+- **Admin:** action icons have consistent enabled/disabled states. Permissions are still enforced on the server.
+
+### 2. Multilingual website (English, 中文, Bahasa Melayu, தமிழ்)
+
+- **URLs:**
+  - English pages have no prefix (`/menu`); other languages use `/zh/...`, `/ms/...`, `/ta/...`.
+  - `/en/...` redirects (308) to the unprefixed URL.
+  - Each page has hreflang alternates and a localized canonical; the sitemap has 164 URLs.
+- **Language selector:** in the header and footer, and it keeps menu filters.
+  - The choice is remembered in one cookie, `a1_locale`, which is removed when switching back to English. It is listed in the Privacy Policy.
+  - The cookie redirects document loads only, never prefetches. That fixed English pages showing Chinese after switching back.
+- **Fixed website text** lives in `src/i18n/messages/{en,zh,ms,ta}.ts`. **The zh/ms/ta files are first drafts, NOT reviewed by native speakers.**
+  - Missing keys fall back to English.
+  - Promotion terms, the Privacy Policy and the Terms stay in English, with a note.
+- **Admin-written content** (home page, story, notices, categories, dish descriptions and dietary notes, timeline, promotions) is translated in Admin → Content → Translations (`app.translations`).
+  - Draft → publish. A published translation is shown only while the English it was made from is unchanged; otherwise the site falls back to English and the admin shows "English changed".
+  - AI suggestions are drafts only. An unedited AI draft needs "Checked by a fluent speaker" before publishing. They use the same AI switch and rate limits as receipts.
+  - Dish names are not translatable.
+- **Fixes found along the way:**
+  - four pages had no `<h1>`;
+  - the header overflowed at 320–375 px;
+  - Our Story scrolled sideways on mobile.
+
+### 3. Company assets, menu photography, logo, SEO (`docs/ASSETS.md`)
+
+- **Logo:** the supplied logo replaces the old one everywhere: header, mobile menu, footer, hero badge, 404, admin sign-in and sidebar, the OG image, structured data, icon.png, apple-icon.png and a new favicon.ico.
+  - The old files are kept in `assets/source/previous-logo/`; the old URLs redirect (308).
+- **Dish photos:** the 24 supplied dish photos had their printed label band cropped off and were saved as WebP under `public/brand/menu/` with descriptive names. Next.js serves AVIF/WebP at responsive sizes.
+  - Seven whose printed name clearly matches a menu dish are attached by migration `20261213000002_menu_photos.sql`. It is data only, and skips dishes that already have a photo.
+  - The other 17 wait in the new **Admin → Menu → Photo library**.
+  - The menu boards say "photos for illustration purposes only", so every one is marked `is_real_photo = false`, and the site labels them "Illustrative photo" in all four languages.
+- **Dish photo admin:**
+  - instant preview and type/size checks in the browser;
+  - server-side magic-byte checks;
+  - replace (old file kept until the new one is saved);
+  - edit alt text and the real/illustrative label;
+  - attach from the library;
+  - remove (keeps a cover; never deletes library files).
+  - Every action requires `menu.manage` and is audited. Orphaned uploads are cleaned up when a database write fails.
+- **Banners:** two menu-board banners, on the home page (after Customer favourites) and on the menu page (after the list).
+  - They keep their printed text readable by scrolling sideways on small screens.
+  - They have translated captions saying the photos are illustrative, and a "View full size" link. They are lazy-loaded.
+- **Not used:** two reference photos (a menu board with prices, and a laminated menu with a crescent-and-star symbol). The board prices are listed in `docs/ASSETS.md` for the owner to verify; **no prices were entered.** The two boards also disagree with each other. No halal wording was added.
+- **Source files:** the originals the site uses are kept, untouched, in `assets/source/` (not served).
+
+### QA
+
+| Check | Result |
+|---|---|
+| lint, typecheck | clean |
+| unit tests | 150 passed (new: i18n dictionaries, photo library/logo assets) |
+| integration tests | 22 passed |
+| e2e (production build) | 33 passed |
+| check-sql | 420 statements, no schema errors |
+| `next build` | OK |
+| i18n sweep: 4 languages × 11 pages × 320/375/1280 | all 200, correct `lang`, no raw keys, no console errors, no page overflow |
+| Language switcher (browser) | keeps filters, remembers the choice, back to English clears the cookie |
+| Translation admin (browser) | draft not public, publish shows on `/zh`, English edit falls back to English, revert restores, unpublish keeps the draft, unchecked AI draft refused, audit entries written |
+| Photo admin (browser) | attach (and duplicate refused), wrong type and too large refused in the browser, bad bytes refused by the server with the form kept, upload, cover, edit details, replace (old file deleted only after), remove (library file kept), public pages updated, audit entries written |
+| Authorisation (browser) | staff session submitting an admin photo form: refused server-side, nothing written |
+| New logo, banners, dish photos | checked visually at 375 and 1280; icons, OG image and redirects checked with HTTP requests |
+
+**Not tested:** AI translation suggestions against the real Anthropic API (no key in this environment; the "not set up" state was checked).
+
+**Owner actions** (Supabase SQL Editor):
+
+1. **Before merging:** paste `supabase/setup/updates/20261213000001_refinements.sql`.
+2. Merge (Vercel deploys).
+3. **After the deploy is live:** paste `supabase/setup/updates/20261213000002_menu_photos.sql`. Photos appear within 5 minutes.
+
+Then:
+
+- have fluent speakers review the zh/ms/ta drafts;
+- confirm the dish names and enter verified prices;
+- send sharper originals of the dish photos if they exist.
+
+**Known limitations:**
+
+- `/menu/<unknown>` returns HTTP 200 with the not-found page and `noindex`, because of the `loading.tsx` streaming boundary. This happened before this work.
+- The supplied dish photos are 312 px wide and look soft on large screens.
+- The GrabFood listing URL must be set by the owner.

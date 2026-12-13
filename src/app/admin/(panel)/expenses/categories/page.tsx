@@ -44,7 +44,8 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
           columns={[{ label: "Name" }, { label: "Type" }, { label: "Expenses" }, { label: "Status" }]}
           rows={rows.map((c) => ({
             id: c.id as string, label: c.name as string, editHref: `/admin/expenses/categories/${c.id}`,
-            deletable: !c.is_system && (c.used as number) === 0, muted: !c.is_active,
+            deletable: !c.is_system && (c.used as number) === 0,
+            deleteDisabled: c.is_system ? "Built-in categories can't be deleted. You can hide it instead." : (c.used as number) > 0 ? "Used by expenses, so it can't be deleted. You can hide it instead." : undefined, muted: !c.is_active,
             cells: cells(
               <><Link href={`/admin/expenses/categories/${c.id}`} className="font-semibold text-leaf-deep hover:underline">{c.name as string}</Link>
                 {c.description ? <span className="block text-xs text-muted">{c.description as string}</span> : null}</>,

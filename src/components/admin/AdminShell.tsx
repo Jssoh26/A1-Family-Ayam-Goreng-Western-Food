@@ -21,7 +21,7 @@ export function AdminShell({ nav, user, logout, children }: {
   const sidebar = (
     <nav aria-label="Admin" className="flex h-full flex-col">
       <Link href="/admin/dashboard" className="flex items-center gap-2.5 px-5 py-5">
-        <Image src="/brand/a1-logo-256.webp" alt="" width={36} height={36} className="rounded-full" />
+        <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={36} height={36} className="rounded-full" />
         <span className="font-display text-lg font-bold text-cream">A1 Family Admin</span>
       </Link>
       <div className="flex-1 overflow-y-auto px-3 pb-4">

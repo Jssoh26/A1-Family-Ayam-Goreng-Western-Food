@@ -9,11 +9,19 @@ import { sgParts } from "./periods";
 
 export const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+/** Wording for hours in one language (see src/i18n/messages). English by default. */
+export interface HoursText { days: string[]; daily: string; today: string; closed: string; notConfirmed: string; tempClosed: string; toBeConfirmed: string; midnight: string }
+export const HOURS_EN: HoursText = {
+  days: DAY_NAMES, daily: "Daily {hours}", today: "Today: {hours}", closed: "Closed", notConfirmed: "Hours not confirmed",
+  tempClosed: "Temporarily closed", toBeConfirmed: "Opening hours to be confirmed", midnight: "midnight",
+};
+const fill = (tpl: string, hours: string) => tpl.replace("{hours}", hours);
+
 export interface HourException { date: string; closed: boolean; open: string | null; close: string | null; note: string | null }
 
-export function to12h(t: string): string {
+export function to12h(t: string, tx: HoursText = HOURS_EN): string {
   const [h, m] = t.split(":").map(Number);
-  if (h === 0 && m === 0) return "midnight";
+  if (h === 0 && m === 0) return tx.midnight;
   const suffix = h >= 12 ? "pm" : "am";
   const hh = h % 12 === 0 ? 12 : h % 12;
   return m ? `${hh}:${String(m).padStart(2, "0")}${suffix}` : `${hh}${suffix}`;
@@ -23,20 +31,20 @@ const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 /** True when the slot closes after midnight (on the following day). */
 export const isOvernight = (open: string, close: string) => toMin(close) <= toMin(open);
 
-const fmtSlot = (open: string, close: string) => `${to12h(open)} – ${to12h(close)}`;
+export const fmtSlot = (open: string, close: string, tx: HoursText = HOURS_EN) => `${to12h(open, tx)} – ${to12h(close, tx)}`;
 
-export function hoursForDay(hours: OpeningHours[], day: number): string {
+export function hoursForDay(hours: OpeningHours[], day: number, tx: HoursText = HOURS_EN): string {
   const slots = hours.filter((h) => h.day === day);
-  if (!slots.length) return "Hours not confirmed";
-  if (slots.every((s) => s.closed)) return "Closed";
-  return slots.filter((s) => !s.closed).map((s) => fmtSlot(s.open, s.close)).join(", ");
+  if (!slots.length) return tx.notConfirmed;
+  if (slots.every((s) => s.closed)) return tx.closed;
+  return slots.filter((s) => !s.closed).map((s) => fmtSlot(s.open, s.close, tx)).join(", ");
 }
 
 /** Compact weekly summary, e.g. "Daily 10am – 12:30am", or null when days differ. */
-export function dailySummary(hours: OpeningHours[]): string | null {
+export function dailySummary(hours: OpeningHours[], tx: HoursText = HOURS_EN): string | null {
   if (hours.length === 0) return null;
-  const per = DAY_NAMES.map((_, i) => hoursForDay(hours, i));
-  return per.every((p) => p === per[0]) && per[0] !== "Hours not confirmed" ? (per[0] === "Closed" ? "Closed" : `Daily ${per[0]}`) : null;
+  const per = DAY_NAMES.map((_, i) => hoursForDay(hours, i, tx));
+  return per.every((p) => p === per[0]) && per[0] !== tx.notConfirmed ? (per[0] === tx.closed ? tx.closed : fill(tx.daily, per[0])) : null;
 }
 
 /** SG calendar date (YYYY-MM-DD) and Mon=0 weekday, `offsetDays` from `now`. */
@@ -69,16 +77,16 @@ export function isOpenNow(hours: OpeningHours[], now = new Date(), exceptions: H
 }
 
 /** "Today: …" line for cards. Uses today's exception when there is one. */
-export function formatHoursToday(hours: OpeningHours[], note: string | null, now = new Date(), exceptions: HourException[] = [], temporarilyClosed = false): string {
-  if (temporarilyClosed) return "Temporarily closed";
+export function formatHoursToday(hours: OpeningHours[], note: string | null, now = new Date(), exceptions: HourException[] = [], temporarilyClosed = false, tx: HoursText = HOURS_EN): string {
+  if (temporarilyClosed) return tx.tempClosed;
   const day = sgDay(now);
   const ex = exceptions.find((e) => e.date === day.iso);
   if (ex) {
-    const t = ex.closed || !ex.open || !ex.close ? "Closed" : fmtSlot(ex.open, ex.close);
-    return `Today: ${t}${ex.note ? ` (${ex.note})` : ""}`;
+    const t = ex.closed || !ex.open || !ex.close ? tx.closed : fmtSlot(ex.open, ex.close, tx);
+    return `${fill(tx.today, t)}${ex.note ? ` (${ex.note})` : ""}`;
   }
-  if (!hours.length) return note ?? "Opening hours to be confirmed";
-  return `Today: ${hoursForDay(hours, day.dow)}${note ? ` · ${note}` : ""}`;
+  if (!hours.length) return note ?? tx.toBeConfirmed;
+  return `${fill(tx.today, hoursForDay(hours, day.dow, tx))}${note ? ` · ${note}` : ""}`;
 }
 
 /** Exceptions from today onwards (SG), soonest first. */
@@ -91,3 +99,39 @@ export function upcomingExceptions(exceptions: HourException[], now = new Date()
 export const directionsUrl = (o: { latitude: number | null; longitude: number | null; addressLine: string; postalCode: string; googleMapsUrl: string | null }) =>
   o.googleMapsUrl ??
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.latitude && o.longitude ? `${o.latitude},${o.longitude}` : `${o.addressLine} Singapore ${o.postalCode}`)}`;
+
+export interface PublicHoliday { date: string; name: string }
+/** What the website says about an outlet right now. */
+export type OutletState = "open" | "closed" | "temporarily_closed" | "hours_may_differ" | "unknown";
+
+/**
+ * Live status in Singapore time. Like isOpenNow, but honest about public holidays:
+ * on a listed holiday for which the outlet has no hours of its own, it answers
+ * "hours_may_differ" instead of guessing from the normal weekly hours. The same
+ * applies just after midnight while a holiday's late-night slot would still run.
+ */
+export function outletStatus(
+  o: { openingHours: OpeningHours[]; exceptions: HourException[]; temporarilyClosed: boolean },
+  holidays: PublicHoliday[] = [],
+  now = new Date(),
+): OutletState {
+  if (o.temporarilyClosed) return "temporarily_closed";
+  if (!o.openingHours.length && !o.exceptions.length) return "unknown";
+  const sg = new Date(now.getTime() + 8 * 3600_000);
+  const mins = sg.getUTCHours() * 60 + sg.getUTCMinutes();
+  const today = sgDay(now), yesterday = sgDay(now, -1);
+  const unsure = (d: { iso: string }) => holidays.some((h) => h.date === d.iso) && !o.exceptions.some((e) => e.date === d.iso);
+  // Still inside yesterday's slot that runs past midnight (e.g. 10am – 12:30am)?
+  const spill = slotsFor(o.openingHours, o.exceptions, yesterday).some((s) => isOvernight(s.open, s.close) && mins < toMin(s.close));
+  if (spill) return unsure(yesterday) ? "hours_may_differ" : "open";
+  if (unsure(today)) return "hours_may_differ";
+  const open = slotsFor(o.openingHours, o.exceptions, today)
+    .some((s) => (isOvernight(s.open, s.close) ? mins >= toMin(s.open) : mins >= toMin(s.open) && mins < toMin(s.close)));
+  return open ? "open" : "closed";
+}
+
+/** Upcoming public holidays (today onwards, within `days`) that the outlet has no hours of its own for. */
+export function holidaysWithoutHours(exceptions: HourException[], holidays: PublicHoliday[], now = new Date(), days = 14): PublicHoliday[] {
+  const from = sgDay(now).iso, to = sgDay(now, days).iso;
+  return holidays.filter((h) => h.date >= from && h.date <= to && !exceptions.some((e) => e.date === h.date)).sort((a, b) => a.date.localeCompare(b.date));
+}

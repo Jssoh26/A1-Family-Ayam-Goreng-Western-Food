@@ -4,7 +4,7 @@
 export type EventType =
   | "page_view" | "menu_impression" | "item_view" | "item_click" | "category_select" | "menu_search"
   | "featured_click" | "promotion_view" | "promotion_click" | "promotion_code_copy" | "outlet_select"
-  | "directions_click" | "call_click" | "contact_click" | "social_click" | "enquiry_submit"
+  | "directions_click" | "call_click" | "contact_click" | "social_click" | "order_click" | "enquiry_submit"
   | "experiment_impression" | "experiment_click";
 
 export interface EventData {

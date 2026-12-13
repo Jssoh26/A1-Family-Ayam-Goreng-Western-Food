@@ -78,12 +78,12 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             <ClearFilters keys={["q", "period", "from", "to", "outlet", "category", "status", "sort", "dir"]} />
           </>}
         >
-          <DataTable noun="expense" info={info} action={canVoid ? expenseBulkAction : undefined} bulk={canVoid ? [VOID] : []} rowDelete={canVoid ? VOID : undefined}
+          <DataTable noun="expense" info={info} action={canVoid ? expenseBulkAction : undefined} bulk={canVoid ? [VOID] : []} rowDelete={VOID} deleteDenied="Your role can't void expenses. Ask an administrator."
             editLabel="Open" empty={f.q ? `No expenses match “${f.q}”.` : "No expenses match these filters."}
             columns={[{ label: "No.", sort: "no" }, { label: "Date", sort: "date" }, { label: "Description" }, { label: "Category" }, { label: "Outlet" }, { label: "Amount", sort: "amount" }, { label: "Status" }]}
             rows={rows.map((r) => ({
               id: r.id as string, label: `${r.expense_no} · ${r.description} · ${formatSGD(r.amount as string)}`, editHref: `/admin/expenses/${r.id}`,
-              actionable: r.status === "recorded", muted: r.status === "voided",
+              actionable: r.status === "recorded", deleteDisabled: r.status === "voided" ? "Already voided." : undefined, muted: r.status === "voided",
               cells: cells(
                 <Link className="font-semibold text-leaf-deep hover:underline" href={`/admin/expenses/${r.id}`}>{r.expense_no as string}</Link>,
                 fmtDate(r.occurred_at as Date),

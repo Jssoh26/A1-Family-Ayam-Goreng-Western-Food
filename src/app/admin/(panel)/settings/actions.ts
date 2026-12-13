@@ -13,6 +13,8 @@ const EDITABLE: Record<string, z.ZodType> = {
   "contact.phone": z.string().trim().max(30).nullable(),
   "social.instagram": z.url({ protocol: /^https$/ }).nullable(),
   "social.facebook": z.url({ protocol: /^https$/ }).nullable(),
+  "ordering.grabfood_url": z.url({ protocol: /^https$/, hostname: /^(app|food|r)\.grab\.com$/, error: "Paste the GrabFood share link (it starts with https://app.grab.com/ or https://food.grab.com/)." }).max(300).nullable(),
+  "ordering.grabfood_listing": z.string().trim().max(80).nullable(),
   "business.entity_type": z.string().trim().max(60).nullable(),
   "outlets.hours_disclaimer": z.string().trim().max(300).nullable(),
   "finance.gst_registered": z.boolean(),
@@ -35,7 +37,7 @@ export const saveSettingAction = safeAction("settings.save", async (fd) => {
   const value = schema.parse(parsed);
   const verified = fd.get("is_verified") === "on";
   const [before] = await db()`select value from app.site_settings where key = ${key}`;
-  await db()`insert into app.site_settings (key, value, is_public, is_verified, updated_by) values (${key}, ${db().json(value as never)}, ${key.startsWith("contact.") || key.startsWith("social.") || key.startsWith("business.")}, ${verified}, ${s.user.id})
+  await db()`insert into app.site_settings (key, value, is_public, is_verified, updated_by) values (${key}, ${db().json(value as never)}, ${/^(contact|social|business|ordering)\./.test(key)}, ${verified}, ${s.user.id})
              on conflict (key) do update set value = excluded.value, is_verified = excluded.is_verified, updated_by = excluded.updated_by, updated_at = now()`;
   await audit({ actorUserId: s.user.id, actorLabel: s.user.email, action: "settings.update", resourceType: "setting", resourceId: key, metadata: { from: before?.value ?? null, to: value } });
   invalidate("settings");

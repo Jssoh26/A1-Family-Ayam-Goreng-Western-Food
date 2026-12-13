@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailySummary, formatHoursToday, hoursForDay, isOpenNow, isOvernight, to12h, upcomingExceptions, type HourException } from "@/lib/hours";
+import { dailySummary, formatHoursToday, hoursForDay, isOpenNow, isOvernight, to12h, upcomingExceptions, type HourException, outletStatus, holidaysWithoutHours } from "@/lib/hours";
 
 const daily = (open: string, close: string) => Array.from({ length: 7 }, (_, day) => ({ day, open, close, closed: false }));
 const tampines = daily("10:00", "00:30");
@@ -49,5 +49,61 @@ describe("isOpenNow", () => {
     expect(formatHoursToday(ubi, null, sg("2026-12-24T12:00:00"), ex)).toBe("Today: 11am – 10pm");
     expect(formatHoursToday(ubi, null, sg("2026-12-24T12:00:00"), ex, true)).toBe("Temporarily closed");
     expect(upcomingExceptions([...ex, { date: "2026-01-01", closed: true, open: null, close: null, note: null }], sg("2026-12-11T12:00:00")).map((e) => e.date)).toEqual(["2026-12-25"]);
+  });
+});
+
+describe("outletStatus (live status, Singapore time)", () => {
+  const daily = (open: string, close: string) => Array.from({ length: 7 }, (_, day) => ({ day, open, close, closed: false }));
+  const tampines = { openingHours: daily("10:00", "00:30"), exceptions: [] as HourException[], temporarilyClosed: false };
+  const ubi = { openingHours: daily("11:00", "22:00"), exceptions: [] as HourException[], temporarilyClosed: false };
+  // Times are written in Singapore time (+08:00). 2026-12-16 is a Wednesday.
+  const at = (s: string) => new Date(`${s}+08:00`);
+
+  it("keeps Tampines open after midnight until 12:30am, then closed", () => {
+    expect(outletStatus(tampines, [], at("2026-12-16T23:59:00"))).toBe("open");
+    expect(outletStatus(tampines, [], at("2026-12-17T00:00:00"))).toBe("open");
+    expect(outletStatus(tampines, [], at("2026-12-17T00:29:00"))).toBe("open");
+    expect(outletStatus(tampines, [], at("2026-12-17T00:30:00"))).toBe("closed");
+    expect(outletStatus(tampines, [], at("2026-12-17T09:59:00"))).toBe("closed");
+    expect(outletStatus(tampines, [], at("2026-12-17T10:00:00"))).toBe("open");
+  });
+
+  it("handles a same-day slot (Ubi 11am – 10pm)", () => {
+    expect(outletStatus(ubi, [], at("2026-12-16T10:59:00"))).toBe("closed");
+    expect(outletStatus(ubi, [], at("2026-12-16T11:00:00"))).toBe("open");
+    expect(outletStatus(ubi, [], at("2026-12-16T21:59:00"))).toBe("open");
+    expect(outletStatus(ubi, [], at("2026-12-16T22:00:00"))).toBe("closed");
+  });
+
+  it("uses the Singapore date even when it is still the previous day in UTC", () => {
+    // 07:30 on Thursday in Singapore is 23:30 on Wednesday in UTC.
+    expect(outletStatus(ubi, [], new Date("2026-12-16T23:30:00Z"))).toBe("closed");
+    expect(outletStatus(tampines, [], new Date("2026-12-16T16:15:00Z"))).toBe("open"); // 00:15 Thu in SG
+  });
+
+  it("says hours may differ on a public holiday without its own hours", () => {
+    const xmas = [{ date: "2026-12-25", name: "Christmas Day" }];
+    expect(outletStatus(ubi, xmas, at("2026-12-25T13:00:00"))).toBe("hours_may_differ");
+    // ...including the hour after midnight that the holiday's late slot would cover,
+    expect(outletStatus(tampines, xmas, at("2026-12-26T00:10:00"))).toBe("hours_may_differ");
+    // ...but not once the outlet has hours for that date.
+    const withHours = { ...ubi, exceptions: [{ date: "2026-12-25", closed: false, open: "12:00", close: "18:00", note: null }] };
+    expect(outletStatus(withHours, xmas, at("2026-12-25T13:00:00"))).toBe("open");
+    expect(outletStatus(withHours, xmas, at("2026-12-25T19:00:00"))).toBe("closed");
+    const closedDay = { ...ubi, exceptions: [{ date: "2026-12-25", closed: true, open: null, close: null, note: null }] };
+    expect(outletStatus(closedDay, xmas, at("2026-12-25T13:00:00"))).toBe("closed");
+    // The day before a holiday is normal.
+    expect(outletStatus(ubi, xmas, at("2026-12-24T13:00:00"))).toBe("open");
+  });
+
+  it("puts a temporary closure first, and reports unknown without hours", () => {
+    expect(outletStatus({ ...ubi, temporarilyClosed: true }, [], at("2026-12-16T13:00:00"))).toBe("temporarily_closed");
+    expect(outletStatus({ openingHours: [], exceptions: [], temporarilyClosed: false }, [], at("2026-12-16T13:00:00"))).toBe("unknown");
+  });
+
+  it("lists upcoming holidays the outlet has no hours for", () => {
+    const hol = [{ date: "2026-12-25", name: "Christmas Day" }, { date: "2027-01-01", name: "New Year's Day" }, { date: "2027-02-06", name: "Chinese New Year" }];
+    const ex = [{ date: "2027-01-01", closed: true, open: null, close: null, note: null }];
+    expect(holidaysWithoutHours(ex, hol, at("2026-12-20T09:00:00"))).toEqual([{ date: "2026-12-25", name: "Christmas Day" }]);
   });
 });

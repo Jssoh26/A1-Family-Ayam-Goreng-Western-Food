@@ -92,3 +92,37 @@ describe("whoAmI", () => {
     expect(r).toEqual({ ok: true, data: { userId: "1784", username: "a1familybistro" } });
   });
 });
+
+describe("video playback data", () => {
+  const raw = { id: "17900000000000001", media_type: "VIDEO", media_product_type: "REELS", permalink: "https://www.instagram.com/reel/ABCDEFG/",
+    timestamp: "2026-12-01T10:00:00+0000", thumbnail_url: "https://scontent-sin6-1.cdninstagram.com/t.jpg", media_url: "https://scontent-sin6-1.cdninstagram.com/v.mp4?oe=6B201939" };
+
+  it("keeps the video file only for videos, and only from Instagram's CDN", async () => {
+    const { parseMedia } = await import("@/lib/instagram");
+    const m = parseMedia(raw)!;
+    expect(m.videoUrl).toBe(raw.media_url);
+    expect(m.productType).toBe("REELS");
+    expect(m.imageUrl).toBe(raw.thumbnail_url);
+    expect(parseMedia({ ...raw, media_url: "https://evil.example.com/v.mp4" })!.videoUrl).toBeNull();
+    expect(parseMedia({ ...raw, media_type: "IMAGE", media_url: "https://scontent-sin6-1.cdninstagram.com/i.jpg" })!.videoUrl).toBeNull();
+  });
+
+  it("treats a signed link as usable only until shortly before it expires", async () => {
+    const { videoUrlUsable } = await import("@/lib/instagram");
+    const expiry = new Date(0x6b201939 * 1000);
+    const url = raw.media_url;
+    expect(videoUrlUsable(url, null, new Date(expiry.getTime() - 3 * 3600_000))).toBe(true);
+    expect(videoUrlUsable(url, null, new Date(expiry.getTime() - 3600_000))).toBe(false); // inside the 2-hour margin
+    expect(videoUrlUsable("https://scontent-sin6-1.cdninstagram.com/v.mp4", new Date("2026-12-01T00:00:00Z"), new Date("2026-12-01T10:00:00Z"))).toBe(true);
+    expect(videoUrlUsable("https://scontent-sin6-1.cdninstagram.com/v.mp4", new Date("2026-12-01T00:00:00Z"), new Date("2026-12-02T10:00:00Z"))).toBe(false);
+    expect(videoUrlUsable("https://evil.example.com/v.mp4?oe=FFFFFFFF", null)).toBe(false);
+    expect(videoUrlUsable(null, null)).toBe(false);
+  });
+
+  it("reads the featured-posts setting safely", async () => {
+    const { featuredCodes } = await import("@/lib/instagram");
+    expect(featuredCodes(["C16Lj-AhIlm", "C16Lj-AhIlm", "bad code!", 5, "DAbc123"])).toEqual(["C16Lj-AhIlm", "DAbc123"]);
+    expect(featuredCodes("nope")).toEqual([]);
+    expect(featuredCodes(Array.from({ length: 10 }, (_, i) => `CODE${i}xx`))).toHaveLength(6);
+  });
+});

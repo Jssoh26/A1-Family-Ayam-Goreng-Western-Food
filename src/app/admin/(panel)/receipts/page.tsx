@@ -60,12 +60,13 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
         <FilterSelect name="status" label="Status" options={STATUSES.map((x) => ({ value: x, label: `${x.replace("_", " ")} (${count[x] ?? 0})` }))} />
         <ClearFilters keys={["q", "status", "sort", "dir"]} />
       </>}>
-        <DataTable noun="document" info={info} action={canReview ? documentBulkAction : undefined} bulk={canReview ? BULK : []} rowDelete={canReview ? BULK[1] : undefined}
+        <DataTable noun="document" info={info} action={canReview ? documentBulkAction : undefined} bulk={canReview ? BULK : []} rowDelete={BULK[1]} deleteDenied="Your role can't remove documents. Ask an administrator."
           editLabel="Review" empty={f.q ? `No documents match “${f.q}”.` : "No documents yet."}
           columns={[{ label: "Document" }, { label: "File" }, { label: "Type" }, { label: "Status", sort: "status" }, { label: "AI confidence" }, { label: "Uploaded", sort: "uploaded" }]}
           rows={rows.map((r) => ({
             id: r.id as string, label: `${r.doc_no} (${r.original_filename})`, editHref: `/admin/receipts/${r.id}`,
             actionable: r.status !== "approved" && r.status !== "processing",
+            deleteDisabled: r.status === "approved" ? "Approved documents are kept as financial records." : r.status === "processing" ? "Still being read. Try again in a moment." : undefined,
             cells: cells(
               <Link className="font-semibold text-leaf-deep hover:underline" href={`/admin/receipts/${r.id}`}>{r.doc_no as string}</Link>,
               <span className="block max-w-48 truncate">{r.original_filename as string}</span>,

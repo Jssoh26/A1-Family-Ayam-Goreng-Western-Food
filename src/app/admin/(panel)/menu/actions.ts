@@ -15,6 +15,8 @@ import { plural, resolveIds, safeBulk } from "@/lib/list";
 import { menuFilters } from "@/lib/lists/menu";
 import { simpleFilters } from "@/lib/lists/simple";
 import { deleteObject, putObject, validateUpload } from "@/lib/storage";
+import { isBundledImage } from "@/lib/media-src";
+import { findLibraryPhoto, libraryPath } from "@/lib/photo-library";
 
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || "item";
 const money = (label: string) => z.string().transform((v, ctx) => {
@@ -129,27 +131,115 @@ export const updateCostAction = safeAction("menu.cost", async (fd) => {
   return ok("Cost updated. It applies to sales recorded from now on; earlier sales keep the cost they were recorded with.");
 });
 
+/** Max size for a dish photo. Vercel caps a request body at 4.5 MB. */
+const MENU_IMAGE_MAX = 4 * 1048576;
+const altText = z.string().trim().min(3, "Describe the photo for screen-reader users (alt text, at least 3 characters).").max(200, "Keep the alt text under 200 characters.");
+
+/** Validates an uploaded dish photo and stores it. Nothing is written to the database here. */
+async function storeMenuPhoto(file: FormDataEntryValue | null): Promise<string> {
+  if (!(file instanceof File) || file.size === 0) throw new UserError("Choose a photo to upload.");
+  if (file.size > MENU_IMAGE_MAX) throw new UserError("That photo is larger than 4 MB. Please choose a smaller file.");
+  const buf = Buffer.from(await file.arrayBuffer());
+  const v = validateUpload(buf, file.type, MENU_IMAGE_MAX, true);
+  // validateUpload's type message also mentions PDFs, which photos don't accept.
+  if ("error" in v) throw new UserError(v.error.startsWith("Only PDF") ? "This file isn't a JPG, PNG or WebP image." : v.error);
+  if (v.mime === "application/pdf") throw new UserError("This file isn't a JPG, PNG or WebP image.");
+  const ext = v.mime === "image/png" ? "png" : v.mime === "image/webp" ? "webp" : "jpg";
+  const path = `public/menu/${randomUUID()}.${ext}`;
+  await putObject(path, buf, v.mime);
+  return path;
+}
+
+/** Removes a stored photo that is no longer referenced. Bundled /brand/ files are never touched. */
+async function discardPhoto(path: string) {
+  if (isBundledImage(path)) return;
+  await deleteObject(path).catch((e) => console.error("menu photo cleanup failed", path, e instanceof Error ? e.message : e));
+}
+
 export const uploadMenuImageAction = safeAction("menu.image_upload", async (fd) => {
   const s = await requireAction("menu.manage");
   const id = z.uuid().parse(str(fd, "id"));
-  const file = fd.get("image");
-  if (!(file instanceof File) || file.size === 0) throw new UserError("Choose an image to upload.");
-  const buf = Buffer.from(await file.arrayBuffer());
-  const v = validateUpload(buf, file.type, 5 * 1048576, true);
-  if ("error" in v) throw new UserError(v.error);
-  if (v.mime === "application/pdf") throw new UserError("Upload a JPG, PNG or WebP image.");
-  const ext = v.mime === "image/png" ? "png" : v.mime === "image/webp" ? "webp" : "jpg";
-  const path = `public/menu/${randomUUID()}.${ext}`;
-  const alt = z.string().trim().min(3, "Describe the photo for screen-reader users (alt text)").max(200).parse(str(fd, "alt_text"));
+  const alt = altText.parse(str(fd, "alt_text"));
   const isReal = bool(fd, "is_real_photo");
-  await putObject(path, buf, v.mime);
+  const path = await storeMenuPhoto(fd.get("image"));
+  try {
+    await db().begin(async (tx) => {
+      const [item] = await tx`select id from app.menu_items where id = ${id} for update`;
+      if (!item) throw new UserError("Item not found.");
+      const [{ has, next }] = await tx`select coalesce(bool_or(is_cover), false) as has, coalesce(max(display_order), -1) + 1 as next from app.menu_item_images where menu_item_id = ${id}`;
+      await tx`insert into app.menu_item_images (menu_item_id, storage_path, alt_text, is_cover, is_real_photo, display_order, created_by) values (${id}, ${path}, ${alt}, ${!has}, ${isReal}, ${next}, ${s.user.id})`;
+      await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: "menu.image_upload", resourceType: "menu_item", resourceId: id, metadata: { path, is_real_photo: isReal } });
+    });
+  } catch (e) {
+    await discardPhoto(path); // don't leave an orphaned file behind
+    throw e;
+  }
+  invalidate("menu");
+  return ok(isReal ? "Photo uploaded." : "Photo uploaded. The website labels it as an illustrative photo.");
+});
+
+/** Swaps the file of an existing photo, keeping its alt text, label and cover status. The old file is removed only after the new one is saved. */
+export const replaceMenuImageAction = safeAction("menu.image_replace", async (fd) => {
+  const s = await requireAction("menu.manage");
+  const imageId = z.uuid().parse(str(fd, "image_id"));
+  const path = await storeMenuPhoto(fd.get("image"));
+  let old: string;
+  try {
+    old = await db().begin(async (tx) => {
+      const [img] = await tx`select menu_item_id, storage_path from app.menu_item_images where id = ${imageId} for update`;
+      if (!img) throw new UserError("That photo no longer exists. Reload the page.");
+      await tx`update app.menu_item_images set storage_path = ${path}, width = null, height = null where id = ${imageId}`;
+      await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: "menu.image_replace", resourceType: "menu_item", resourceId: img.menu_item_id as string, metadata: { from: img.storage_path, to: path } });
+      return img.storage_path as string;
+    });
+  } catch (e) {
+    await discardPhoto(path);
+    throw e;
+  }
+  await discardPhoto(old);
+  invalidate("menu");
+  return ok("Photo replaced.");
+});
+
+export const updateMenuImageAction = safeAction("menu.image_update", async (fd) => {
+  const s = await requireAction("menu.manage");
+  const imageId = z.uuid().parse(str(fd, "image_id"));
+  const alt = altText.parse(str(fd, "alt_text"));
+  const isReal = bool(fd, "is_real_photo");
   await db().begin(async (tx) => {
-    const [{ has }] = await tx`select exists(select 1 from app.menu_item_images where menu_item_id = ${id} and is_cover) as has`;
-    await tx`insert into app.menu_item_images (menu_item_id, storage_path, alt_text, is_cover, is_real_photo, created_by) values (${id}, ${path}, ${alt}, ${!has}, ${isReal}, ${s.user.id})`;
-    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: "menu.image_upload", resourceType: "menu_item", resourceId: id, metadata: { path, is_real_photo: isReal } });
+    const [img] = await tx`select menu_item_id, alt_text, is_real_photo from app.menu_item_images where id = ${imageId} for update`;
+    if (!img) throw new UserError("That photo no longer exists. Reload the page.");
+    await tx`update app.menu_item_images set alt_text = ${alt}, is_real_photo = ${isReal} where id = ${imageId}`;
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: "menu.image_update", resourceType: "menu_item", resourceId: img.menu_item_id as string, metadata: { alt_from: img.alt_text, alt_to: alt, real_from: img.is_real_photo, real_to: isReal } });
   });
   invalidate("menu");
-  return ok("Image uploaded.");
+  return ok("Photo details saved.");
+});
+
+/** Attaches one of the supplied photos that ship with the site (see src/lib/photo-library.ts) to a dish. */
+export const attachLibraryPhotoAction = safeAction("menu.image_attach", async (fd) => {
+  const s = await requireAction("menu.manage");
+  const id = z.uuid("Choose a dish.").parse(str(fd, "id"));
+  const photo = findLibraryPhoto(str(fd, "file"));
+  if (!photo) throw new UserError("That photo isn't in the photo library.");
+  const alt = altText.parse(str(fd, "alt_text"));
+  const makeCover = bool(fd, "make_cover");
+  const path = libraryPath(photo);
+  await db().begin(async (tx) => {
+    const [item] = await tx`select name from app.menu_items where id = ${id} for update`;
+    if (!item) throw new UserError("Dish not found.");
+    const [{ dup }] = await tx`select exists(select 1 from app.menu_item_images where menu_item_id = ${id} and storage_path = ${path}) as dup`;
+    if (dup) throw new UserError(`“${item.name}” already uses this photo.`);
+    const [{ has, next }] = await tx`select coalesce(bool_or(is_cover), false) as has, coalesce(max(display_order), -1) + 1 as next from app.menu_item_images where menu_item_id = ${id}`;
+    const cover = makeCover || !has;
+    if (cover) await tx`update app.menu_item_images set is_cover = false where menu_item_id = ${id}`;
+    await tx`insert into app.menu_item_images (menu_item_id, storage_path, alt_text, is_cover, is_real_photo, width, height, display_order, created_by)
+             values (${id}, ${path}, ${alt}, ${cover}, false, ${photo.width}, ${photo.height}, ${next}, ${s.user.id})`;
+    await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: "menu.image_attach", resourceType: "menu_item", resourceId: id, metadata: { path, cover } });
+  });
+  invalidate("menu");
+  // The library card may disappear from the "not on any dish" view, so show the result on the dish itself.
+  redirect(`/admin/menu/${id}?saved=photo`);
 });
 
 export const imageAction = safeAction("menu.image", async (fd) => {
@@ -157,20 +247,25 @@ export const imageAction = safeAction("menu.image", async (fd) => {
   const imageId = z.uuid().parse(str(fd, "image_id"));
   const op = z.enum(["cover", "delete"]).parse(str(fd, "op"));
   const path = await db().begin(async (tx) => {
-    const [img] = await tx`select menu_item_id, storage_path from app.menu_item_images where id = ${imageId} for update`;
-    if (!img) throw new UserError("Image not found.");
+    const [img] = await tx`select menu_item_id, storage_path, is_cover from app.menu_item_images where id = ${imageId} for update`;
+    if (!img) throw new UserError("That photo no longer exists. Reload the page.");
     if (op === "cover") {
       await tx`update app.menu_item_images set is_cover = false where menu_item_id = ${img.menu_item_id}`;
       await tx`update app.menu_item_images set is_cover = true where id = ${imageId}`;
     } else {
       await tx`delete from app.menu_item_images where id = ${imageId}`;
+      if (img.is_cover) { // keep a cover so the website shows the next photo deliberately
+        await tx`update app.menu_item_images set is_cover = true where id = (
+                   select id from app.menu_item_images where menu_item_id = ${img.menu_item_id} order by display_order, created_at limit 1)`;
+      }
     }
     await auditTx(tx, { actorUserId: s.user.id, actorLabel: s.user.email, action: `menu.image_${op}`, resourceType: "menu_item", resourceId: img.menu_item_id as string, metadata: { path: img.storage_path } });
+    // Another dish may use the same library photo; only uploaded files are deleted.
     return img.storage_path as string;
   });
-  if (op === "delete") await deleteObject(path).catch(() => {});
+  if (op === "delete") await discardPhoto(path);
   invalidate("menu");
-  return ok(op === "cover" ? "Cover image set." : "Image removed.");
+  return ok(op === "cover" ? "Cover photo set." : "Photo removed from this dish.");
 });
 
 export const outletAvailabilityAction = safeAction("menu.availability", async (fd) => {

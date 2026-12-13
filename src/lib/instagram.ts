@@ -50,6 +50,10 @@ export interface IgMedia {
   caption: string | null;
   postedAt: string;
   imageUrl: string | null; // media_url for images/albums, thumbnail_url for videos
+  /** Videos only: Instagram's playable file (a signed CDN link that expires; refreshed by each sync). */
+  videoUrl: string | null;
+  /** FEED, REELS, … when Instagram reports it (used to label Reels). */
+  productType: string | null;
   likeCount: number | null;
   commentsCount: number | null;
 }
@@ -78,6 +82,8 @@ export function parseMedia(raw: unknown): IgMedia | null {
     caption: typeof x.caption === "string" && x.caption.trim() ? x.caption.trim().slice(0, 2200) : null,
     postedAt: ts.toISOString(),
     imageUrl: typeof url === "string" && url.startsWith("https://") ? url : null,
+    videoUrl: type === "VIDEO" && typeof x.media_url === "string" && isInstagramCdn(x.media_url) ? x.media_url : null,
+    productType: typeof x.media_product_type === "string" && /^[A-Z_]{2,20}$/.test(x.media_product_type) ? x.media_product_type : null,
     likeCount: count(x.like_count), commentsCount: count(x.comments_count),
   };
 }
@@ -117,7 +123,7 @@ export async function whoAmI(token: string, fetchImpl: typeof fetch = fetch): Pr
 
 /** Fetches up to MAX_POSTS_PER_ACCOUNT recent posts. `complete` is true when we reached the end of the account. */
 export async function fetchRecentMedia(token: string, fetchImpl: typeof fetch = fetch): Promise<IgResult<{ media: IgMedia[]; complete: boolean }>> {
-  const fields = "id,caption,media_type,media_url,permalink,thumbnail_url,timestamp,like_count,comments_count";
+  const fields = "id,caption,media_type,media_product_type,media_url,permalink,thumbnail_url,timestamp,like_count,comments_count";
   let url: string | null = withToken(`${IG_BASE}/me/media?fields=${fields}&limit=${PAGE_LIMIT}`, token);
   const media: IgMedia[] = [];
   let complete = false;
@@ -185,18 +191,21 @@ export async function syncInstagramAccount(accountId: string, fetchImpl: typeof 
   if (!r.ok) return failed(accountId, r.code, undefined, r);
 
   const featuredRow = await sql`select value from app.site_settings where key = 'instagram.featured_shortcodes'`;
-  const featured = new Set(Array.isArray(featuredRow[0]?.value) ? (featuredRow[0].value as unknown[]).filter((v): v is string => typeof v === "string") : []);
+  const featured = new Set(featuredCodes(featuredRow[0]?.value));
 
   const { media, complete } = r.data;
   let added = 0, updated = 0;
   for (const m of media) {
     const [row] = await sql`
-      insert into app.instagram_posts (account_id, ig_media_id, permalink, shortcode, media_type, caption, posted_at, like_count, comments_count, metrics_at, is_featured)
-      values (${accountId}, ${m.id}, ${m.permalink}, ${m.shortcode}, ${m.mediaType}, ${m.caption}, ${m.postedAt}, ${m.likeCount}, ${m.commentsCount},
-              ${m.likeCount !== null || m.commentsCount !== null ? new Date() : null}, ${m.shortcode !== null && featured.has(m.shortcode)})
+      insert into app.instagram_posts (account_id, ig_media_id, permalink, shortcode, media_type, product_type, caption, posted_at, like_count, comments_count, metrics_at,
+                                       is_featured, video_url, video_url_at)
+      values (${accountId}, ${m.id}, ${m.permalink}, ${m.shortcode}, ${m.mediaType}, ${m.productType}, ${m.caption}, ${m.postedAt}, ${m.likeCount}, ${m.commentsCount},
+              ${m.likeCount !== null || m.commentsCount !== null ? new Date() : null}, ${m.shortcode !== null && featured.has(m.shortcode)},
+              ${m.videoUrl}, ${m.videoUrl ? new Date() : null})
       on conflict (ig_media_id) do update set
-        permalink = excluded.permalink, shortcode = excluded.shortcode, media_type = excluded.media_type, caption = excluded.caption,
+        permalink = excluded.permalink, shortcode = excluded.shortcode, media_type = excluded.media_type, product_type = excluded.product_type, caption = excluded.caption,
         like_count = excluded.like_count, comments_count = excluded.comments_count, metrics_at = excluded.metrics_at,
+        video_url = excluded.video_url, video_url_at = excluded.video_url_at,
         last_seen_at = now(), removed_at = null
       returning (xmax = 0) as inserted`;
     if (row.inserted) added++; else updated++;
@@ -268,38 +277,70 @@ export async function runInstagramSync(fetchImpl: typeof fetch = fetch) {
 // ---------- Public read model ----------
 
 export interface PublicInstagramPost {
-  id: string; username: string; permalink: string; mediaType: IgMedia["mediaType"]; caption: string | null;
+  id: string; username: string; permalink: string; shortcode: string | null; mediaType: IgMedia["mediaType"]; isReel: boolean; caption: string | null;
   postedAt: string; image: string; likeCount: number | null; commentsCount: number | null; metricsAt: string | null; featured: boolean;
+  /** A playable file for videos, only while Instagram's signed link is still valid; otherwise the official embed plays it. */
+  videoUrl: string | null;
 }
-export interface PublicInstagram { accounts: { username: string; url: string }[]; posts: PublicInstagramPost[]; featuredLinks: string[] }
+export interface PublicInstagram {
+  accounts: { username: string; url: string }[];
+  posts: PublicInstagramPost[];
+  /** Featured posts shown through Instagram's official embed (any public post, e.g. a collaboration), in the admin's order. */
+  embeds: { shortcode: string; url: string }[];
+}
+
+/**
+ * Pure: is a signed Instagram CDN video link still usable for at least `marginMs`?
+ * Instagram puts the expiry in the `oe` parameter (hex Unix seconds). Without one,
+ * we trust it for 20 hours after it was fetched.
+ */
+export function videoUrlUsable(url: string | null, fetchedAt: Date | null, now = new Date(), marginMs = 2 * 3600_000): boolean {
+  if (!url || !isInstagramCdn(url)) return false;
+  const oe = new URL(url).searchParams.get("oe");
+  if (oe && /^[0-9a-fA-F]{6,12}$/.test(oe)) return parseInt(oe, 16) * 1000 > now.getTime() + marginMs;
+  return Boolean(fetchedAt && now.getTime() - fetchedAt.getTime() < 20 * 3600_000);
+}
+
+/** Pure: the shortcodes saved in the featured-posts setting (valid ones only, no duplicates). */
+export function featuredCodes(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((v): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{5,40}$/.test(v)))].slice(0, MAX_FEATURED_EMBEDS);
+}
+export const MAX_FEATURED_EMBEDS = 6;
 
 /**
  * Featured first, then the admin's priority, then real engagement (likes + comments,
  * only where Instagram reported them), then newest. Removed, hidden and image-less
- * posts never appear.
+ * posts never appear, and a post shared by both accounts (a collaboration) appears once.
  */
 export const getPublicInstagram = unstable_cache(async (limit = 5): Promise<PublicInstagram> => {
   const sql = db();
   const [accounts, posts, setting] = await Promise.all([
     sql`select username from app.instagram_accounts where is_active order by display_order, username`,
-    sql`select p.id, a.username, p.permalink, p.media_type, p.caption, p.posted_at, p.image_path, p.like_count, p.comments_count, p.metrics_at, p.is_featured
+    sql`select p.id, a.username, p.permalink, p.shortcode, p.media_type, p.product_type, p.caption, p.posted_at, p.image_path, p.like_count, p.comments_count,
+               p.metrics_at, p.is_featured, p.video_url, p.video_url_at
           from app.instagram_posts p join app.instagram_accounts a on a.id = p.account_id
          where a.is_active and not p.is_hidden and p.removed_at is null and p.image_path is not null
          order by p.is_featured desc, p.priority desc,
                   (case when p.like_count is null and p.comments_count is null then null else coalesce(p.like_count, 0) + coalesce(p.comments_count, 0) end) desc nulls last,
                   p.posted_at desc
-         limit ${limit}`,
+         limit ${limit * 2}`,
     sql`select value from app.site_settings where key = 'instagram.featured_shortcodes'`,
   ]);
-  const codes = Array.isArray(setting[0]?.value) ? (setting[0].value as unknown[]).filter((v): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{5,40}$/.test(v)) : [];
+  const seen = new Set<string>();
+  const unique = posts.filter((p) => { const k = (p.shortcode as string | null) ?? (p.id as string); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, limit);
+  // Featured posts we already show from the API don't need an embed as well.
+  const embeds = featuredCodes(setting[0]?.value).filter((c) => !seen.has(c));
   return {
     accounts: accounts.map((a) => ({ username: a.username as string, url: `https://www.instagram.com/${a.username}/` })),
-    posts: posts.map((p) => ({
-      id: p.id as string, username: p.username as string, permalink: p.permalink as string, mediaType: p.media_type as IgMedia["mediaType"],
+    posts: unique.map((p) => ({
+      id: p.id as string, username: p.username as string, permalink: p.permalink as string, shortcode: p.shortcode as string | null,
+      mediaType: p.media_type as IgMedia["mediaType"], isReel: p.product_type === "REELS",
       caption: p.caption as string | null, postedAt: new Date(p.posted_at as string).toISOString(), image: `/media/${p.image_path}`,
       likeCount: p.like_count as number | null, commentsCount: p.comments_count as number | null,
       metricsAt: p.metrics_at ? new Date(p.metrics_at as string).toISOString() : null, featured: Boolean(p.is_featured),
+      videoUrl: videoUrlUsable(p.video_url as string | null, p.video_url_at ? new Date(p.video_url_at as string) : null) ? (p.video_url as string) : null,
     })),
-    featuredLinks: codes.map((c) => `https://www.instagram.com/p/${c}/`),
+    embeds: embeds.map((c) => ({ shortcode: c, url: `https://www.instagram.com/p/${c}/` })),
   };
 }, ["public-instagram"], { tags: [INSTAGRAM_TAG], revalidate: 3600 });

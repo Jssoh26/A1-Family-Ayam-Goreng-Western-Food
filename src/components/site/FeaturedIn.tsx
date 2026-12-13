@@ -2,6 +2,8 @@ import Image from "next/image";
 import type { MediaFeature } from "@/lib/public-data";
 import { ExternalIcon } from "./Icons";
 import { Reveal } from "./Reveal";
+import { fmt } from "@/i18n/messages";
+import { getI18n } from "@/i18n/server";
 
 /**
  * Editorial "Featured in" cards. Only what the admin recorded is shown: the
@@ -9,7 +11,8 @@ import { Reveal } from "./Reveal";
  * article title as published, a date only once it was verified, and a thumbnail
  * only when permission to use it is recorded.
  */
-export function FeaturedIn({ media }: { media: MediaFeature[] }) {
+export async function FeaturedIn({ media }: { media: MediaFeature[] }) {
+  const { t } = await getI18n();
   return (
     <ul className={`grid gap-6 ${media.length > 1 ? "md:grid-cols-2" : "max-w-2xl"}`}>
       {media.map((m, i) => (
@@ -37,8 +40,8 @@ export function FeaturedIn({ media }: { media: MediaFeature[] }) {
               {m.summary && <p className="mt-3 leading-relaxed text-muted">{m.summary}</p>}
               <a href={m.url} target="_blank" rel="noopener noreferrer"
                 className="mt-auto inline-flex items-center gap-2 self-start pt-6 font-semibold text-leaf-deep after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:rounded-[1.75rem] focus-visible:after:ring-4 focus-visible:after:ring-yolk">
-                Read article <ExternalIcon />
-                <span className="sr-only">: {m.title}, on {m.publication} (opens in a new tab)</span>
+                {t.story.readArticle} <ExternalIcon />
+                <span className="sr-only">{fmt(t.story.articleSr, { title: m.title, publication: m.publication })}</span>
               </a>
             </div>
           </article>

@@ -1,25 +1,33 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getContent } from "@/lib/content";
+import { fmt } from "@/i18n/messages";
+import { getI18n } from "@/i18n/server";
+import { contentFor } from "@/lib/localize";
 import { getPublicBusinessInfo, yearsSince } from "@/lib/settings";
-import { FacebookIcon, InstagramIcon } from "./Icons";
+import { ExternalIcon, FacebookIcon, InstagramIcon } from "./Icons";
+import { LanguageList } from "./LanguageSelector";
 import { TrackedLink } from "./Track";
 
 export async function SiteFooter() {
-  const [info, brand] = await Promise.all([getPublicBusinessInfo(), getContent("brand")]);
+  const { t, href, locale } = await getI18n();
+  const [info, brand] = await Promise.all([getPublicBusinessInfo(), contentFor("brand", locale)]);
   const year = new Date().getFullYear();
   const since = info.registrationDate?.slice(0, 4);
   const years = yearsSince(info.registrationDate);
+  const explore: [string, string][] = [
+    ["/menu", t.nav.items.menu.label], ["/our-story", t.nav.items.story.label], ["/outlets", t.footer.outletsHours],
+    ["/promotions", t.nav.items.promotions.label], ["/reviews", t.nav.items.reviews.label], ["/contact", t.footer.contactUs],
+  ];
   return (
     <footer className="bg-charcoal text-cream/85">
       <div className="safe-x mx-auto max-w-6xl py-14">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className="flex items-center gap-3">
-              <Image src="/brand/a1-logo-256.webp" alt="A1 Family logo" width={56} height={56} className="rounded-full ring-2 ring-yolk/70" />
+              <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={56} height={56} className="rounded-full ring-2 ring-yolk/70" />
               <div>
-                <p className="font-display text-xl font-bold text-cream">{info.name}</p>
-                {since && <p className="text-sm text-yolk">Registered in Singapore since {since}{years ? ` · ${years} years` : ""}</p>}
+                <p className="font-display text-xl font-bold text-balance text-cream">{info.name}</p>
+                {since && <p className="text-sm text-yolk">{fmt(t.common.registeredSince, { year: since })}{years ? ` · ${fmt(t.common.yearsCount, { n: years })}` : ""}</p>}
               </div>
             </div>
             {brand && (
@@ -28,41 +36,49 @@ export async function SiteFooter() {
             {brand?.supporting && <p className="mt-1 text-sm uppercase tracking-[0.18em] text-yolk/80">{brand.supporting}</p>}
             <div className="mt-6 flex gap-3">
               {info.instagram && (
-                <TrackedLink event="social_click" href={info.instagram} className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 hover:bg-yolk hover:text-charcoal" aria-label="A1 Family on Instagram">
+                <TrackedLink event="social_click" href={info.instagram} className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 hover:bg-yolk hover:text-charcoal" aria-label={t.common.instagramAria}>
                   <InstagramIcon />
                 </TrackedLink>
               )}
               {info.facebook && (
-                <TrackedLink event="social_click" href={info.facebook} className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 hover:bg-yolk hover:text-charcoal" aria-label="A1 Family on Facebook">
+                <TrackedLink event="social_click" href={info.facebook} className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 hover:bg-yolk hover:text-charcoal" aria-label={t.common.facebookAria}>
                   <FacebookIcon />
                 </TrackedLink>
               )}
             </div>
           </div>
-          <nav aria-label="Footer">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-yolk">Explore</p>
+          <nav aria-label={t.footer.label}>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-yolk">{t.footer.explore}</p>
             <ul className="mt-4 space-y-2.5 text-sm">
-              {[["/menu", "Menu"], ["/our-story", "Our Story"], ["/outlets", "Outlets & hours"], ["/promotions", "Promotions"], ["/reviews", "Reviews"], ["/contact", "Contact us"]].map(([href, l]) => (
-                <li key={href}><Link className="hover:text-yolk" href={href}>{l}</Link></li>
+              {explore.map(([path, l]) => (
+                <li key={path}><Link className="hover:text-yolk" href={href(path)}>{l}</Link></li>
               ))}
+              {info.grabfoodUrl && (
+                <li>
+                  <TrackedLink event="order_click" href={info.grabfoodUrl} className="inline-flex items-center gap-1.5 hover:text-yolk">
+                    {t.footer.orderGrab}<ExternalIcon /><span className="sr-only"> {t.footer.grabNewTab}</span>
+                  </TrackedLink>
+                </li>
+              )}
             </ul>
           </nav>
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-yolk">Information</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-yolk">{t.footer.information}</p>
             <ul className="mt-4 space-y-2.5 text-sm">
-              <li><Link className="hover:text-yolk" href="/notices">Allergens, pricing &amp; notices</Link></li>
-              <li><Link className="hover:text-yolk" href="/privacy">Privacy Policy</Link></li>
-              <li><Link className="hover:text-yolk" href="/terms">Terms &amp; Conditions</Link></li>
+              <li><Link className="hover:text-yolk" href={href("/notices")}>{t.footer.notices}</Link></li>
+              <li><Link className="hover:text-yolk" href={href("/privacy")}>{t.footer.privacy}</Link></li>
+              <li><Link className="hover:text-yolk" href={href("/terms")}>{t.footer.terms}</Link></li>
             </ul>
+            <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-yolk">{t.lang.label}</p>
+            <LanguageList className="mt-2 text-sm" linkClassName="inline-flex min-h-9 items-center underline-offset-4 hover:text-yolk hover:underline" activeClassName="font-semibold text-yolk" />
             <dl className="mt-6 space-y-1 text-xs text-cream/60">
-              <div><dt className="inline">Registered name: </dt><dd className="inline">{info.name}</dd></div>
-              {info.uen && <div><dt className="inline">UEN: </dt><dd className="inline">{info.uen}</dd></div>}
+              <div className="text-balance"><dt className="inline">{t.footer.registeredName} </dt><dd className="inline">{info.name}</dd></div>
+              {info.uen && <div><dt className="inline">{t.footer.uen} </dt><dd className="inline">{info.uen}</dd></div>}
             </dl>
           </div>
         </div>
-        <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs text-cream/55 sm:flex-row sm:justify-between">
-          <p>© {year} {info.name}. All rights reserved.</p>
-          <p>Prices in SGD. Online ordering is not available — visit us at the stall.</p>
+        <div className="mt-12 border-t border-white/10 pt-6 text-xs text-cream/55">
+          <p className="text-balance">© {year} {info.name}. {t.footer.rights}</p>
         </div>
       </div>
     </footer>

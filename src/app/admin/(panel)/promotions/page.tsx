@@ -62,11 +62,11 @@ export default async function PromotionsPage({ searchParams }: { searchParams: P
           <ClearFilters keys={["q", "status", "sort", "dir"]} />
         </>}
       >
-        <DataTable noun="promotion" info={info} action={canManage ? promotionBulkAction : undefined} bulk={canManage ? BULK : []} rowDelete={canManage ? BULK[2] : undefined}
+        <DataTable noun="promotion" info={info} action={canManage ? promotionBulkAction : undefined} bulk={canManage ? BULK : []} rowDelete={BULK[2]} deleteDenied="Your role can't archive promotions. Ask an administrator."
           empty={f.q ? `No promotions match “${f.q}”.` : "No promotions yet."}
           columns={[{ label: "Promotion", sort: "name" }, { label: "Code" }, { label: "Offer" }, { label: "Runs", sort: "ends" }, { label: "Status", sort: "status" }, { label: "Redeemed" }, { label: "Discount given" }, { label: "Code copies" }]}
           rows={rows.map((p) => ({
-            id: p.id as string, label: `${p.name} (${p.code})`, editHref: `/admin/promotions/${p.id}`, deletable: p.status !== "archived", muted: p.status === "archived",
+            id: p.id as string, label: `${p.name} (${p.code})`, editHref: `/admin/promotions/${p.id}`, deletable: p.status !== "archived", deleteDisabled: p.status === "archived" ? "Already archived." : undefined, muted: p.status === "archived",
             cells: cells(
               <><Link className="font-semibold text-leaf-deep hover:underline" href={`/admin/promotions/${p.id}`}>{p.name as string}</Link>{!p.is_public && <Badge className="ml-1">private</Badge>}</>,
               <span className="font-mono">{p.code as string}</span>,

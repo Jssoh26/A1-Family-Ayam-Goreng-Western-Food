@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
 import { headers } from "next/headers";
+import { DEFAULT_LOCALE, LANG_TAG, LOCALE_HEADER, isLocale } from "@/i18n/config";
 import "./globals.css";
 
 const display = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", axes: ["SOFT", "WONK", "opsz"] });
@@ -32,9 +33,11 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Reading the request headers opts every route into dynamic rendering, which
   // the per-request CSP nonce (set in src/proxy.ts) requires.
-  await headers();
+  // The proxy also tells us the page's language (public pages; admin is English).
+  const h = await headers();
+  const lang = h.get(LOCALE_HEADER);
   return (
-    <html lang="en-SG" className={`${display.variable} ${sans.variable}`}>
+    <html lang={LANG_TAG[isLocale(lang) ? lang : DEFAULT_LOCALE]} className={`${display.variable} ${sans.variable}`}>
       <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );

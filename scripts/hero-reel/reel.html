@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;background:#1d1a17;overflow:hidden}
+  #stage{position:relative;width:800px;height:600px;overflow:hidden;background:#1d1a17}
+  .layer{position:absolute;inset:0;will-change:transform,opacity}
+  .layer img{position:absolute;left:50%;top:50%;transform-origin:center;}
+  .grade{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,0) 55%,rgba(20,14,8,.55) 100%),
+               linear-gradient(180deg,rgba(255,196,60,.08),rgba(255,140,40,.10));mix-blend-mode:normal}
+</style></head><body><div id="stage">
+  <div class="layer" id="a"><img src="../../public/brand/stall-front.jpg"></div>
+  <div class="layer" id="b"><img src="../../public/brand/menu-board-closeup.jpg"></div>
+  <div class="layer" id="c"><img src="../../public/brand/menu-board-stall.jpg"></div>
+  <div class="grade"></div>
+</div>
+<script>
+// Every value is a pure function of t (mod T), so the last frame flows into the first.
+const T = 12, SEG = 4, F = 0.9; // loop length, seconds per scene, crossfade
+const W = 800, H = 600;
+// Each scene: image natural size, and start/end camera (zoom relative to "cover", and focus point 0..1).
+const scenes = [
+  { id: "a", w: 595, h: 336, from: { z: 1.04, x: 0.42, y: 0.5 }, to: { z: 1.16, x: 0.55, y: 0.46 } },
+  { id: "b", w: 447, h: 447, from: { z: 1.55, x: 0.22, y: 0.22 }, to: { z: 1.55, x: 0.78, y: 0.34 } },
+  { id: "c", w: 596, h: 335, from: { z: 1.28, x: 0.62, y: 0.6 }, to: { z: 1.38, x: 0.40, y: 0.6 } },
+];
+const ease = (u) => u * u * (3 - 2 * u);
+const lerp = (a, b, u) => a + (b - a) * u;
+window.renderAt = (t) => {
+  t = ((t % T) + T) % T;
+  scenes.forEach((s, i) => {
+    const start = i * SEG - F;                 // starts fading in F before its slot
+    const dt = (((t - start) % T) + T) % T;    // time since this scene started (wraps)
+    const span = SEG + F;                      // visible for its slot plus the incoming fade
+    const el = document.getElementById(s.id);
+    if (dt >= span + F) { el.style.opacity = 0; return; }
+    const u = Math.min(dt / (span + F), 1);    // camera progress across the whole visible time
+    const z = lerp(s.from.z, s.to.z, ease(u)), fx = lerp(s.from.x, s.to.x, ease(u)), fy = lerp(s.from.y, s.to.y, ease(u));
+    const cover = Math.max(W / s.w, H / s.h) * z;
+    const iw = s.w * cover, ih = s.h * cover;
+    // keep the focus point centred, but never show past the image edges
+    let ox = W / 2 - fx * iw, oy = H / 2 - fy * ih;
+    ox = Math.min(0, Math.max(W - iw, ox)); oy = Math.min(0, Math.max(H - ih, oy));
+    const img = el.querySelector("img");
+    img.style.width = iw + "px"; img.style.height = ih + "px";
+    img.style.transform = `translate(${ox - W / 2}px, ${oy - H / 2}px)`;
+    // fade in over F at the start; stay opaque until the next scene has fully faded in on top
+    el.style.opacity = dt < F ? ease(dt / F) : 1;
+    el.style.zIndex = dt < F ? 3 : (dt < span ? 2 : 1);
+  });
+};
+window.renderAt(0);
+</script></body></html>

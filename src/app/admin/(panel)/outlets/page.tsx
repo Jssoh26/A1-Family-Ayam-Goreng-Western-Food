@@ -34,7 +34,8 @@ export default async function OutletsPage({ searchParams }: { searchParams: Prom
                           where ${f.where} order by ${f.order} limit ${PAGE_SIZE} offset ${(info.page - 1) * PAGE_SIZE}`;
   return (
     <>
-      <PageHeader title="Outlets" description="Only outlets marked Active appear on the website. Making an outlet active needs the owner's confirmation of its address and hours." />
+      <PageHeader title="Outlets" description="Only outlets marked Active appear on the website. Making an outlet active needs the owner's confirmation of its address and hours."
+        actions={<Link href="/admin/outlets/holidays" className="inline-flex min-h-10 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-leaf">Public holidays</Link>} />
       <AdminList
         create={{ label: "New outlet", title: "Add an outlet", form: <OutletForm action={saveOutletAction} /> }}
         toolbar={<>
@@ -48,7 +49,7 @@ export default async function OutletsPage({ searchParams }: { searchParams: Prom
         <DataTable noun="outlet" info={info} action={outletBulkAction} bulk={BULK} rowDelete={BULK[2]}
           columns={[{ label: "Outlet", sort: "name" }, { label: "Address" }, { label: "Status", sort: "status" }, { label: "Verified" }]}
           rows={rows.map((o) => ({
-            id: o.id as string, label: o.name as string, editHref: `/admin/outlets/${o.id}`, deletable: o.status !== "archived", muted: o.status === "archived",
+            id: o.id as string, label: o.name as string, editHref: `/admin/outlets/${o.id}`, deletable: o.status !== "archived", deleteDisabled: o.status === "archived" ? "Already archived. Open it to restore." : undefined, muted: o.status === "archived",
             cells: cells(
               <><Link className="font-semibold text-leaf-deep hover:underline" href={`/admin/outlets/${o.id}`}>{o.name as string}</Link>
                 {o.coffeeshop_name ? <span className="block text-xs text-muted">{o.coffeeshop_name as string}</span> : null}</>,

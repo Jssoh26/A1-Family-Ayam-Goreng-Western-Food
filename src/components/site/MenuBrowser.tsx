@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useI18n } from "@/i18n/client";
+import { fmt } from "@/i18n/messages";
 import type { PublicCategory, PublicMenuItem } from "@/lib/public-data";
 import { formatSGD } from "@/lib/money";
 import { cx } from "../ui/styles";
@@ -8,15 +10,23 @@ import { track } from "./analytics";
 import { FoodImage } from "./FoodImage";
 
 /** Client-side browsing of the (server-provided, database-driven) menu. */
-export function MenuBrowser({ categories, items }: { categories: PublicCategory[]; items: PublicMenuItem[] }) {
-  const [query, setQuery] = useState("");
-  const [cat, setCat] = useState<string>("all");
+export function MenuBrowser({ categories, items, initialCat = "all", initialQuery = "" }: { categories: PublicCategory[]; items: PublicMenuItem[]; initialCat?: string; initialQuery?: string }) {
+  const { t } = useI18n();
+  const [query, setQuery] = useState(initialQuery);
+  const [cat, setCat] = useState<string>(categories.some((c) => c.slug === initialCat) ? initialCat : "all");
   const q = useDeferredValue(query.trim().toLowerCase());
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     track("menu_impression");
   }, []);
+  // Keep the filters in the address (?cat=…&q=…) so they survive a language switch, reloads and shared links.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (cat === "all") url.searchParams.delete("cat"); else url.searchParams.set("cat", cat);
+    if (query.trim()) url.searchParams.set("q", query.trim().slice(0, 80)); else url.searchParams.delete("q");
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  }, [cat, query]);
   useEffect(() => {
     if (!q) return;
     if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -41,19 +51,19 @@ export function MenuBrowser({ categories, items }: { categories: PublicCategory[
   return (
     <div>
       <div className="sticky top-16 z-30 -mx-4 border-b border-line bg-cream/95 px-4 pb-3 pt-4 backdrop-blur sm:top-18 sm:mx-0 sm:rounded-b-2xl">
-        <label htmlFor="menu-search" className="sr-only">Search the menu</label>
+        <label htmlFor="menu-search" className="sr-only">{t.menu.searchLabel}</label>
         <input
           id="menu-search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search — e.g. chicken chop, spaghetti, burger"
+          placeholder={t.menu.searchPlaceholder}
           className="w-full rounded-full border border-line bg-white px-5 py-3 text-base shadow-sm focus:border-leaf focus:outline-none focus:ring-2 focus:ring-leaf/30"
           autoComplete="off"
           enterKeyHint="search"
         />
-        <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Menu categories">
-          {[{ slug: "all", name: "All", id: "all" }, ...categories].map((c) => (
+        <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label={t.menu.categories}>
+          {[{ slug: "all", name: t.menu.all, id: "all" }, ...categories].map((c) => (
             <button
               key={c.slug}
               role="tab"
@@ -70,11 +80,11 @@ export function MenuBrowser({ categories, items }: { categories: PublicCategory[
         </div>
       </div>
 
-      <p className="sr-only" aria-live="polite">{filtered.length} dishes shown</p>
+      <p className="sr-only" aria-live="polite">{fmt(t.menu.shown, { n: filtered.length })}</p>
       {grouped.length === 0 ? (
         <div className="py-16 text-center">
-          <p className="font-display text-xl font-semibold">No dishes match &ldquo;{query}&rdquo;.</p>
-          <button className="mt-3 font-semibold text-leaf-deep underline" onClick={() => { setQuery(""); setCat("all"); }}>Clear search</button>
+          <p className="font-display text-xl font-semibold">{fmt(t.menu.noMatch, { q: query })}</p>
+          <button className="mt-3 font-semibold text-leaf-deep underline" onClick={() => { setQuery(""); setCat("all"); }}>{t.menu.clear}</button>
         </div>
       ) : (
         grouped.map(({ c, items: list }) => (
@@ -91,8 +101,11 @@ export function MenuBrowser({ categories, items }: { categories: PublicCategory[
   );
 }
 
-export function PriceTag({ price, promoPrice }: { price: string | null; promoPrice: string | null }) {
-  if (price === null) return <span className="whitespace-nowrap rounded-full bg-cream-deep px-3 py-1 text-xs font-semibold text-ink" title="Price being confirmed">Ask at stall</span>;
+export interface PriceLabels { askAtStall: string; priceConfirming: string }
+const PRICE_EN: PriceLabels = { askAtStall: "Ask at stall", priceConfirming: "Price being confirmed" };
+
+export function PriceTag({ price, promoPrice, labels = PRICE_EN }: { price: string | null; promoPrice: string | null; labels?: PriceLabels }) {
+  if (price === null) return <span className="whitespace-nowrap rounded-full bg-cream-deep px-3 py-1 text-xs font-semibold text-ink" title={labels.priceConfirming}>{labels.askAtStall}</span>;
   return promoPrice ? (
     <span className="text-right">
       <span className="block text-xs text-muted line-through">{formatSGD(price)}</span>
@@ -105,19 +118,21 @@ export function PriceTag({ price, promoPrice }: { price: string | null; promoPri
 
 /** "Ubi Avenue 1: $9.90 · Not at Tampines Street 43" — only where an outlet differs. */
 export function OutletPriceNotes({ notes, className }: { notes: PublicMenuItem["outletNotes"]; className?: string }) {
+  const { t } = useI18n();
   if (!notes.length) return null;
   return (
     <p className={cx("text-xs text-muted", className)}>
       {notes.map((n, i) => (
-        <span key={n.outlet}>{i > 0 && " · "}{!n.available ? `Not at ${n.outlet}` : `${n.outlet}: ${n.price ? formatSGD(n.price) : "price at stall"}`}</span>
+        <span key={n.outlet}>{i > 0 && " · "}{!n.available ? fmt(t.menu.notAt, { outlet: n.outlet }) : fmt(t.menu.outletPrice, { outlet: n.outlet, price: n.price ? formatSGD(n.price) : t.menu.priceAtStall })}</span>
       ))}
     </p>
   );
 }
 
 export function MenuCardLink({ item, children }: { item: PublicMenuItem; children: React.ReactNode }) {
+  const { href } = useI18n();
   return (
-    <Link href={`/menu/${item.slug}`} onClick={() => track("item_click", { menuItemId: item.id })}
+    <Link href={href(`/menu/${item.slug}`)} onClick={() => track("item_click", { menuItemId: item.id })}
       className={cx("group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]", !item.isAvailable && "opacity-70")}>
       {children}
     </Link>
@@ -125,22 +140,23 @@ export function MenuCardLink({ item, children }: { item: PublicMenuItem; childre
 }
 
 export function MenuCard({ item }: { item: PublicMenuItem }) {
+  const { t } = useI18n();
   return (
     <MenuCardLink item={item}>
-      <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" />
+      <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-display text-lg font-bold leading-snug text-charcoal">
             {item.name}
             {item.nameZh && <span className="mt-0.5 block text-sm font-normal text-muted" lang="zh">{item.nameZh}</span>}
           </h3>
-          <PriceTag price={item.price} promoPrice={item.promoPrice} />
+          <PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} />
         </div>
         {item.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{item.description}</p>}
         <OutletPriceNotes notes={item.outletNotes} className="mt-2" />
         <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
-          {!item.isAvailable && <span className="rounded-full bg-charcoal px-2.5 py-0.5 text-xs font-semibold text-cream">Currently unavailable</span>}
-          {item.isFeatured && <span className="rounded-full bg-leaf/12 px-2.5 py-0.5 text-xs font-semibold text-leaf-deep">Popular</span>}
+          {!item.isAvailable && <span className="rounded-full bg-charcoal px-2.5 py-0.5 text-xs font-semibold text-cream">{t.menu.unavailable}</span>}
+          {item.isFeatured && <span className="rounded-full bg-leaf/12 px-2.5 py-0.5 text-xs font-semibold text-leaf-deep">{t.menu.popular}</span>}
           {item.tags.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-cream-deep px-2.5 py-0.5 text-xs font-medium text-ink">{t}</span>)}
         </div>
       </div>

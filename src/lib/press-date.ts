@@ -24,5 +24,4 @@ export function pressDateFromParts(year: number | null, month: number | null, da
   return { date: `${year}-${pad(mm)}-${pad(dd)}`, precision: day !== null ? "day" : month !== null ? "month" : "year" };
 }
 
-/** `/brand/...` files ship with the site; anything else is a storage path served by /media. */
-export const mediaSrc = (p: string) => (p.startsWith("/") ? p : `/media/${p}`);
+export { mediaSrc } from "./media-src";

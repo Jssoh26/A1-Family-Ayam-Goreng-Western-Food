@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
+import { useI18n } from "@/i18n/client";
+import { around } from "@/i18n/messages";
 import { CONSENT_KEY, getConsent, track } from "./analytics";
 import { button } from "../ui/styles";
 
@@ -12,6 +14,7 @@ export function ConsentBanner() {
   const [dismissed, setDismissed] = useState(false);
   const show = stored === null && !dismissed;
   const pathname = usePathname();
+  const { t, href } = useI18n();
   useEffect(() => {
     track("page_view");
   }, [pathname]);
@@ -24,14 +27,13 @@ export function ConsentBanner() {
     if (v === "granted") track("page_view");
   };
   return (
-    <div role="dialog" aria-live="polite" aria-label="Analytics consent" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-2xl border border-line bg-paper p-4 shadow-[var(--shadow-lift)] safe-bottom sm:p-5">
+    <div role="dialog" aria-live="polite" aria-label={t.consent.label} className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-2xl border border-line bg-paper p-4 shadow-[var(--shadow-lift)] safe-bottom sm:p-5">
       <p className="text-sm text-ink">
-        We&apos;d like to count anonymous visits and menu clicks to learn which dishes people are interested in. No cookies, no
-        names or emails — just anonymous counts. See our <Link className="underline" href="/privacy">Privacy Policy</Link>.
+        {around(t.consent.text, "privacy")[0]}<Link className="underline" href={href("/privacy")}>{t.consent.privacy}</Link>{around(t.consent.text, "privacy")[1]}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button className={button("primary", "sm")} onClick={() => choose("granted")}>Allow anonymous analytics</button>
-        <button className={button("outline", "sm")} onClick={() => choose("denied")}>No thanks</button>
+        <button className={button("primary", "sm")} onClick={() => choose("granted")}>{t.consent.allow}</button>
+        <button className={button("outline", "sm")} onClick={() => choose("denied")}>{t.consent.deny}</button>
       </div>
     </div>
   );

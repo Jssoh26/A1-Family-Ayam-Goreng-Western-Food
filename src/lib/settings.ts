@@ -10,6 +10,7 @@ export const TAGS = {
   reviews: "reviews",
   promotions: "promotions",
   timeline: "timeline",
+  translations: "translations",
 } as const;
 
 export async function getSetting<T = unknown>(key: string): Promise<T | null> {
@@ -25,6 +26,9 @@ export interface PublicBusinessInfo {
   phone: string | null;
   instagram: string | null;
   facebook: string | null;
+  /** GrabFood listing link and the outlet it is for; null hides the GrabFood button. */
+  grabfoodUrl: string | null;
+  grabfoodListing: string | null;
   hoursDisclaimer: string | null;
 }
 
@@ -42,6 +46,8 @@ export const getPublicBusinessInfo = unstable_cache(
       phone: str("contact.phone"),
       instagram: str("social.instagram"),
       facebook: str("social.facebook"),
+      grabfoodUrl: str("ordering.grabfood_url"),
+      grabfoodListing: str("ordering.grabfood_listing"),
       hoursDisclaimer: str("outlets.hours_disclaimer"),
     };
   },

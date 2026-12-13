@@ -43,10 +43,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Customer analytics" description="Anonymous website activity from visitors who accepted analytics cookies. These are views and clicks — they show interest, not purchases, and are never mixed with sales figures." />
       {enabled === false && <p className="mb-4 rounded-xl bg-yolk/20 px-4 py-3 text-sm">Analytics collection is turned off in Settings.</p>}
       <PeriodFilter period={key} from={from} to={to} />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label="Page views" value={n("page_view")} sub={`${t.page_view?.v ?? 0} browser sessions`} />
         <Stat label="Dish detail views" value={n("item_view")} />
         <Stat label="Directions / call taps" value={n("directions_click") + n("call_click")} />
+        <Stat label="GrabFood link taps" value={n("order_click")} sub="Taps, not orders" />
         <Stat label="Promo code copies" value={n("promotion_code_copy")} sub="Interest only" />
       </div>
       <Panel className="mt-6"><LineChart title={`Page views by ${g}`} format="count" labels={trend.map((r) => r.bucket as string)} series={[{ name: "Page views", values: trend.map((r) => r.n as number) }]} /></Panel>

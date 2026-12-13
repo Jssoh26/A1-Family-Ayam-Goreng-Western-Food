@@ -21,14 +21,11 @@ export function OutletForm({ action, outlet }: { action: (p: ActionResult | null
         <Field label="Street address" name="address_line" maxLength={200} defaultValue={v("address_line")} className="sm:col-span-2" />
         <Field label="Unit no." name="unit_no" maxLength={30} defaultValue={v("unit_no")} />
         <Field label="Postal code" name="postal_code" maxLength={6} pattern="\d{6}" defaultValue={v("postal_code")} />
-        <Field label="Latitude" name="latitude" inputMode="decimal" defaultValue={v("latitude")} hint="For the map pin, e.g. 1.3570" />
+        <Field label="Latitude" name="latitude" inputMode="decimal" defaultValue={v("latitude")} hint="Places the pin on the website map, e.g. 1.3570" />
         <Field label="Longitude" name="longitude" inputMode="decimal" defaultValue={v("longitude")} hint="e.g. 103.9550" />
         <Field label="Google Maps link" name="google_maps_url" type="url" maxLength={500} defaultValue={v("google_maps_url")} className="sm:col-span-2" />
         <Field label="Google Business Profile link" name="google_business_url" type="url" maxLength={500} defaultValue={v("google_business_url")} />
         <Field label="Google Place ID" name="google_place_id" maxLength={200} defaultValue={v("google_place_id")} />
-        <Field label="Map embed link (optional)" name="map_embed_url" type="url" maxLength={2000} defaultValue={v("map_embed_url")} className="sm:col-span-2"
-          placeholder="https://www.google.com/maps/embed?pb=…"
-          hint="Shows a map without a Google API key. In Google Maps: find the stall → Share → Embed a map → Copy HTML, then paste only the link inside src=&quot;…&quot;." />
       </div>
       <fieldset className="rounded-2xl border border-line p-4">
         <legend className="px-1 text-sm font-semibold">Notices &amp; closures</legend>

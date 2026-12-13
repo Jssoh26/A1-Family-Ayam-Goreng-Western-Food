@@ -1,0 +1,332 @@
+import Image from "next/image";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { FeaturedIn } from "@/components/site/FeaturedIn";
+import { FoodImage } from "@/components/site/FoodImage";
+import { GoogleReviewCard } from "@/components/site/GoogleReviews";
+import { OutletCard } from "@/components/site/OutletCard";
+import { JourneyTimeline } from "@/components/site/JourneyTimeline";
+import { ArrowIcon, StarIcon } from "@/components/site/Icons";
+import { Parallax } from "@/components/site/Parallax";
+import { Reveal } from "@/components/site/Reveal";
+import { SectionHeading } from "@/components/site/SectionHeading";
+import { MenuBoardBanner } from "@/components/site/MenuBoardBanner";
+import { TrackedLink } from "@/components/site/Track";
+import { button } from "@/components/ui/styles";
+import { contentFor, englishFields, heritageFor, menuFor, promotionsFor } from "@/lib/localize";
+import { getPublicGoogleReviews } from "@/lib/google-reviews";
+import { getPublicInstagram } from "@/lib/instagram";
+import { InstagramFeed } from "@/components/site/InstagramFeed";
+import { HeroReel } from "@/components/site/HeroReel";
+import { PriceTag } from "@/components/site/MenuBrowser";
+import { getPublicHolidays, getPublicOutlets, getPublicReviews } from "@/lib/public-data";
+import { mapLabels, toMapOutlets } from "@/lib/outlet-view";
+import { OutletMap } from "@/components/site/OutletMap";
+import { OutletSelectable } from "@/components/site/OutletStatus";
+import { jsonLd, pageMeta, siteUrl } from "@/lib/seo";
+import { getPublicBusinessInfo, yearsSince } from "@/lib/settings";
+import { around, fmt } from "@/i18n/messages";
+import { i18nFor, pageLocale } from "@/i18n/server";
+
+type Props = { params: Promise<{ lang: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const locale = await pageLocale(params);
+  const { t } = i18nFor(locale);
+  return pageMeta({ title: t.home.metaTitle, description: t.home.metaDescription, path: "/", locale });
+}
+
+export default async function HomePage({ params }: Props) {
+  const { t, href, intl, locale } = i18nFor(await pageLocale(params));
+  const h = t.home;
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const [hero, heroEnglish, brand, info, menu, outlets, reviews, heritage, promos, instagram] = await Promise.all([
+    contentFor("home.hero", locale), englishFields("home.hero", locale), contentFor("brand", locale), getPublicBusinessInfo(), menuFor(locale),
+    getPublicOutlets(), getPublicReviews(), heritageFor(locale), promotionsFor(locale), getPublicInstagram(),
+  ]);
+  // On translated pages, hero text that has no published translation yet is
+  // shown in English (marked lang="en"); the two buttons use our own wording.
+  const enLang = (field: string) => (heroEnglish.has(field) ? "en-SG" : undefined);
+  const cta = (field: "primaryCta" | "secondaryCta", ours: string) => (hero && !heroEnglish.has(field) ? hero[field] : ours);
+  const primaryCta = cta("primaryCta", h.exploreMenu);
+  const secondaryCta = cta("secondaryCta", h.ourStory);
+  const [google, holidays] = await Promise.all([getPublicGoogleReviews(outlets), getPublicHolidays()]);
+  const mapOutlets = toMapOutlets(outlets, holidays, (o) => href(`/outlets#${o.slug}`), new Date(), t.hours);
+  // Up to three, alternating outlets so each is represented; each card names its outlet.
+  const googlePicks = (google ?? []).flatMap((g) => g.reviews.map((r, i) => ({ r, outletName: g.outletName, i })))
+    .sort((a, b) => a.i - b.i || Number(b.r.featured) - Number(a.r.featured)).slice(0, 3);
+  const years = yearsSince(info.registrationDate);
+  const since = info.registrationDate?.slice(0, 4);
+  const featured = menu.items.filter((i) => i.isFeatured).slice(0, 6);
+  const showcase = featured.length ? featured : menu.items.slice(0, 6);
+
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    name: info.name,
+    url: siteUrl(),
+    logo: `${siteUrl()}/brand/a1-family-ayam-goreng-logo.png`,
+    image: `${siteUrl()}/brand/menu-board-stall.jpg`,
+    servesCuisine: ["Western", "Singaporean"],
+    priceRange: "$",
+    sameAs: [info.instagram, info.facebook].filter(Boolean),
+    ...(outlets.length
+      ? {
+          department: outlets.map((o) => ({
+            "@type": "Restaurant",
+            name: `${info.name} — ${o.name}`,
+            address: { "@type": "PostalAddress", streetAddress: [o.addressLine, o.unitNo].filter(Boolean).join(" "), postalCode: o.postalCode, addressCountry: "SG", addressLocality: "Singapore" },
+            ...(o.latitude && o.longitude ? { geo: { "@type": "GeoCoordinates", latitude: o.latitude, longitude: o.longitude } } : {}),
+            ...(o.phone ? { telephone: o.phone } : {}),
+          })),
+        }
+      : {}),
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={jsonLd(ld)} />
+
+      {/* ---------------- Hero ---------------- */}
+      <section className="relative isolate overflow-hidden bg-charcoal text-cream" aria-labelledby="hero-title">
+        <Parallax speed={0.3} max={70} className="absolute inset-x-0 -top-20 -bottom-20 -z-20">
+          <Image src="/brand/menu-board-stall.jpg" alt="" fill priority sizes="100vw" className="object-cover opacity-35 blur-[2px]" />
+        </Parallax>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-charcoal/70 via-charcoal/80 to-charcoal" />
+        <div className="safe-x mx-auto grid max-w-6xl items-center gap-10 py-16 sm:py-24 md:grid-cols-[1.25fr_1fr] md:py-28">
+          <div className="animate-rise">
+            <p lang={hero?.eyebrow ? enLang("eyebrow") : undefined} className="text-xs font-bold uppercase tracking-[0.25em] text-yolk sm:text-sm">{hero?.eyebrow ?? brand?.supporting}</p>
+            <h1 id="hero-title" lang={hero?.headline ? enLang("headline") : undefined} className="mt-4 font-display text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+              {hero?.headline ?? h.heroFallback}
+            </h1>
+            {hero?.subheadline && <p lang={enLang("subheadline")} className="mt-6 max-w-xl text-lg leading-relaxed text-cream/85 sm:text-xl">{hero.subheadline}</p>}
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href={href("/menu")} className={button("yolk", "lg")}>
+                {primaryCta} <ArrowIcon />
+              </Link>
+              <Link href={href("/our-story")} className={button("outline", "lg", "border-cream/70 text-cream hover:bg-cream hover:text-charcoal")}>
+                {secondaryCta}
+              </Link>
+            </div>
+            {since && (
+              <p className="mt-8 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-cream/90">
+                <span className="size-2 rounded-full bg-leaf" aria-hidden /> {fmt(t.common.registeredSince, { year: since })}
+              </p>
+            )}
+          </div>
+          <div className="relative mx-auto w-full max-w-md animate-fade md:max-w-none">
+            <div className="absolute -inset-6 -z-10 rounded-full bg-yolk/20 blur-3xl" aria-hidden />
+            <HeroReel caption={h.heroCaption} pauseLabel={h.pause} playLabel={h.play} />
+          </div>
+        </div>
+        {brand && (
+          <div className="border-t border-white/10 bg-black/30">
+            <p className="safe-x mx-auto max-w-6xl py-4 text-center font-display text-lg italic text-yolk sm:text-xl">&ldquo;{brand.motto}&rdquo;</p>
+          </div>
+        )}
+      </section>
+
+      {/* ---------------- Heritage strip ---------------- */}
+      <section className="tile-bg overflow-x-clip py-16 sm:py-20" aria-labelledby="heritage-title">
+        <div className="safe-x mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
+          <Reveal variant="left">
+            <SectionHeading id="heritage-title" eyebrow={h.heritageEyebrow} title={years ? fmt(h.heritageTitleYears, { n: Math.floor(years / 5) * 5 }) : h.heritageTitle}>
+              {fmt(h.heritageBody, { year: since ?? "2000" })}
+            </SectionHeading>
+            <div className="mt-8 grid grid-cols-3 gap-3 text-center">
+            {[
+              { k: since ?? "2000", v: h.statRegistered },
+              { k: years !== null ? `${years}` : "—", v: h.statYears },
+              { k: `${heritage.media.length}`, v: h.statPress },
+            ].map((s) => (
+              <div key={s.v} className="rounded-2xl bg-paper px-2 py-5 shadow-[var(--shadow-card)]">
+                <p className="font-display text-2xl font-bold text-charcoal sm:text-4xl">{s.k}</p>
+                <p className="mt-1 text-[0.7rem] font-semibold uppercase tracking-wider text-muted sm:text-xs">{s.v}</p>
+              </div>
+            ))}
+            </div>
+            <Link href={href("/our-story")} className={button("primary", "md", "mt-8")}>{h.readStory} <ArrowIcon /></Link>
+          </Reveal>
+          <Reveal variant="right" delay={120} as="figure" className="relative">
+            <div className="absolute -inset-3 -z-10 rotate-2 rounded-[1.75rem] bg-yolk/60" aria-hidden />
+            <div className="overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow-lift)] ring-1 ring-black/5">
+              <Parallax speed={0.06} max={18} className="scale-110">
+                <Image src="/brand/stall-front.jpg" alt={h.stallAlt} width={595} height={336} sizes="(min-width: 768px) 560px, 100vw" className="aspect-[16/10] w-full object-cover" />
+              </Parallax>
+            </div>
+            <figcaption className="mt-3 text-center text-sm text-muted">{h.stallCaption}</figcaption>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ---------------- Featured food ---------------- */}
+      <section className="py-16 sm:py-20" aria-labelledby="featured-title">
+        <div className="safe-x mx-auto max-w-6xl">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeading id="featured-title" eyebrow={h.featuredEyebrow} title={featured.length ? h.favourites : h.onTheMenu}>
+              {h.featuredBody}
+            </SectionHeading>
+            <Link href={href("/menu")} className="inline-flex items-center gap-2 font-semibold text-leaf-deep hover:underline">{h.fullMenu} <ArrowIcon /></Link>
+          </div>
+          {showcase.length ? (
+            <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {showcase.map((item, i) => (
+                <Reveal as="li" key={item.id} delay={i * 60}>
+                  <TrackedLink event="featured_click" data={{ menuItemId: item.id }} href={href(`/menu/${item.slug}`)} className="group block overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
+                    <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
+                    <div className="flex items-start justify-between gap-3 p-5">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-chili">{item.categoryName}</p>
+                        <h3 className="mt-1 font-display text-xl font-bold text-charcoal">{item.name}</h3>
+                      </div>
+                      <PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} />
+                    </div>
+                  </TrackedLink>
+                </Reveal>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-10 grid gap-6 md:grid-cols-2">
+              <Reveal variant="left" as="figure" className="overflow-hidden rounded-[var(--radius-card)] bg-charcoal shadow-[var(--shadow-card)]">
+                <Parallax speed={0.06} max={20} className="h-full scale-110">
+                  <Image src="/brand/menu-board-closeup.jpg" alt={h.boardAlt} width={447} height={447} className="h-full w-full object-cover" />
+                </Parallax>
+              </Reveal>
+              <div className="flex flex-col justify-center rounded-[var(--radius-card)] bg-paper p-8 shadow-[var(--shadow-card)]">
+                <h3 className="font-display text-2xl font-bold">{h.menuUpdatingTitle}</h3>
+                <p className="mt-3 text-muted">{h.menuUpdatingBody}</p>
+                <Link href={href("/outlets")} className={button("primary", "md", "mt-6 self-start")}>{t.common.findStall}</Link>
+              </div>
+            </div>
+          )}
+          {showcase.length > 0 && (
+            <MenuBoardBanner src="/brand/banners/a1-family-signature-dishes.webp" width={2000} height={483} alt={h.bannerAlt} caption={h.bannerCaption}
+              scrollHint={t.common.scrollSideways} fullSizeLabel={t.common.viewFullSize} className="mt-12">
+              <Link href={href("/menu")} className="font-semibold text-cream underline-offset-4 hover:underline">{h.bannerCta} →</Link>
+            </MenuBoardBanner>
+          )}
+        </div>
+      </section>
+
+      {/* ---------------- Promotions teaser ---------------- */}
+      {promos.length > 0 && (
+        <section className="bg-yolk py-12" aria-labelledby="promo-title">
+          <div className="safe-x mx-auto flex max-w-6xl flex-col items-start justify-between gap-5 md:flex-row md:items-center">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">{h.limitedTime}</p>
+              <h2 id="promo-title" className="font-display text-3xl font-bold text-charcoal">{promos[0].name}</h2>
+              {promos[0].description && <p className="mt-1 max-w-xl text-charcoal/80">{promos[0].description}</p>}
+            </div>
+            <TrackedLink event="promotion_click" data={{ promotionId: promos[0].id }} href={href("/promotions")} className={button("primary", "lg")}>
+              {promos.length > 1 ? fmt(h.viewPromotions, { n: promos.length }) : h.viewPromotion} <ArrowIcon />
+            </TrackedLink>
+          </div>
+        </section>
+      )}
+
+      {/* ---------------- Our journey ---------------- */}
+      {heritage.timeline.length > 0 && (
+        <section className="overflow-x-clip bg-charcoal py-16 text-cream sm:py-24" aria-labelledby="journey-title">
+          <div className="safe-x mx-auto max-w-5xl">
+            <Reveal className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-yolk">{h.journeyEyebrow}</p>
+              <h2 id="journey-title" className="mt-2 font-display text-3xl font-bold sm:text-5xl">{h.journeyTitle}</h2>
+            </Reveal>
+            <div className="mt-14">
+              <JourneyTimeline entries={heritage.timeline} tone="dark" labels={{ ...t.story, newTab: t.common.newTab }} />
+            </div>
+            <p className="mt-12 text-center">
+              <Link href={href("/our-story")} className={button("outline", "md", "border-cream/60 text-cream hover:bg-cream hover:text-charcoal")}>{h.readFullStory} <ArrowIcon /></Link>
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* ---------------- Featured in ---------------- */}
+      {heritage.media.length > 0 && (
+        <section className="bg-cream-deep/60 py-16 sm:py-20" aria-labelledby="press-title">
+          <div className="safe-x mx-auto max-w-6xl">
+            <SectionHeading id="press-title" eyebrow={h.pressEyebrow} title={h.pressTitle}>
+              {h.pressBody}
+            </SectionHeading>
+            <div className="mt-10"><FeaturedIn media={heritage.media} /></div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------------- Reviews ---------------- */}
+      <section className="tile-bg py-16 sm:py-20" aria-labelledby="reviews-title">
+        <div className="safe-x mx-auto max-w-6xl">
+          <SectionHeading id="reviews-title" eyebrow={h.reviewsEyebrow} title={h.reviewsTitle} />
+          {googlePicks.length ? (
+            <>
+              <ul className="mt-10 grid gap-5 md:grid-cols-3">
+                {googlePicks.map(({ r, outletName }, i) => <GoogleReviewCard key={r.name} r={r} outletName={outletName} delay={i * 90} />)}
+              </ul>
+              <p className="mt-4 max-w-3xl text-xs text-muted">{t.reviews.selectionNote}</p>
+            </>
+          ) : reviews.length ? (
+            <ul className="mt-10 grid gap-5 md:grid-cols-3">
+              {reviews.slice(0, 3).map((r, i) => (
+                <Reveal as="li" key={r.id} delay={i * 90} className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
+                  {r.rating && (
+                    <p className="flex text-yolk-deep" aria-label={fmt(t.common.stars, { n: r.rating })}>
+                      {Array.from({ length: 5 }, (_, i) => <StarIcon key={i} filled={i < r.rating!} />)}
+                    </p>
+                  )}
+                  <blockquote className="mt-3 line-clamp-6 flex-1 text-ink">&ldquo;{r.content}&rdquo;</blockquote>
+                  <p className="mt-4 text-sm font-semibold">{r.reviewerName ?? h.verifiedCustomer}</p>
+                  <p className="text-xs text-muted">
+                    {r.source === "google" ? t.reviews.googleReview : r.source === "direct_testimonial" ? t.reviews.testimonial : r.source}
+                    {r.outletName ? ` · ${r.outletName}` : ""}{r.reviewDate ? ` · ${r.reviewDate}` : ""}
+                  </p>
+                </Reveal>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-6 max-w-xl text-muted">
+              {around(h.noReviews, "link")[0]}{info.facebook ? <a className="underline" href={info.facebook} target="_blank" rel="noopener noreferrer">Facebook</a> : h.socialMedia}{around(h.noReviews, "link")[1]}
+            </p>
+          )}
+          <Link href={href("/reviews")} className={button("outline", "md", "mt-8")}>{h.allReviews}</Link>
+        </div>
+      </section>
+
+      {/* ---------------- Instagram ---------------- */}
+      {(instagram.posts.length > 0 || instagram.embeds.length > 0 || instagram.accounts.length > 0) && (
+        <section className="py-16 sm:py-20" aria-labelledby="instagram-title">
+          <div className="safe-x mx-auto max-w-6xl">
+            <InstagramFeed data={instagram} locale={intl} l={t.ig}
+              intro={<SectionHeading id="instagram-title" eyebrow={h.igEyebrow} title={h.igTitle}>
+                {h.igBody}
+              </SectionHeading>} />
+          </div>
+        </section>
+      )}
+
+      {/* ---------------- Outlets ---------------- */}
+      <section className="bg-cream-deep/60 py-16 sm:py-20" aria-labelledby="visit-title">
+        <div className="safe-x mx-auto max-w-6xl">
+          <SectionHeading id="visit-title" eyebrow={h.visitEyebrow} title={h.visitTitle} />
+          {outlets.length ? (
+            <>
+              {mapOutlets.length > 0 && <OutletMap outlets={mapOutlets} holidays={holidays} labels={mapLabels(t)} className="mt-8" />}
+              <ul className="mt-8 grid gap-5 md:grid-cols-2">
+                {outlets.map((o, i) => (
+                  <Reveal as="li" key={o.id} delay={i * 100}><OutletSelectable id={o.id}><OutletCard o={o} headingLevel={3} holidays={holidays} onMap={mapOutlets.length > 0} /></OutletSelectable></Reveal>
+                ))}
+              </ul>
+              {info.hoursDisclaimer && <p className="mt-5 text-sm text-muted">{info.hoursDisclaimer}</p>}
+              <Link href={href("/outlets")} className={button("outline", "md", "mt-6")}>{h.allOutlets} <ArrowIcon /></Link>
+            </>
+          ) : (
+            <div className="mt-8 max-w-2xl rounded-2xl border border-line bg-paper p-6">
+              <p className="font-semibold">{h.outletsPendingTitle}</p>
+              <p className="mt-2 text-muted">{h.outletsPendingBody}</p>
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

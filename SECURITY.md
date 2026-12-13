@@ -56,6 +56,12 @@ To report a vulnerability, contact the business privately (see the Contact page)
 - Size limit comes from settings (default 10 MB). Uploads are rate-limited (60/h per user).
 - Files are stored under random names in a **private** bucket path (`private/documents/...`). They are served only through `/api/admin/documents/[id]/file` after a permission check, with `Content-Security-Policy: sandbox` and `nosniff`.
 - `/media/*` serves only `public/...` images (menu photos), never documents.
+- **Menu photos** (Admin → Menu; actions in `src/app/admin/(panel)/menu/actions.ts`):
+  - Every action requires `menu.manage` on the server. Staff with `menu.view` see no forms; a form submitted with a staff session is refused (tested).
+  - Each photo is checked by magic bytes and size (4 MB) before it is stored; the browser's own check is only a convenience.
+  - Replacing a photo saves the new file first, and deletes the old one only once the database points to the new one. If anything fails, the newly stored file is removed and the old photo stays.
+  - Library photos (`/brand/menu/…`) can be attached only if they are listed in `src/lib/photo-library.ts`. Removing one from a dish never deletes the file.
+  - Every upload, replace, detail change, attach, cover change and removal is audited.
 - SHA-256 de-duplication. Retention period comes from settings.
 
 ## AI receipt processing
@@ -69,13 +75,19 @@ To report a vulnerability, contact the business privately (see the Contact page)
 - Results are validated deterministically (`src/lib/ai/validate.ts`): dates, totals, line arithmetic, confidence and currency. Warnings are shown; numbers are never "fixed".
 - **Nothing is auto-approved.** An extraction only becomes a sale or expense when a user with `documents.approve` reviews and edits the form and approves it. Duplicate detection (file hash and transaction fingerprint) needs an explicit override.
 - Rate limits: 30 extractions per hour per user, and 300 per day across the system. A settings switch (`ai.extraction_enabled`) turns the feature off.
+- **Translation suggestions** (`src/lib/ai/translate.ts`) follow the same pattern:
+  - Server only, no tools, a strict schema, and the English text treated as data.
+  - The model is told not to add facts or halal or certification claims, and to keep names, prices, codes and addresses as written.
+  - Same switch (`ai.extraction_enabled`) and the same shared rate limits.
+  - Suggestions are saved only as **drafts** marked "AI". Publishing an unedited AI draft requires ticking "Checked by a fluent speaker". Nothing is published automatically.
 - The **Google menu screenshot import** (`src/lib/ai/menu.ts`, `src/lib/menu-imports.ts`) follows the same rules: no tools, a strict schema, the image treated as data, the same rate limits and switch. Its output is a list of review lines; nothing changes on the menu until a user with `menu.manage` ticks lines and applies them. New dishes are created as unpublished drafts. Recorded sales keep their own price snapshots, and outlet price changes are kept in `outlet_menu_price_history`.
 
 ## Third-party integrations
 
 - **Google reviews** use the official Places API (New) from the server only (`src/lib/google-reviews.ts`). The key is never sent to the browser, and review text is not stored in our database: it is cached for at most 6 hours, then fetched again. Admins can hide or feature a review; only the review's ID and that choice are stored.
 - **Instagram** uses the official Instagram API (`src/lib/instagram.ts`); nothing is scraped. Access tokens are checked against the account before they are saved, stored encrypted (AES-256-GCM), never returned to the browser and never logged (request URLs containing them are not logged). Images are fetched only from Instagram's CDN hosts and checked by their magic bytes before being stored. Pagination links are followed only back to `graph.instagram.com`.
-- **Maps:** with `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, the key is public by design and must be restricted by HTTP referrer. Without it, only official Google "Embed a map" links are accepted (validated against `https://www.google.com/maps/embed?pb=`).
+- **Maps:** the outlet map uses Leaflet (bundled, no CDN script) with map tiles from OneMap, the Singapore Land Authority's free public map service. No API key is involved. The browser loads tile images from `www.onemap.gov.sg`, so visitors' IP addresses reach OneMap as with any image host. "Get directions" opens Google Maps in a new tab.
+- **Public holidays** are entered by admins (`outlets.manage`), never fetched automatically. On a listed date with no hours entered for an outlet, the site says "Hours may differ" instead of guessing.
 
 ## Financial integrity
 
@@ -99,6 +111,7 @@ To report a vulnerability, contact the business privately (see the Contact page)
 
 ## Privacy (PDPA)
 
+- **Language choice** is remembered in one cookie, `a1_locale` (the language code only, 1 year). It is set only when a visitor picks a language other than English, and removed when they switch back to English. No account or personal data is involved. It is listed in the Privacy Policy.
 - Analytics are **opt-in**. Nothing is recorded before consent, the data is anonymous with no cookies, and menu clicks are labelled as interest, never as purchases.
 - Customer phone numbers used for promotion limits are stored only as a keyed HMAC.
 - Retention clean-up runs from `/api/cron/maintenance`, protected by `CRON_SECRET`, and matches the Privacy Policy.
@@ -126,6 +139,7 @@ Run on 2026-12-10 against a local PostgreSQL 16 database and a production build 
 - **Rate limits live in Postgres.** They are adequate for this scale but are not a DDoS defence. Put the site behind Vercel or Cloudflare protections.
 - **Experiments (A/B tests)** are a data-model foundation only. They are not yet wired into public pages, and the admin labels them as such.
 - **Email delivery** (invites and resets) needs `RESEND_API_KEY`. Without it, admins copy the one-time link from the screen.
+- **Translations are first drafts.** The fixed website text in Chinese, Malay and Tamil (`src/i18n/messages/`) was written without a native-speaker review. Promotion terms, the Privacy Policy and the Terms stay in English. Have fluent speakers check the drafts before relying on them.
 - **Third-party services** (Supabase, Vercel, Anthropic, Google Maps, Cloudflare) have their own security and data-processing terms. Review them for PDPA purposes.
 - **Google and Instagram terms** could not be read from this build environment (their developer sites were blocked), so the 6-hour review cache, the 4★ filter and the Instagram image copies follow a conservative reading. Check the current Google Maps Platform and Meta Platform Terms before going live.
 - Keep dependencies updated (`npm audit`) and rotate `APP_ENCRYPTION_KEY` and API keys if they are ever exposed. Rotating `APP_ENCRYPTION_KEY` requires every user to re-enrol MFA and to paste the Instagram tokens again.

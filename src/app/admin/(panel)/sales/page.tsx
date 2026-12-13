@@ -71,12 +71,12 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
         </>}
       >
         <p className="mb-3 text-sm text-muted">{f.period.label}: <strong className="text-ink">{formatSGD(sum as string)}</strong> across the completed sales matching these filters.</p>
-        <DataTable noun="sale" info={info} action={canVoid ? saleBulkAction : undefined} bulk={canVoid ? [VOID] : []} rowDelete={canVoid ? VOID : undefined}
+        <DataTable noun="sale" info={info} action={canVoid ? saleBulkAction : undefined} bulk={canVoid ? [VOID] : []} rowDelete={VOID} deleteDenied="Your role can't void sales. Ask an administrator."
           editLabel="Open" empty={f.q ? `No sales match “${f.q}”.` : "No sales match these filters."}
           columns={[{ label: "Sale no.", sort: "no" }, { label: "Date (SG)", sort: "date" }, { label: "Outlet" }, { label: "Payment" }, { label: "Total", sort: "total" }, { label: "Status" }, { label: "Notes" }]}
           rows={rows.map((r) => ({
             id: r.id as string, label: `${r.txn_no} · ${formatSGD(r.total as string)}`, editHref: `/admin/sales/${r.id}`,
-            actionable: r.status === "completed", muted: r.status === "voided",
+            actionable: r.status === "completed", deleteDisabled: r.status === "voided" ? "Already voided." : undefined, muted: r.status === "voided",
             cells: cells(
               <><Link className="font-semibold text-leaf-deep hover:underline" href={`/admin/sales/${r.id}`}>{r.txn_no as string}</Link>
                 {r.reference_no ? <span className="block text-xs text-muted">Ref {r.reference_no as string}</span> : null}</>,

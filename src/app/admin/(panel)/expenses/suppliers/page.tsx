@@ -42,7 +42,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           empty={f.q ? `No suppliers match “${f.q}”.` : "No suppliers yet."}
           columns={[{ label: "Name" }, { label: "Contact" }, { label: "Phone" }, { label: "Email" }, { label: "Expenses" }, { label: "Status" }]}
           rows={rows.map((x) => ({
-            id: x.id as string, label: x.name as string, editHref: `/admin/expenses/suppliers/${x.id}`, deletable: (x.used as number) === 0, muted: !x.is_active,
+            id: x.id as string, label: x.name as string, editHref: `/admin/expenses/suppliers/${x.id}`, deletable: (x.used as number) === 0, deleteDisabled: (x.used as number) > 0 ? "Used by expenses, so it can't be deleted. You can deactivate it instead." : undefined, muted: !x.is_active,
             cells: cells(
               <Link href={`/admin/expenses/suppliers/${x.id}`} className="font-semibold text-leaf-deep hover:underline">{x.name as string}</Link>,
               (x.contact as string) ?? "—", (x.phone as string) ?? "—", (x.email as string) ?? "—", String(x.used),

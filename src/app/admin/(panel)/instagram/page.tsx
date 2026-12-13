@@ -13,8 +13,9 @@ import { db } from "@/lib/db";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { PAGE_SIZE, pageInfo, redirectIfPastEnd } from "@/lib/list";
 import { IG_STATES, instagramFilters } from "@/lib/lists/instagram";
+import { featuredCodes, MAX_FEATURED_EMBEDS } from "@/lib/instagram";
 import {
-  connectInstagramAction, disconnectInstagramAction, instagramBulkAction, setInstagramPriorityAction, syncInstagramAction, toggleInstagramAccountAction,
+  connectInstagramAction, setFeaturedInstagramAction, disconnectInstagramAction, instagramBulkAction, setInstagramPriorityAction, syncInstagramAction, toggleInstagramAccountAction,
 } from "./actions";
 
 export const metadata = { title: "Instagram" };
@@ -27,6 +28,7 @@ const BULK: BulkOp[] = [
 ];
 
 const TYPE_LABEL = { IMAGE: "Photo", VIDEO: "Video", CAROUSEL_ALBUM: "Album" } as const;
+const typeLabel = (type: keyof typeof TYPE_LABEL, product: string | null) => (type === "VIDEO" && product === "REELS" ? "Reel" : TYPE_LABEL[type]);
 
 export default async function InstagramAdmin({ searchParams }: { searchParams: Promise<SP> }) {
   await requirePage("content.manage");
@@ -41,6 +43,7 @@ export default async function InstagramAdmin({ searchParams }: { searchParams: P
           from app.instagram_accounts a order by display_order, username`,
     sql`select count(*)::int as total from app.instagram_posts p join app.instagram_accounts a on a.id = p.account_id where ${f.where}`,
   ]);
+  const featured = featuredCodes((await sql`select value from app.site_settings where key = 'instagram.featured_shortcodes'`)[0]?.value);
   const info = pageInfo(total as number, f.page);
   redirectIfPastEnd(info, f.page, sp, "/admin/instagram");
   const rows = await sql`select p.*, a.username from app.instagram_posts p join app.instagram_accounts a on a.id = p.account_id
@@ -61,8 +64,21 @@ export default async function InstagramAdmin({ searchParams }: { searchParams: P
           <li>Under <em>Generate access tokens</em>, add the account and generate a token, then paste it below. Tokens are checked with Instagram, stored encrypted and never shown again.</li>
           <li>Tokens last about 60 days; the daily job renews them automatically. If one expires anyway, this page shows the error and you paste a new one.</li>
         </ol>
-        {!anyConnected && <p className="mt-3 text-sm text-muted">Until an account is connected, the website links to both Instagram profiles and to the featured post instead of showing a feed.</p>}
+        {!anyConnected && <p className="mt-3 text-sm text-muted">Until an account is connected, the website shows the featured posts below (with Instagram&apos;s official player) and links to both Instagram profiles.</p>}
       </details>
+
+      <Panel title="Featured posts" className="mb-6">
+        <p className="text-sm text-muted">
+          Paste Instagram post or Reel links, one per line, best first (up to {MAX_FEATURED_EMBEDS}). The first one is shown large on the home page with
+          Instagram&apos;s official player, so its video plays on the website. This works before any account is connected, and for any public post,
+          including collaborations and posts by visitors. If a post is deleted or made private, Instagram shows its own &ldquo;unavailable&rdquo; notice there.
+        </p>
+        <ActionForm action={setFeaturedInstagramAction} submitLabel="Save featured posts" className="mt-4 space-y-3">
+          <label className="block text-sm font-semibold" htmlFor="ig-featured">Post links</label>
+          <textarea id="ig-featured" name="links" rows={4} defaultValue={featured.map((c) => `https://www.instagram.com/p/${c}/`).join("\n")}
+            className="w-full rounded-xl border border-line bg-white px-3 py-2 font-mono text-sm" placeholder="https://www.instagram.com/p/…/" />
+        </ActionForm>
+      </Panel>
 
       <div className="mb-8 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         {accounts.map((a) => (
@@ -116,7 +132,7 @@ export default async function InstagramAdmin({ searchParams }: { searchParams: P
                 : <span className="flex size-14 items-center justify-center rounded-lg bg-cream-deep text-xs text-muted">no image</span>,
               <div className="max-w-xs">
                 <p className="line-clamp-2 text-sm">{(p.caption as string | null) ?? <span className="text-muted">No caption</span>}</p>
-                <p className="mt-1 text-xs text-muted">@{p.username as string} · {TYPE_LABEL[p.media_type as keyof typeof TYPE_LABEL]} · <a href={p.permalink as string} target="_blank" rel="noopener noreferrer" className="underline">Open on Instagram</a></p>
+                <p className="mt-1 text-xs text-muted">@{p.username as string} · {typeLabel(p.media_type as keyof typeof TYPE_LABEL, p.product_type as string | null)} · <a href={p.permalink as string} target="_blank" rel="noopener noreferrer" className="underline">Open on Instagram</a></p>
               </div>,
               <span className="whitespace-nowrap text-sm">{fmtDate(p.posted_at as string)}</span>,
               p.like_count === null && p.comments_count === null ? <span className="text-xs text-muted">not reported</span>

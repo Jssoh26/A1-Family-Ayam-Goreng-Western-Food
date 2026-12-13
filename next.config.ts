@@ -22,6 +22,14 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
   },
+  // The logo was replaced in Dec 2026 (originals kept in assets/source/previous-logo/).
+  // Old URLs may still be cached by search engines or shared links, so send them to the new files.
+  async redirects() {
+    return [
+      { source: "/brand/a1-logo.png", destination: "/brand/a1-family-ayam-goreng-logo.png", permanent: true },
+      { source: "/brand/a1-logo-256.webp", destination: "/brand/a1-family-ayam-goreng-logo-badge.webp", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

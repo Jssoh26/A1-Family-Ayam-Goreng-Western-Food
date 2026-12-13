@@ -80,7 +80,18 @@ Notes:
 - **Add or edit an item:** name, category, description, price (leave blank to show "Ask at stall"), promo price, tags, availability, status (draft, published or archived). There is a preview before you save.
 - **Price changes** ask for a reason, are recorded in the item's price history with your name, and **never affect past sales**.
 - **Costs** (admins) are kept in their own history and drive the COGS and profit figures.
-- **Photos:** upload real photos of the food, with alt text. Tick "This is a real photo of our food" only when it is. Don't upload AI-generated images as if they were real food.
+- **Photos** (on a dish's page, panel "Photos"):
+  - **Add a photo:** choose a JPG, PNG or WebP (up to 4 MB). A preview appears straight away, with a warning if the file is wrong or too small. Write the alt text (what the photo shows, for blind visitors). Tick "This is a real photo of our dish" only when it is; otherwise the website labels it "Illustrative photo". Never upload AI-generated pictures as if they were real food.
+  - **Make cover:** the website shows the cover photo.
+  - **Edit details:** change the alt text or the real/illustrative label.
+  - **Replace file:** upload a better copy. The old photo stays until the new one has uploaded, and the alt text and cover stay the same.
+  - **Remove:** takes the photo off the dish. If it was the cover, the next photo becomes the cover.
+  - Changes show on the website within a few seconds. Changes made directly in the database take up to 5 minutes.
+- **Photo library** (Menu → **Photo library**): the 24 dish photos supplied in Dec 2026, taken from the stall's menu boards (which say "for illustration purposes only").
+  - Seven are already on their matching dishes. The others are listed under **Not on any dish**.
+  - To use one, open **Add to a dish**, choose the dish, check the alt text and click **Add photo to dish**. You can also reach it from a dish's page with **Choose from photo library**.
+  - Library photos are small (312 px wide). Replace them with sharper or real photos whenever you can.
+  - See `docs/ASSETS.md` for the full list and which dishes still need photos.
 - **Menu transcription:** the 31 items were transcribed from the menu-board photos. They have **no prices** and are flagged "needs verification". Please check each name and enter the real price and cost.
 
 ## Outlets
@@ -110,6 +121,12 @@ Open each outlet, confirm or correct the details and opening hours, add the Goog
   - Direct testimonials need a note of how permission to publish was obtained.
   - A review must be marked verified before it can be published.
   - Never write or edit a review's words.
+- **Translations** (Content & story → **Translations**): the website is available in English, 中文, Bahasa Melayu and தமிழ். Fixed text (menus, buttons) is translated already. Text you write in the admin (home page, story, notices, categories, dish descriptions, timeline, promotions) needs its own translation:
+  1. Open an item, pick the language tab, type the translation next to the English, and click **Save draft** (not public) or **Publish**.
+  2. **Suggest with AI** (if the Claude key is set up) fills in drafts marked "AI". Have a fluent speaker check them. An unedited AI draft can't be published until "Checked by a fluent speaker" is ticked.
+  3. If someone later changes the English, the translation is marked **English changed** and the website shows English until the translation is updated and published again.
+  4. **Unpublish** puts the website back to English for that item; your text is kept as a draft.
+  - Dish names, prices, addresses and promotion codes are never translated. Promotion terms, the Privacy Policy and the Terms stay in English.
 - **Enquiries:** contact-form messages. Opening one is logged, because it contains personal data. Set the status as you handle it.
 
 ## Users, audit log, security
