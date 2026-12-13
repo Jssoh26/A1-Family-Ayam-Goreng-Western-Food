@@ -97,15 +97,16 @@ function NavTree({ nav, path, expanded, user, logout, pinned, onPin, onNavigate 
             </button>
           )}
         </div>
-        <div className="relative mt-3 min-h-8 px-[0.35rem] text-xs">
-          {/* Collapsed rail: an always-visible icon so signing out never needs the sidebar to be opened. */}
-          <form action={logout} className={cx("absolute left-[0.35rem] top-0 transition-opacity duration-150", expanded ? "pointer-events-none opacity-0" : "opacity-100")} aria-hidden={expanded || undefined}>
-            <button tabIndex={expanded ? -1 : 0} aria-label="Sign out" title="Sign out" className="grid size-8 place-items-center rounded-lg text-cream/70 hover:bg-white/10 hover:text-cream"><SignOutIcon /></button>
+        {/* One sign-out button that never moves: the rail opening on hover must not shift what the pointer is aimed at. */}
+        <div className="mt-3 flex items-center gap-3 px-[0.35rem] text-xs">
+          <form action={logout} className="shrink-0">
+            <button aria-label="Sign out" title={expanded ? undefined : "Sign out"} className="flex h-8 items-center gap-2 rounded-lg text-cream/70 hover:bg-white/10 hover:text-cream">
+              <span className="grid size-8 place-items-center"><SignOutIcon /></span>
+              {expanded && <span className="pr-2 font-semibold">Sign out</span>}
+            </button>
           </form>
-          <div className={cx("flex gap-4 pt-1 transition-opacity duration-150", expanded ? "opacity-100 delay-75" : "pointer-events-none opacity-0")} aria-hidden={!expanded || undefined}>
-            <Link href="/" target="_blank" tabIndex={expanded ? 0 : -1} className="hover:underline">View website ↗</Link>
-            <form action={logout}><button tabIndex={expanded ? 0 : -1} className="hover:underline">Sign out</button></form>
-          </div>
+          <Link href="/" target="_blank" tabIndex={expanded ? 0 : -1} aria-hidden={!expanded || undefined}
+            className={cx("whitespace-nowrap transition-opacity duration-150 hover:underline", expanded ? "opacity-100 delay-75" : "pointer-events-none opacity-0")}>View website ↗</Link>
         </div>
       </div>
     </nav>
