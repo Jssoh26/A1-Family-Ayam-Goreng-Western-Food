@@ -105,6 +105,16 @@ export function FilterSelect({ name, label, options, allLabel = "All" }: {
   );
 }
 
+/** A date filter (YYYY-MM-DD) kept in the address like the other filters. */
+export function FilterDate({ name, label }: { name: string; label: string }) {
+  const { navigate, params } = useListNav();
+  return (
+    <label className="block w-[calc(50%-0.375rem)] text-xs font-semibold text-muted sm:w-auto">{label}
+      <input type="date" value={params.get(name) ?? ""} onChange={(e) => navigate({ [name]: e.target.value || null })} className={cx(input, "mt-1 py-2 font-normal")} />
+    </label>
+  );
+}
+
 /** Clears search, filters and sort (keeps nothing but the path). Only shown when something is set. */
 export function ClearFilters({ keys }: { keys: string[] }) {
   const { navigate, params } = useListNav();

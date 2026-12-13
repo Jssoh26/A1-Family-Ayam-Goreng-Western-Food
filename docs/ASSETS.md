@@ -50,7 +50,7 @@ The logo's white lettering needs its dark background, so the logo is a round dar
 
 ### Attached automatically (printed name clearly matches a dish on the menu)
 
-Migration `20261213000002_menu_photos.sql` attaches these as the cover photo, marked illustrative. It skips any dish that already has a photo.
+Migration `20261214000002_menu_photos.sql` attaches these as the cover photo, marked illustrative. It skips any dish that already has a photo.
 
 | Photo (printed name) | Dish on the website | File |
 |---|---|---|
@@ -64,23 +64,31 @@ Migration `20261213000002_menu_photos.sql` attaches these as the cover photo, ma
 
 ¹ On the menu board, this line is "三片装 3 PCS MEAL" (fries and a bun included). The website calls it "3 Pcs Chicken". The name was not changed. The owner may want to correct it.
 
-### Not attached: waiting for staff review (Photo library → "Not on any dish")
+### Added as new dishes (the other 17 photos)
 
-These dishes are on the menu boards but not (yet) on the website menu. Some are close to a website dish but not clearly the same, so they were left for a person to decide.
+The owner asked for every dish in the ZIP to be on the website. Migration `20261214000003_dish_catalogue.sql` adds the 17 whose printed name is **not** already a dish on the menu, each with its photo as the cover (illustrative). Nothing else was invented: **no prices, no descriptions**; names are the printed labels written out in full. Each dish is published, marked **needs verification**, and has a review note (Admin → Menu → Flag "Needs verification").
 
-| Printed name | Nearest website dish (not the same) |
-|---|---|
-| AGLIO OLIO BLACK PEPPER CHICKEN CHOP / CHICKEN CUTLET / COD FISH CUTLET / FISH CUTLET / LAMB SHOULDER / RIBEYE STEAK, and plain AGLIO OLIO (7 photos) | none (no aglio olio dishes on the website yet) |
-| BLACK PEPPER CHICKEN CUTLET RICE | Chicken Cutlet Rice |
-| BURGER + FRENCH FRIES | the burgers (it doesn't say which burger) |
-| CARBONARA | none |
-| CHEESE FRIES | French Fries |
-| CHEESE SAUSAGES W/BUN (EACH) | Cheese Sausage Rice / Spaghetti (different dish) |
-| CHICKEN CHOP RICE | Chicken Chop (served with rice here) |
-| CHICKEN SAUSAGES W/EGGS | none |
-| CHICKEN NUGGETS | none |
-| CHICKEN WINGS RICE | Chicken Wing (each) |
-| COD FISH CUTLET RICE | Cod Fish |
+| Printed name | New dish | Category | Review note |
+|---|---|---|---|
+| AGLIO OLIO | Aglio Olio | Aglio Olio & Carbonara (new) | Not on the menu-board banner: confirm still sold |
+| AGLIO OLIO BLACK PEPPER CHICKEN CHOP | Aglio Olio Black Pepper Chicken Chop | Aglio Olio & Carbonara | same |
+| AGLIO OLIO CHICKEN CUTLET | Aglio Olio Chicken Cutlet | Aglio Olio & Carbonara | same |
+| AGLIO OLIO FISH CUTLET | Aglio Olio Fish Cutlet | Aglio Olio & Carbonara | same |
+| AGLIO OLIO COD FISH CUTLET | Aglio Olio Cod Fish Cutlet | Aglio Olio & Carbonara | same |
+| AGLIO OLIO LAMB SHOULDER | Aglio Olio Lamb Shoulder | Aglio Olio & Carbonara | same |
+| AGLIO OLIO RIBEYE STEAK | Aglio Olio Ribeye Steak | Aglio Olio & Carbonara | same |
+| CARBONARA | Carbonara | Aglio Olio & Carbonara | Not on the menu-board banner: confirm still sold |
+| CHICKEN SAUSAGES W/EGGS | Chicken Sausages with Eggs | Western Grill & Chops | none |
+| CHICKEN CHOP RICE | Chicken Chop Rice | Western Food with Rice / Spaghetti | The website already has "Chicken Chop"; check they are different dishes |
+| CHICKEN WINGS RICE | Chicken Wings Rice | Western Food with Rice / Spaghetti | Different from "Chicken Wing (each)" |
+| BLACK PEPPER CHICKEN CUTLET RICE | Black Pepper Chicken Cutlet Rice | Western Food with Rice / Spaghetti | none |
+| COD FISH CUTLET RICE | Cod Fish Cutlet Rice | Western Food with Rice / Spaghetti | none |
+| BURGER + FRENCH FRIES | Burger + French Fries | Burgers | The label doesn't say which burger |
+| CHEESE FRIES | Cheese Fries | Side Dishes | none |
+| CHICKEN NUGGETS | Chicken Nuggets | Side Dishes | none |
+| CHEESE SAUSAGES W/BUN (EACH) | Cheese Sausages with Bun (each) | Side Dishes | Placed under sides because it is sold each; the banner calls it "Cheese Sausages with Egg Bun" |
+
+No duplicates were created: the 7 photos above matched existing dishes, and the 17 here have no existing dish with the same name. **Photo-to-dish map:** all 24 photos are accounted for (7 on existing dishes + 17 on new dishes); `PHOTO_LIBRARY` in `src/lib/photo-library.ts` records each file's dish (`suggestedSlug`) and a unit test checks that every photo, dish and migration row agree. There are no unidentifiable or duplicate photos in the ZIP.
 
 ### Website dishes still without a photo (24)
 

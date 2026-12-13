@@ -28,7 +28,7 @@ export default async function PrivacyPage({ params }: LangProps) {
       <h2>What we collect</h2>
       <ul>
         <li><strong>Enquiries:</strong> when you use our contact form — your name, email address, optional phone number, the topic, optional outlet and your message, plus the time you gave consent.</li>
-        <li><strong>Anonymous usage statistics (only if you allow it):</strong> pages viewed, menu items and categories clicked, menu search terms, promotion and outlet clicks, device type (mobile/tablet/desktop) and the referring website&apos;s domain. These are linked to a random identifier stored in your browser tab for that visit only. We do not use cookies for this, and we do not collect your name, email or precise location.</li>
+        <li><strong>Anonymous usage statistics (only if you allow it):</strong> pages viewed, menu items and categories clicked (we also keep a separate count of how often each dish page is opened, which decides the &ldquo;Most Popular Dishes&rdquo; on the home page; repeat opens within 30 minutes are not counted), menu search terms, promotion and outlet clicks, device type (mobile/tablet/desktop) and the referring website&apos;s domain. These are linked to a random identifier stored in your browser tab for that visit only. We do not use cookies for this, and we do not collect your name, email or precise location.</li>
         <li><strong>Language choice:</strong> if you pick a language other than English, a small cookie named <code>a1_locale</code> stores that choice (for example &ldquo;zh&rdquo;) for up to a year so the site opens in that language next time. It holds nothing else and is not used for analytics. Switching back to English removes it.</li>
         <li><strong>Security logs:</strong> to protect the website, we keep a pseudonymised (keyed-hash) form of IP addresses for rate-limiting the contact form.</li>
         <li><strong>Voucher redemption:</strong> if a promotion is limited per customer, staff may ask for your mobile number at the stall. We store only a keyed hash of the number (not the number itself) to check how many times a voucher has been used.</li>
@@ -65,7 +65,7 @@ export default async function PrivacyPage({ params }: LangProps) {
       <h2>Retention</h2>
       <ul>
         <li>Enquiries: kept for up to 2 years after we last respond, then deleted, unless needed for an ongoing matter.</li>
-        <li>Anonymous analytics events: kept for up to 25 months.</li>
+        <li>Anonymous analytics events: kept for up to 25 months. Dish-open counts are kept as totals; the scrambled visit identifier attached to them is removed after 25 months.</li>
         <li>Security and audit logs: kept as long as needed for security and legal purposes.</li>
       </ul>
       <h2>Access and correction</h2>

@@ -106,13 +106,17 @@ Run these in order:
 1. `npm run migrate` against production (new migrations only; already-applied files are verified by checksum).
 2. Deploy the new code. Migrations are written to be additive so the old code keeps working during the deploy.
 
-**Exception: data migrations that point at new files.** Some migrations reference files that ship with the new code, e.g. `20261213000002_menu_photos.sql`, which attaches photos under `/brand/menu/`. Run those **after** the deploy. Otherwise the old code would show broken images for the few minutes in between. The file's header says when this applies.
+**Exception: data migrations that point at new files.** Some migrations reference files that ship with the new code, e.g. `20261214000002_menu_photos.sql`, which attaches photos under `/brand/menu/`. Run those **after** the deploy. Otherwise the old code would show broken images for the few minutes in between. The file's header says when this applies.
 
 For the December 2026 release, the order is:
 
 1. Run `20261213000001_refinements.sql`.
-2. Deploy.
-3. Run `20261213000002_menu_photos.sql`.
+2. Run `20261214000001_dish_popularity.sql` (schema only, additive; the new Admin → Menu page needs it).
+3. Deploy.
+4. Run `20261214000002_menu_photos.sql`.
+5. Run `20261214000003_dish_catalogue.sql` (adds the 17 other dishes from the owner's photo ZIP; they reference the new photo files).
+
+Each update file refuses to run out of order.
 
 The menu cache refreshes within 5 minutes.
 

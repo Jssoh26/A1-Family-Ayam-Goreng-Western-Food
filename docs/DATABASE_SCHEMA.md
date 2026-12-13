@@ -9,6 +9,9 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
 | `…0003_security.sql` | RLS on every table, grants for `a1_app`, append-only revocations, the sales financial-field trigger |
 | `…0004_reference_data.sql` | Roles and permission matrix, payment methods, expense categories, settings, verified business facts, timeline, press features, the menu transcription (placeholders, no prices) |
 | `…0005_expense_category_description.sql` | Optional `description` on expense categories |
+| `20261214000001_dish_popularity.sql` | `menu_categories.course` / `rank_by_popularity`, and the append-only `menu_item_opens` table (schema only) |
+| `20261214000002_menu_photos.sql` | Data only: attaches seven supplied dish photos to matching dishes |
+| `20261214000003_dish_catalogue.sql` | Data only: adds the other 17 dishes from the owner's photo ZIP (with photos) and an "Aglio Olio & Carbonara" category |
 
 ## Conventions
 
@@ -60,7 +63,7 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
 - **outlets**:
   - `status` is one of `pending_verification`, `active`, `inactive`, `archived`. Only `active` outlets appear publicly.
   - Fields: address, unit, postal code, lat/lng, `opening_hours` JSON, Google Maps/Business URLs, `verified_at`/`verified_by`.
-- **menu_categories**, **menu_items**:
+- **menu_categories**, **menu_items** (categories also carry `course`, `main`/`side`/`drink`, which decides which ranking a dish belongs to, and `rank_by_popularity`, which lists the category's most-opened dishes first on the website menu):
   - Pricing: `price` (nullable means "Ask at stall"), `promo_price`, `current_cost`, `cost_is_estimate`.
   - Flags: `status` (`draft`/`published`/`archived`), `is_available`, `needs_verification`.
 - **menu_item_images**:
@@ -68,7 +71,7 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
   - Also: alt text, `is_real_photo` (false means the website shows an "Illustrative photo" label), cover flag, optional `width`/`height`, `display_order`.
   - The website shows the cover photo, or the first photo if no cover is set.
   - Removing a `/brand/` photo from a dish never deletes the file.
-  - Migration `20261213000002_menu_photos.sql` attached the seven supplied photos whose printed names match a dish. It is data only: no schema change.
+  - Migration `20261214000002_menu_photos.sql` attached the seven supplied photos whose printed names match a dish. It is data only: no schema change.
 - **menu_item_price_history** / **menu_item_cost_history**: `effective_from`/`effective_to`, value, reason, `changed_by`. A change closes the open row and inserts a new one.
 - **outlet_menu_availability**: per-outlet availability override.
 - Outlets also carry `public_notice`, `temporarily_closed` + `closed_until`, and `map_embed_url` (no longer used or edited since Dec 2026: the website map is built from `latitude`/`longitude`; the column is kept so old values are not lost).
@@ -137,6 +140,11 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
   - `published_value` is shown only while its `source_hash` matches a hash of the current English text. When the English is edited, the site falls back to English until the translation is updated and published again.
   - Dish names, prices, addresses and promotion codes are not translatable fields.
   - RLS with the `a1_app` policy; no access for `anon`/`authenticated`.
+- **menu_item_opens**: one row per qualifying "dish opened" interaction; the source of every popularity ranking and count.
+  - Columns: `event_key` (unique: a re-sent event can't count twice), `menu_item_id` (set to NULL if the dish is ever deleted), the dish's `item_slug`, `item_name`, `category_name` and `course` as they were at the time, `visitor_hash` (keyed hash of a random per-tab id, never the id itself), `device`, `opened_at`.
+  - Written only by the server (`src/lib/dish-opens.ts`) after validation and de-duplication: same visit and same dish within 30 minutes counts once; bots, scripted clients, prefetches, signed-in staff and cross-site posts are ignored; per-visit and per-network hourly limits apply.
+  - `a1_app` can SELECT and INSERT, and UPDATE only `visitor_hash` (cleared after 25 months by the maintenance cron). No edits or deletes of recorded opens.
+  - Indexes on `opened_at`, `(menu_item_id, opened_at)` and the de-duplication lookup. RLS with the `a1_app` policy; no access for `anon`/`authenticated`.
 - **customer_enquiries**: contact-form submissions, consent timestamp, `ip_hash` (HMAC), status, handler.
 - **experiments**, **analytics_events**: the consented, anonymous event stream (`event_type` from a fixed list, `path`, optional menu item/category/outlet/promotion ids, a random per-browser-session `visitor_id`, experiment variant). Clicks are interest signals, never purchases.
 

@@ -5,6 +5,7 @@ import { MenuBrowser } from "@/components/site/MenuBrowser";
 import { button } from "@/components/ui/styles";
 import { i18nFor, pageLocale } from "@/i18n/server";
 import { contentFor, menuFor } from "@/lib/localize";
+import { getPublicPopularity } from "@/lib/popularity";
 import { pageMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -20,7 +21,7 @@ export default async function MenuPage({ params, searchParams }: Props) {
   const m = t.menu;
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v.slice(0, 80) : "");
-  const [{ categories, items }, notices] = await Promise.all([menuFor(locale), contentFor("notices", locale)]);
+  const [{ categories, items }, notices, popularity] = await Promise.all([menuFor(locale), contentFor("notices", locale), getPublicPopularity()]);
   return (
     <div className="safe-x mx-auto max-w-6xl pb-20 pt-10">
       <header className="max-w-2xl">
@@ -43,7 +44,8 @@ export default async function MenuPage({ params, searchParams }: Props) {
         </div>
       ) : (
         <div className="mt-6">
-          <MenuBrowser categories={categories} items={items} initialCat={one(sp.cat)} initialQuery={one(sp.q)} />
+          <MenuBrowser categories={categories} items={items} initialCat={one(sp.cat)} initialQuery={one(sp.q)}
+            ranks={popularity.categoryRanks} rankedCategoryIds={popularity.rankedCategoryIds} />
         </div>
       )}
 

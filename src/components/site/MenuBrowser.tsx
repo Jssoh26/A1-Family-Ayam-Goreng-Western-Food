@@ -9,8 +9,16 @@ import { cx } from "../ui/styles";
 import { track } from "./analytics";
 import { FoodImage } from "./FoodImage";
 
-/** Client-side browsing of the (server-provided, database-driven) menu. */
-export function MenuBrowser({ categories, items, initialCat = "all", initialQuery = "" }: { categories: PublicCategory[]; items: PublicMenuItem[]; initialCat?: string; initialQuery?: string }) {
+/**
+ * Client-side browsing of the (server-provided, database-driven) menu.
+ * In categories set to "list by popularity" (e.g. Side Dishes), dishes with a
+ * popularity rank come first, best first, then the rest in the admin's order.
+ * Every dish stays listed.
+ */
+export function MenuBrowser({ categories, items, initialCat = "all", initialQuery = "", ranks = {}, rankedCategoryIds = [] }: {
+  categories: PublicCategory[]; items: PublicMenuItem[]; initialCat?: string; initialQuery?: string;
+  ranks?: Record<string, number>; rankedCategoryIds?: string[];
+}) {
   const { t } = useI18n();
   const [query, setQuery] = useState(initialQuery);
   const [cat, setCat] = useState<string>(categories.some((c) => c.slug === initialCat) ? initialCat : "all");
@@ -45,8 +53,15 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
   const grouped = useMemo(() => {
     const m = new Map<string, PublicMenuItem[]>();
     for (const i of filtered) m.set(i.categorySlug, [...(m.get(i.categorySlug) ?? []), i]);
-    return categories.filter((c) => m.has(c.slug)).map((c) => ({ c, items: m.get(c.slug)! }));
-  }, [filtered, categories]);
+    const byPopularity = new Set(rankedCategoryIds);
+    return categories.filter((c) => m.has(c.slug)).map((c) => {
+      const list = m.get(c.slug)!;
+      if (!byPopularity.has(c.id)) return { c, items: list, ranked: false };
+      // Stable sort: ranked dishes first by rank; unranked keep their order.
+      const sorted = [...list].sort((a, b) => (ranks[a.id] ?? Infinity) - (ranks[b.id] ?? Infinity));
+      return { c, items: sorted, ranked: list.some((i) => ranks[i.id]) };
+    });
+  }, [filtered, categories, ranks, rankedCategoryIds]);
 
   return (
     <div>
@@ -87,13 +102,16 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
           <button className="mt-3 font-semibold text-leaf-deep underline" onClick={() => { setQuery(""); setCat("all"); }}>{t.menu.clear}</button>
         </div>
       ) : (
-        grouped.map(({ c, items: list }) => (
+        grouped.map(({ c, items: list, ranked }) => (
           <section key={c.slug} className="mt-10" aria-labelledby={`cat-${c.slug}`}>
             <h2 id={`cat-${c.slug}`} className="font-display text-2xl font-bold text-charcoal sm:text-3xl">
               {c.name} {c.nameZh && <span className="ml-2 text-lg font-normal text-muted" lang="zh">{c.nameZh}</span>}
             </h2>
             {c.description && <p className="mt-1 text-muted">{c.description}</p>}
-            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map((i) => <li key={i.id}><MenuCard item={i} /></li>)}</ul>
+            {ranked && <p className="mt-1 text-sm text-muted">{t.menu.rankedNote}</p>}
+            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {list.map((i) => <li key={i.id}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></li>)}
+            </ul>
           </section>
         ))
       )}
@@ -139,7 +157,7 @@ export function MenuCardLink({ item, children }: { item: PublicMenuItem; childre
   );
 }
 
-export function MenuCard({ item }: { item: PublicMenuItem }) {
+export function MenuCard({ item, rank }: { item: PublicMenuItem; rank?: number }) {
   const { t } = useI18n();
   return (
     <MenuCardLink item={item}>
@@ -156,7 +174,8 @@ export function MenuCard({ item }: { item: PublicMenuItem }) {
         <OutletPriceNotes notes={item.outletNotes} className="mt-2" />
         <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
           {!item.isAvailable && <span className="rounded-full bg-charcoal px-2.5 py-0.5 text-xs font-semibold text-cream">{t.menu.unavailable}</span>}
-          {item.isFeatured && <span className="rounded-full bg-leaf/12 px-2.5 py-0.5 text-xs font-semibold text-leaf-deep">{t.menu.popular}</span>}
+          {rank && <span className="rounded-full bg-chili px-2.5 py-0.5 text-xs font-semibold text-white">{fmt(t.menu.mostViewed, { n: rank })}</span>}
+          {item.isFeatured && <span className="rounded-full bg-leaf/12 px-2.5 py-0.5 text-xs font-semibold text-leaf-deep">{t.menu.staffPick}</span>}
           {item.tags.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-cream-deep px-2.5 py-0.5 text-xs font-medium text-ink">{t}</span>)}
         </div>
       </div>

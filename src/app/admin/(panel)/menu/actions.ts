@@ -41,7 +41,7 @@ const ItemSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(30)).max(10),
   dietaryNotes: z.string().trim().max(500).nullable(),
   displayOrder: z.coerce.number().int().min(0).max(9999),
-  sourceNote: z.string().trim().max(300).nullable(),
+  sourceNote: z.string().trim().max(600).nullable(),
 }).refine((v) => v.promoPrice === null || (v.price !== null && v.promoPrice < v.price), { message: "Promo price must be lower than the regular price", path: ["promoPrice"] })
   .refine((v) => !v.promoStartsAt || !v.promoEndsAt || v.promoEndsAt > v.promoStartsAt, { message: "Promo end must be after its start", path: ["promoEndsAt"] });
 
@@ -303,13 +303,17 @@ export const saveMenuCategoryAction = safeAction("menu.category", async (fd) => 
   const v = z.object({
     id: z.uuid().nullable(), name: z.string().trim().min(2).max(60), nameZh: z.string().trim().max(60).nullable(),
     description: z.string().trim().max(300).nullable(), displayOrder: z.coerce.number().int().min(0).max(999), isActive: z.boolean(),
-  }).parse({ id: optStr(fd, "id"), name: str(fd, "name"), nameZh: optStr(fd, "name_zh"), description: optStr(fd, "description"), displayOrder: str(fd, "display_order") || "0", isActive: bool(fd, "is_active") });
+    course: z.enum(["main", "side", "drink"]), rankByPopularity: z.boolean(),
+  }).parse({ id: optStr(fd, "id"), name: str(fd, "name"), nameZh: optStr(fd, "name_zh"), description: optStr(fd, "description"), displayOrder: str(fd, "display_order") || "0", isActive: bool(fd, "is_active"),
+    course: str(fd, "course") || "main", rankByPopularity: bool(fd, "rank_by_popularity") });
   if (v.id) {
-    await db()`update app.menu_categories set name = ${v.name}, name_zh = ${v.nameZh}, description = ${v.description}, display_order = ${v.displayOrder}, is_active = ${v.isActive} where id = ${v.id}`;
+    await db()`update app.menu_categories set name = ${v.name}, name_zh = ${v.nameZh}, description = ${v.description}, display_order = ${v.displayOrder}, is_active = ${v.isActive},
+                      course = ${v.course}, rank_by_popularity = ${v.rankByPopularity} where id = ${v.id}`;
   } else {
-    await db()`insert into app.menu_categories (slug, name, name_zh, description, display_order, is_active) values (${slugify(v.name).slice(0, 60)}, ${v.name}, ${v.nameZh}, ${v.description}, ${v.displayOrder}, ${v.isActive})`;
+    await db()`insert into app.menu_categories (slug, name, name_zh, description, display_order, is_active, course, rank_by_popularity)
+               values (${slugify(v.name).slice(0, 60)}, ${v.name}, ${v.nameZh}, ${v.description}, ${v.displayOrder}, ${v.isActive}, ${v.course}, ${v.rankByPopularity})`;
   }
-  await audit({ actorUserId: s.user.id, actorLabel: s.user.email, action: v.id ? "menu.category_update" : "menu.category_create", resourceType: "menu_category", resourceId: v.id, metadata: { name: v.name, active: v.isActive } });
+  await audit({ actorUserId: s.user.id, actorLabel: s.user.email, action: v.id ? "menu.category_update" : "menu.category_create", resourceType: "menu_category", resourceId: v.id, metadata: { name: v.name, active: v.isActive, course: v.course, rankByPopularity: v.rankByPopularity } });
   invalidate("menu");
   return ok(v.id ? "Category saved." : `Category "${v.name}" added.`);
 });

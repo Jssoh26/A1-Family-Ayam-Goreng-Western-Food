@@ -20,6 +20,7 @@ import { InstagramFeed } from "@/components/site/InstagramFeed";
 import { HeroReel } from "@/components/site/HeroReel";
 import { PriceTag } from "@/components/site/MenuBrowser";
 import { getPublicHolidays, getPublicOutlets, getPublicReviews } from "@/lib/public-data";
+import { HOME_SLOTS, getPublicPopularity } from "@/lib/popularity";
 import { mapLabels, toMapOutlets } from "@/lib/outlet-view";
 import { OutletMap } from "@/components/site/OutletMap";
 import { OutletSelectable } from "@/components/site/OutletStatus";
@@ -40,9 +41,9 @@ export default async function HomePage({ params }: Props) {
   const { t, href, intl, locale } = i18nFor(await pageLocale(params));
   const h = t.home;
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const [hero, heroEnglish, brand, info, menu, outlets, reviews, heritage, promos, instagram] = await Promise.all([
+  const [hero, heroEnglish, brand, info, menu, outlets, reviews, heritage, promos, instagram, popularity] = await Promise.all([
     contentFor("home.hero", locale), englishFields("home.hero", locale), contentFor("brand", locale), getPublicBusinessInfo(), menuFor(locale),
-    getPublicOutlets(), getPublicReviews(), heritageFor(locale), promotionsFor(locale), getPublicInstagram(),
+    getPublicOutlets(), getPublicReviews(), heritageFor(locale), promotionsFor(locale), getPublicInstagram(), getPublicPopularity(),
   ]);
   // On translated pages, hero text that has no published translation yet is
   // shown in English (marked lang="en"); the two buttons use our own wording.
@@ -57,8 +58,24 @@ export default async function HomePage({ params }: Props) {
     .sort((a, b) => a.i - b.i || Number(b.r.featured) - Number(a.r.featured)).slice(0, 3);
   const years = yearsSince(info.registrationDate);
   const since = info.registrationDate?.slice(0, 4);
-  const featured = menu.items.filter((i) => i.isFeatured).slice(0, 6);
-  const showcase = featured.length ? featured : menu.items.slice(0, 6);
+  // "Our Most Popular Dishes": the six most-opened available main dishes of the
+  // last 30 days (src/lib/popularity.ts). Places that real visits can't fill
+  // yet go to staff picks (dishes an admin marked "featured"), labelled as such.
+  // Only if there are neither is it simply the first dishes on the menu.
+  const byId = new Map(menu.items.map((i) => [i.id, i]));
+  const ranked = popularity.home.flatMap((p) => {
+    const item = byId.get(p.id);
+    return item?.isAvailable ? [{ item, rank: p.rank }] : [];
+  });
+  const picks = menu.items.filter((i) => i.isFeatured && i.isAvailable && !ranked.some((r) => r.item.id === i.id));
+  const showcase: { item: (typeof menu.items)[number]; rank: number | null; pick: boolean }[] = [
+    ...ranked.map((r) => ({ ...r, pick: false })),
+    ...picks.slice(0, HOME_SLOTS - ranked.length).map((item) => ({ item, rank: null, pick: true })),
+  ];
+  if (!showcase.length) showcase.push(...menu.items.filter((i) => i.isAvailable).slice(0, HOME_SLOTS).map((item) => ({ item, rank: null, pick: false })));
+  const popularIntro = ranked.length
+    ? `${h.popularBody}${showcase.length > ranked.length ? ` ${h.popularFill}` : ""}`
+    : picks.length ? h.popularNone : h.popularNoneMenu;
 
   const ld = {
     "@context": "https://schema.org",
@@ -163,28 +180,39 @@ export default async function HomePage({ params }: Props) {
       <section className="py-16 sm:py-20" aria-labelledby="featured-title">
         <div className="safe-x mx-auto max-w-6xl">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading id="featured-title" eyebrow={h.featuredEyebrow} title={featured.length ? h.favourites : h.onTheMenu}>
-              {h.featuredBody}
+            <SectionHeading id="featured-title" eyebrow={h.featuredEyebrow} title={h.popularTitle}>
+              {popularIntro}
             </SectionHeading>
             <Link href={href("/menu")} className="inline-flex items-center gap-2 font-semibold text-leaf-deep hover:underline">{h.fullMenu} <ArrowIcon /></Link>
           </div>
           {showcase.length ? (
-            <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {showcase.map((item, i) => (
+            <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {showcase.map(({ item, rank, pick }, i) => (
                 <Reveal as="li" key={item.id} delay={i * 60}>
-                  <TrackedLink event="featured_click" data={{ menuItemId: item.id }} href={href(`/menu/${item.slug}`)} className="group block overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
-                    <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
-                    <div className="flex items-start justify-between gap-3 p-5">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-chili">{item.categoryName}</p>
-                        <h3 className="mt-1 font-display text-xl font-bold text-charcoal">{item.name}</h3>
+                  <TrackedLink event="featured_click" data={{ menuItemId: item.id }} href={href(`/menu/${item.slug}`)} className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
+                    <div className="relative">
+                      <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
+                      {rank !== null && (
+                        <span className="absolute left-3 top-3 rounded-full bg-chili px-3 py-1 text-sm font-bold text-white shadow" aria-label={fmt(h.rankLabel, { n: rank })}>
+                          {fmt(h.rankBadge, { n: rank })}
+                        </span>
+                      )}
+                      {pick && <span className="absolute left-3 top-3 rounded-full bg-leaf-deep px-3 py-1 text-xs font-semibold text-white shadow">{t.menu.staffPick}</span>}
+                    </div>
+                    <div className="flex flex-1 flex-col p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wider text-chili">{item.categoryName}</p>
+                          <h3 className="mt-1 font-display text-xl font-bold text-charcoal">{item.name}</h3>
+                        </div>
+                        <PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} />
                       </div>
-                      <PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} />
+                      {item.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{item.description}</p>}
                     </div>
                   </TrackedLink>
                 </Reveal>
               ))}
-            </ul>
+            </ol>
           ) : (
             <div className="mt-10 grid gap-6 md:grid-cols-2">
               <Reveal variant="left" as="figure" className="overflow-hidden rounded-[var(--radius-card)] bg-charcoal shadow-[var(--shadow-card)]">

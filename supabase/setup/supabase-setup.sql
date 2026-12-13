@@ -1542,7 +1542,75 @@ end $$;
 
 insert into app_meta.schema_migrations (version, checksum) values ('20261213000001_refinements.sql', '05056f370d6a8895404b1c8d41a2ec0e96b763bc965ed7691ccd2a753cd23fc9');
 
--- ===================== 20261213000002_menu_photos.sql =====================
+-- ===================== 20261214000001_dish_popularity.sql =====================
+-- Dish popularity (Dec 2026).
+--
+-- 1. Categories say what kind of food they hold ("course"), so main dishes and
+--    side dishes are ranked separately, and whether the public menu lists the
+--    category's most-opened dishes first ("rank_by_popularity").
+-- 2. app.menu_item_opens: one row per qualifying "dish opened" interaction
+--    (a visitor who accepted analytics opened a dish's page). The website
+--    server writes these after validation and de-duplication; the browser can
+--    never send a count. Popularity rankings are always computed from these
+--    rows, so they can be reproduced at any time.
+--
+-- History survives dish changes: each row keeps the dish's name, slug and
+-- category as they were when it was opened. If a dish row is ever deleted the
+-- link becomes NULL but the named record stays.
+--
+-- Schema only, additive (new columns with defaults, one new table), so the
+-- current website keeps working with it. Run it BEFORE deploying the website
+-- update: the new Admin > Menu page reads these columns and table.
+-- (The public pages cope without it and show staff picks.)
+
+alter table app.menu_categories
+  add column course text not null default 'main' check (course in ('main', 'side', 'drink')),
+  add column rank_by_popularity boolean not null default false;
+
+update app.menu_categories set course = 'side', rank_by_popularity = true where slug = 'sides';
+update app.menu_categories set course = 'drink' where slug = 'beverages';
+
+create table app.menu_item_opens (
+  id            bigint generated always as identity primary key,
+  -- Random id the browser makes once per page view; a retried or repeated
+  -- delivery of the same event is ignored.
+  event_key     uuid not null unique,
+  menu_item_id  uuid references app.menu_items(id) on delete set null,
+  item_slug     text not null,
+  item_name     text not null,
+  category_id   uuid references app.menu_categories(id) on delete set null,
+  category_name text,
+  course        text check (course is null or course in ('main', 'side', 'drink')),
+  -- Keyed hash of the random per-tab visit id. Lets us count distinct visits
+  -- without storing the id itself. Cleared after 25 months (counts are kept).
+  visitor_hash  text check (visitor_hash is null or visitor_hash ~ '^[0-9a-f]{32}$'),
+  device        text check (device is null or device in ('mobile', 'tablet', 'desktop')),
+  opened_at     timestamptz not null default now()
+);
+create index menu_item_opens_time_idx on app.menu_item_opens (opened_at desc);
+create index menu_item_opens_item_time_idx on app.menu_item_opens (menu_item_id, opened_at desc);
+create index menu_item_opens_dedupe_idx on app.menu_item_opens (visitor_hash, menu_item_id, opened_at desc) where visitor_hash is not null;
+
+alter table app.menu_item_opens enable row level security;
+revoke all on app.menu_item_opens from public;
+create policy a1_app_all_menu_item_opens on app.menu_item_opens for all to a1_app using (true) with check (true);
+-- Append-only for the app: no edits or deletes of recorded interactions. The
+-- only change allowed is clearing visitor_hash (privacy retention).
+grant select, insert on app.menu_item_opens to a1_app;
+grant update (visitor_hash) on app.menu_item_opens to a1_app;
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'revoke all on app.menu_item_opens from anon';
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    execute 'revoke all on app.menu_item_opens from authenticated';
+  end if;
+end $$;
+
+insert into app_meta.schema_migrations (version, checksum) values ('20261214000001_dish_popularity.sql', 'ae6464c0481d3ad73475bc2bd3a6b0fbd3ba7ff6c7cc89be8a07a84cecd278b7');
+
+-- ===================== 20261214000002_menu_photos.sql =====================
 -- Menu photos supplied by the owner (Dec 2026).
 --
 -- Attaches the supplied dish photos whose printed name clearly matches a dish
@@ -1574,7 +1642,93 @@ select m.id, v.storage_path, v.alt_text, true, false, v.width, v.height, 0
   join app.menu_items m on m.slug = v.slug
  where not exists (select 1 from app.menu_item_images i where i.menu_item_id = m.id);
 
-insert into app_meta.schema_migrations (version, checksum) values ('20261213000002_menu_photos.sql', '1ed2ea85cec5a3cf2f1654597cc0519583059966b4e13c4edd88bc43ee383bc1');
+insert into app_meta.schema_migrations (version, checksum) values ('20261214000002_menu_photos.sql', '1ed2ea85cec5a3cf2f1654597cc0519583059966b4e13c4edd88bc43ee383bc1');
+
+-- ===================== 20261214000003_dish_catalogue.sql =====================
+-- Complete dish catalogue from the owner's dish photos (Dec 2026).
+--
+-- The owner's ZIP of 24 dish photos (A1_family_dish_items.zip) names one dish
+-- per photo (English and Chinese label printed under the photo). Seven matched
+-- dishes already on the menu (20261213000002_menu_photos.sql). This adds the
+-- other seventeen as menu items, each with its photo as the cover.
+--
+-- What is NOT invented: no prices (they stay "Ask at stall", like the rest of
+-- the menu, until the owner confirms them), no descriptions. Names are the
+-- printed labels, written out in full ("BLK" -> "Black", "W/" -> "with").
+-- Every new dish is marked needs_verification, and source_note says what to
+-- check. Admin > Menu > Flag "Needs verification" lists them.
+--
+-- The photos are marked illustrative (is_real_photo = false) because the
+-- stall's menu boards say "photos for illustration purposes only".
+--
+-- Data only, no schema change. Safe to run more than once: an existing slug is
+-- left alone, and a photo is only added to a dish that has none.
+--
+-- Run this AFTER the website update that includes /brand/menu/ is live.
+
+-- A category for the aglio olio and carbonara dishes, listed after
+-- "Western Food with Rice / Spaghetti" and before "Burgers" (same display
+-- order as Burgers; equal orders sort by name).
+insert into app.menu_categories (slug, name, name_zh, display_order, course, rank_by_popularity)
+select 'aglio-olio-and-carbonara', 'Aglio Olio & Carbonara', '蒜蓉 / 白酱意大利面',
+       coalesce((select display_order from app.menu_categories where slug = 'burgers'), 4), 'main', false
+ where not exists (select 1 from app.menu_categories where slug = 'aglio-olio-and-carbonara');
+
+with base as (
+  select 'Added from the owner''s dish photos (Dec 2026); name taken from the label printed on the photo. Confirm the name, price, description and availability.'::text as note
+),
+items(cat, slug, name, name_zh, extra, file, alt, w, h, ord) as (values
+  ('western-grill', 'chicken-sausages-with-eggs', 'Chicken Sausages with Eggs', '鸡香肠+蛋', null,
+     'a1-family-chicken-sausages-with-eggs.webp', 'Chicken sausages with a fried egg, baked beans, coleslaw and french fries', 312, 254, 8),
+  ('rice-and-spaghetti', 'chicken-chop-rice', 'Chicken Chop Rice', '鸡扒饭',
+     ' Check it is not the same dish as "Chicken Chop": the boards list Chicken Chop Rice and Black Pepper Chicken Chop, but no plain Chicken Chop.',
+     'a1-family-chicken-chop-rice.webp', 'Grilled chicken chop with brown sauce, rice and coleslaw', 312, 256, 9),
+  ('rice-and-spaghetti', 'chicken-wings-rice', 'Chicken Wings Rice', '鸡翅饭', null,
+     'a1-family-chicken-wings-rice.webp', 'Fried chicken wings with rice and coleslaw', 312, 256, 10),
+  ('rice-and-spaghetti', 'black-pepper-chicken-cutlet-rice', 'Black Pepper Chicken Cutlet Rice', '黑椒鸡吉利饭', null,
+     'a1-family-black-pepper-chicken-cutlet-rice.webp', 'Breaded chicken cutlet with black pepper sauce, rice and coleslaw', 312, 235, 11),
+  ('rice-and-spaghetti', 'cod-fish-cutlet-rice', 'Cod Fish Cutlet Rice', '雪鱼扒饭', null,
+     'a1-family-cod-fish-cutlet-rice.webp', 'Breaded cod fish cutlets with rice and coleslaw', 312, 254, 12),
+  ('aglio-olio-and-carbonara', 'aglio-olio', 'Aglio Olio', '蒜蓉意大利面', ' The aglio olio dishes are not on the menu-board banner, so check they are still sold.',
+     'a1-family-aglio-olio.webp', 'Aglio olio spaghetti garnished with coriander', 312, 255, 1),
+  ('aglio-olio-and-carbonara', 'aglio-olio-black-pepper-chicken-chop', 'Aglio Olio Black Pepper Chicken Chop', '蒜蓉意大利面黑椒鸡扒', ' The aglio olio dishes are not on the menu-board banner, so check they are still sold.',
+     'a1-family-aglio-olio-black-pepper-chicken-chop.webp', 'Black pepper chicken chop on aglio olio spaghetti, garnished with coriander', 312, 242, 2),
+  ('aglio-olio-and-carbonara', 'aglio-olio-chicken-cutlet', 'Aglio Olio Chicken Cutlet', '蒜蓉意大利面鸡扒', ' The aglio olio dishes are not on the menu-board banner, so check they are still sold.',
+     'a1-family-aglio-olio-chicken-cutlet.webp', 'Breaded chicken cutlet on aglio olio spaghetti, garnished with coriander', 312, 255, 3),
+  ('aglio-olio-and-carbonara', 'aglio-olio-fish-cutlet', 'Aglio Olio Fish Cutlet', '蒜蓉意大利面鱼扒', ' The aglio olio dishes are not on the menu-board banner, so check they are still sold.',
+     'a1-family-aglio-olio-fish-cutlet.webp', 'Breaded fish cutlet on aglio olio spaghetti, garnished with coriander', 312, 255, 4),
+  ('aglio-olio-and-carbonara', 'aglio-olio-cod-fish-cutlet', 'Aglio Olio Cod Fish Cutlet', '蒜蓉意大利面雪鱼扒', ' The aglio olio dishes are not on the menu-board banner, so check they are still sold.',
+     'a1-family-aglio-olio-cod-fish-cutlet.webp', 'Breaded cod fish cutlet on aglio olio spaghetti, garnished with coriander', 312, 255, 5),
+  ('aglio-olio-and-carbonara', 'aglio-olio-lamb-shoulder', 'Aglio Olio Lamb Shoulder', '蒜蓉意大利面羊扒', ' The aglio olio dishes are not on the menu-board banner, so check they are still sold.',
+     'a1-family-aglio-olio-lamb-shoulder.webp', 'Grilled lamb shoulder chop on aglio olio spaghetti, garnished with coriander', 312, 255, 6),
+  ('aglio-olio-and-carbonara', 'aglio-olio-ribeye-steak', 'Aglio Olio Ribeye Steak', '蒜蓉意大利面牛扒', ' The aglio olio dishes are not on the menu-board banner, so check they are still sold.',
+     'a1-family-aglio-olio-ribeye-steak.webp', 'Ribeye steak with brown sauce on aglio olio spaghetti, garnished with coriander', 312, 255, 7),
+  ('aglio-olio-and-carbonara', 'carbonara', 'Carbonara', '白酱意大利面', ' Carbonara is not on the menu-board banner, so check it is still sold.',
+     'a1-family-carbonara.webp', 'Carbonara spaghetti in cream sauce', 312, 251, 8),
+  ('burgers', 'burger-and-french-fries', 'Burger + French Fries', '汉堡薯条', ' The label does not say which burger comes in this set: add that to the name or description.',
+     'a1-family-burger-and-french-fries.webp', 'Burger in a sesame bun with french fries', 312, 254, 8),
+  ('sides', 'cheese-fries', 'Cheese Fries', '起司薯条', null,
+     'a1-family-cheese-fries.webp', 'French fries topped with shredded cheese and mayonnaise', 312, 254, 3),
+  ('sides', 'chicken-nuggets', 'Chicken Nuggets', '麦金鸡', null,
+     'a1-family-chicken-nuggets.webp', 'Chicken nuggets on a plate', 312, 255, 4),
+  ('sides', 'cheese-sausages-with-bun', 'Cheese Sausages with Bun (each)', '芝士香肠面包(每个)',
+     ' Placed under Side Dishes because it is sold each; move it to Burgers if that fits better. The menu-board banner calls it "Cheese Sausages with Egg Bun".',
+     'a1-family-cheese-sausages-with-bun.webp', 'Cheese sausages in sesame buns with ketchup and mayonnaise', 312, 254, 5)
+),
+added as (
+  insert into app.menu_items (slug, category_id, name, name_zh, status, is_available, needs_verification, is_featured, source_note, display_order)
+  select i.slug, c.id, i.name, i.name_zh, 'published', true, true, false, (select note from base) || coalesce(i.extra, ''), i.ord
+    from items i join app.menu_categories c on c.slug = i.cat
+   where not exists (select 1 from app.menu_items m where m.slug = i.slug)
+  returning id, slug
+)
+insert into app.menu_item_images (menu_item_id, storage_path, alt_text, is_cover, is_real_photo, width, height, display_order)
+select m.id, '/brand/menu/' || i.file, i.alt, true, false, i.w, i.h, 0
+  from items i
+  join (select id, slug from added union select id, slug from app.menu_items) m on m.slug = i.slug
+ where not exists (select 1 from app.menu_item_images x where x.menu_item_id = m.id);
+
+insert into app_meta.schema_migrations (version, checksum) values ('20261214000003_dish_catalogue.sql', '8a5a75caa965c525b8897b4e85a376cf465aff1bb8b3c3e559e2cf5de1d6c16b');
 
 -- ===================== private file storage =====================
 -- Creates the private bucket for receipts and menu photos (Supabase only).

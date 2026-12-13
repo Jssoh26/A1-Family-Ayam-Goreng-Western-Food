@@ -88,10 +88,18 @@ Notes:
   - **Remove:** takes the photo off the dish. If it was the cover, the next photo becomes the cover.
   - Changes show on the website within a few seconds. Changes made directly in the database take up to 5 minutes.
 - **Photo library** (Menu → **Photo library**): the 24 dish photos supplied in Dec 2026, taken from the stall's menu boards (which say "for illustration purposes only").
-  - Seven are already on their matching dishes. The others are listed under **Not on any dish**.
+  - All 24 are already on dishes (7 on existing dishes, 17 on new dishes added from the owner's photo ZIP, flagged "needs verification").
   - To use one, open **Add to a dish**, choose the dish, check the alt text and click **Add photo to dish**. You can also reach it from a dish's page with **Choose from photo library**.
   - Library photos are small (312 px wide). Replace them with sharper or real photos whenever you can.
   - See `docs/ASSETS.md` for the full list and which dishes still need photos.
+- **Popularity** (top of Menu): how often website visitors opened each dish.
+  - A **dish open** is a visitor (who allowed analytics) opening a dish's page. Re-opening the same dish in the same visit within 30 minutes, signed-in staff and bots are not counted. **Visits** counts different browser visits, so one keen visitor can be told apart from broad interest. Opens show interest, not sales.
+  - Use **Popularity period** (Today, Last 7 days, Last 30 days, Last 90 days, All time, or a Custom range in Singapore dates), **Main / side**, **Category** and the search box. Click **Opens** (or "Most opened / Least opened") to sort. The table shows opens, visits, a ▲/▼ change against the previous period of the same length, the dish's rank among main dishes or side dishes, and the last time it was opened.
+  - Two charts show the top 10 main dishes and the top 10 side dishes separately, and a line chart shows opens over time for the current filters. Open a dish to see its own opens (7 days, 30 days, all time), rank and daily trend.
+  - **Homepage "Our Most Popular Dishes":** the six most-opened *main* dishes of the last 30 days, shown automatically. A dish needs at least 3 opens from at least 2 different visits, and must be published and available. Empty places are filled with **Staff picks** (dishes with "Staff pick" ticked) and labelled so. Nothing is typed in by hand and counts cannot be edited. Changes appear within about 10 minutes.
+  - **Side dishes** (Menu → Categories → set **Kind of food** = Side dishes and tick "List the most-viewed dishes first") are ranked only against each other on the website menu. Dishes without enough visits follow in your display order, so every dish stays listed.
+  - Ties go to more visits, then the most recent open.
+- **New dishes from the photo ZIP** are marked "needs verification" and have no price. Open each one (filter **Flag → Needs verification**), read the review note, then fix the name, add the real price and description, and untick "Needs owner verification".
 - **Menu transcription:** the 31 items were transcribed from the menu-board photos. They have **no prices** and are flagged "needs verification". Please check each name and enter the real price and cost.
 
 ## Outlets

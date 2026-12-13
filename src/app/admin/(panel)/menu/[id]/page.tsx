@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MenuItemForm } from "@/components/admin/MenuItemForm";
-import { PageHeader, Panel, Table, td } from "@/components/admin/Page";
+import { LineChart } from "@/components/admin/Charts";
+import { PageHeader, Panel, Stat, Table, td } from "@/components/admin/Page";
+import { MIN_OPENS, MIN_VISITS, dishStats, opensTrend, rankWithin, resolvePopPeriod, type Course } from "@/lib/popularity";
+import { sgDateString } from "@/lib/periods";
 import { FoodImage } from "@/components/site/FoodImage";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
@@ -37,7 +40,17 @@ export default async function EditMenuItem({ params, searchParams }: { params: P
     menuCategoryOptions(),
   ]);
   const cover = images.find((i) => i.is_cover) ?? images[0];
-  const saved = (await searchParams).saved;
+  const sp = await searchParams;
+  const saved = sp.saved;
+  // Popularity of this dish: last 30 days, last 7 days and all time (Singapore dates).
+  const pops = Object.fromEntries(await Promise.all((["7d", "30d", "all"] as const).map(async (k) => {
+    const per = resolvePopPeriod(k);
+    const all = await dishStats(sql, per.start, per.end, { includeArchived: true });
+    const me = all.find((d) => d.id === id);
+    return [k, { me, rank: rankWithin(all.filter((d) => d.status !== "archived"), (d) => d.course).get(id) ?? null }];
+  })));
+  const trend30 = await opensTrend(sql, resolvePopPeriod("30d"), { itemId: id });
+  const course = (pops["30d"].me?.course ?? "main") as Course;
   return (
     <>
       <PageHeader title={item.name as string} back={{ href: "/admin/menu", label: "Menu" }}
@@ -82,6 +95,18 @@ export default async function EditMenuItem({ params, searchParams }: { params: P
           )}
         </div>
         <div className="space-y-6">
+          <Panel title="Popularity">
+            <div className="grid grid-cols-3 gap-2">
+              {(["7d", "30d", "all"] as const).map((k) => (
+                <Stat key={k} label={k === "7d" ? "Last 7 days" : k === "30d" ? "Last 30 days" : "All time"}
+                  value={(pops[k].me?.opens ?? 0).toLocaleString("en-SG")}
+                  sub={<>{pops[k].me?.visits ?? 0} visit{pops[k].me?.visits === 1 ? "" : "s"}<br />{pops[k].rank ? `#${pops[k].rank} among ${{ main: "main dishes", side: "side dishes", drink: "drinks" }[course]}` : "not ranked"}</>} />
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">Last opened: {pops.all.me?.lastOpened ? sgDateString(pops.all.me.lastOpened) : "never"}. Opens count website visitors opening this dish; visits are different browser visits.</p>
+            {(pops["30d"].me?.opens ?? 0) > 0 && <div className="mt-3"><LineChart format="count" height={180} title="Opens per day, last 30 days" labels={trend30.map((r) => r.bucket)} series={[{ name: "Opens", values: trend30.map((r) => r.total) }]} /></div>}
+            <p className="mt-2 text-xs text-muted">Shown on the homepage only with at least {MIN_OPENS} opens from {MIN_VISITS}+ visits in the last 30 days.</p>
+          </Panel>
           <Panel title="Website preview">
             <div className="overflow-hidden rounded-2xl border border-line">
               <FoodImage image={cover ? { path: cover.storage_path as string, alt: cover.alt_text as string, isRealPhoto: cover.is_real_photo as boolean } : null} name={item.name as string} className="aspect-[4/3]" sizes="22rem" />

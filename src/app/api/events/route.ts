@@ -3,11 +3,16 @@ import { db } from "@/lib/db";
 import { hmacHex } from "@/lib/crypto";
 import { logError } from "@/lib/log";
 import { rateLimit } from "@/lib/rate-limit";
-import { metaFromHeaders } from "@/lib/request";
+import { getSession, sessionCookieName } from "@/lib/auth/session";
+import { isAutomatedUserAgent, isPrefetch, recordDishOpen } from "@/lib/dish-opens";
+import { isSameOrigin, metaFromHeaders } from "@/lib/request";
 import { getSetting } from "@/lib/settings";
 
 // Anonymous engagement events (sent only after visitor consent).
 // Failures here never affect the website: we always answer 204.
+// Events from bots, scripted clients and signed-in staff are dropped. An
+// "item_view" with an event key is also offered to recordDishOpen(), which
+// decides whether it counts towards dish popularity (src/lib/dish-opens.ts).
 const Event = z.object({
   type: z.enum([
     "page_view", "menu_impression", "item_view", "item_click", "category_select", "menu_search", "featured_click",
@@ -25,6 +30,7 @@ const Event = z.object({
   searchTerm: z.string().max(80).optional(),
   referrer: z.string().max(120).nullable().optional(),
   device: z.enum(["mobile", "tablet", "desktop"]).optional(),
+  eventKey: z.uuid().optional(),
 });
 
 const noContent = () => new Response(null, { status: 204 });
@@ -33,12 +39,16 @@ export async function POST(req: Request) {
   try {
     const len = Number(req.headers.get("content-length") ?? 0);
     if (len > 4096) return noContent();
-    const { ip } = metaFromHeaders(req.headers);
-    if (!(await rateLimit(`events:${ip ? hmacHex(ip) : "unknown"}`, 120, 60, true))) return noContent();
+    const { ip, userAgent } = metaFromHeaders(req.headers);
+    if (isAutomatedUserAgent(userAgent) || isPrefetch(req.headers)) return noContent();
+    const network = ip ? hmacHex(ip).slice(0, 32) : "unknown";
+    if (!(await rateLimit(`events:${network}`, 120, 60, true))) return noContent();
     if ((await getSetting<boolean>("analytics.enabled")) === false) return noContent();
     const parsed = Event.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return noContent();
     const e = parsed.data;
+    // Staff and admins browsing the public site (e.g. checking a dish) are not customers.
+    if (req.headers.get("cookie")?.includes(`${sessionCookieName()}=`) && (await getSession())) return noContent();
     const term = e.searchTerm?.toLowerCase().replace(/[^\p{L}\p{N} &'-]/gu, "").trim().slice(0, 80) || null;
     // Unknown foreign keys are dropped rather than failing the insert.
     await db()`
@@ -51,6 +61,9 @@ export async function POST(req: Request) {
              (select id from app.promotions where id = ${e.promotionId ?? null}::uuid),
              (select id from app.experiments where id = ${e.experimentId ?? null}::uuid),
              ${e.variant ?? null}, ${term}, ${e.referrer?.replace(/[^a-z0-9.-]/gi, "").slice(0, 120) || null}, ${e.device ?? null}`;
+    if (e.type === "item_view" && e.eventKey && e.menuItemId && e.visitorId && isSameOrigin(req)) {
+      await recordDishOpen({ eventKey: e.eventKey, menuItemId: e.menuItemId, visitorId: e.visitorId, device: e.device ?? null, networkKey: network });
+    }
   } catch (err) {
     logError("analytics.ingest_failed", err);
   }

@@ -10,6 +10,8 @@ export type EventType =
 export interface EventData {
   menuItemId?: string; categoryId?: string; outletId?: string; promotionId?: string;
   experimentId?: string; variant?: string; searchTerm?: string;
+  /** Random id for one dish-page view, so a re-sent event is never counted twice. */
+  eventKey?: string;
 }
 
 export const CONSENT_KEY = "a1_analytics_consent";

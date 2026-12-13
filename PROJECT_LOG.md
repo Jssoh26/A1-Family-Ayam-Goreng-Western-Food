@@ -293,7 +293,7 @@ Three briefs from the owner, delivered on one branch.
 - **Logo:** the supplied logo replaces the old one everywhere: header, mobile menu, footer, hero badge, 404, admin sign-in and sidebar, the OG image, structured data, icon.png, apple-icon.png and a new favicon.ico.
   - The old files are kept in `assets/source/previous-logo/`; the old URLs redirect (308).
 - **Dish photos:** the 24 supplied dish photos had their printed label band cropped off and were saved as WebP under `public/brand/menu/` with descriptive names. Next.js serves AVIF/WebP at responsive sizes.
-  - Seven whose printed name clearly matches a menu dish are attached by migration `20261213000002_menu_photos.sql`. It is data only, and skips dishes that already have a photo.
+  - Seven whose printed name clearly matches a menu dish are attached by migration `20261214000002_menu_photos.sql`. It is data only, and skips dishes that already have a photo.
   - The other 17 wait in the new **Admin → Menu → Photo library**.
   - The menu boards say "photos for illustration purposes only", so every one is marked `is_real_photo = false`, and the site labels them "Illustrative photo" in all four languages.
 - **Dish photo admin:**
@@ -333,7 +333,7 @@ Three briefs from the owner, delivered on one branch.
 
 1. **Before merging:** paste `supabase/setup/updates/20261213000001_refinements.sql`.
 2. Merge (Vercel deploys).
-3. **After the deploy is live:** paste `supabase/setup/updates/20261213000002_menu_photos.sql`. Photos appear within 5 minutes.
+3. **After the deploy is live:** paste `supabase/setup/updates/20261214000002_menu_photos.sql`. Photos appear within 5 minutes.
 
 Then:
 
@@ -346,3 +346,51 @@ Then:
 - `/menu/<unknown>` returns HTTP 200 with the not-found page and `noindex`, because of the `loading.tsx` streaming boundary. This happened before this work.
 - The supplied dish photos are 312 px wide and look soft on large screens.
 - The GrabFood listing URL must be set by the owner.
+
+## 2026-12-14: Complete dish catalogue, click tracking, popularity rankings
+
+Brief: put every dish from the owner's photo ZIP (`A1_family_dish_items.zip`, 24 JPEGs) on the website, record real customer clicks on dishes, show the six most-clicked dishes on the home page, rank side dishes separately, and show click statistics in Admin → Menu.
+
+### Catalogue
+
+- The ZIP holds **24 images, all dishes** (the same 24 as `docs/ASSETS.md`): none unidentifiable, none duplicated. Each carries its English and Chinese name in a printed label.
+- 7 matched existing dishes (attached by `20261214000002_menu_photos.sql`). **17 are new dishes** added by `20261214000003_dish_catalogue.sql` with their photo as the cover (illustrative). Result: 48 published dishes, 24 with a photo (every supplied photo is used once).
+- **Nothing invented:** no prices, no descriptions. Names are the printed labels, spelt out. All 17 are `needs_verification` with a review note saying what to check (e.g. the aglio olio dishes and carbonara aren't on the menu-board banner; "Chicken Chop Rice" vs the existing "Chicken Chop"; the burger set doesn't say which burger). Aglio olio and carbonara got their own category, "Aglio Olio & Carbonara".
+- Renamed before release (not applied anywhere but local dev): `…13000002_menu_photos` → `20261214000002_menu_photos`, so the schema update can run before the deploy.
+- `PHOTO_LIBRARY.suggestedSlug` is now set for all 24; unit tests check photo ↔ dish ↔ migration agreement.
+
+### Click tracking and rankings
+
+- **What counts:** a visitor who accepted analytics opening a dish's page. One row in `menu_item_opens` per qualifying open; see `docs/DATABASE_SCHEMA.md` and `SECURITY.md` for the rules and safeguards (30-minute same-visit de-dupe, event id uniqueness, bot/prefetch/cross-site/staff exclusion, rate limits, hashed visit id, append-only table, history kept if a dish is deleted).
+- **Rankings** (`src/lib/popularity.ts`, one definition for home, menu and admin): score = opens; ties → more distinct visits → most recent open → name; public window = last 30 days in Singapore time; a dish needs ≥ 3 opens from ≥ 2 visits, published, available, active category. Main dishes and side dishes are ranked separately (`menu_categories.course`).
+- **Home page** "Our Most Popular Dishes": top six main dishes automatically; empty places go to Staff picks (labelled); if there are neither, the first dishes on the menu. Cached 10 min.
+- **Menu page:** categories with `rank_by_popularity` (Side Dishes) list ranked dishes first with "No. n most viewed" on the top three; every dish stays listed.
+- **Admin → Menu:** popularity panel, period filter (today/7/30/90 days/all/custom, Singapore dates), main/side, category and search filters, Opens sort, opens/visits/▲▼ change/rank/last opened per dish, top-10 main and side charts, a trend line, and a per-dish panel. Category form has "Kind of food" and "list most-viewed first". Existing create/edit/archive/photo/availability actions are unchanged.
+- Maintenance cron clears `visitor_hash` after 25 months; Privacy Policy updated.
+- "Featured" is now labelled "Staff pick" (the existing `is_featured` flag).
+
+### QA
+
+| Check | Result |
+|---|---|
+| lint, typecheck | clean |
+| unit tests | 161 passed (new: ranking rules, ties, periods, bot filter; catalogue migration) |
+| integration tests | 30 passed (new: recording, dedupe incl. concurrent, ineligible dishes, append-only grants, history kept on dish delete) |
+| e2e | 33 passed |
+| check-sql | 427 statements, no errors |
+| Browser, real visitors (4 simulated visits) | opens recorded once per visit despite reloads and 5 repeat opens; browsing menu/home records nothing; declined consent, automated browser and signed-in admin record nothing; forged, curl, cross-site, prefetch and count-inflation posts record nothing |
+| Browser, public | home shows ranked cards (No. 1-4) + Staff picks, sides order Cheese Fries, French Fries, Chicken Nuggets then the rest, 48 dishes listed; en/zh/ms/ta × 320/375/768/1280 sweep all 200 with no overflow |
+| Browser, admin | sort/filter/period/search/category/custom range, empty state, per-dish panel, category form; no page errors |
+
+### Owner actions (Supabase SQL Editor, in order)
+
+1. `20261213000001_refinements.sql`, then `20261214000001_dish_popularity.sql`: **before** the deploy.
+2. Merge to `main` (Vercel deploys).
+3. After the deploy is live: `20261214000002_menu_photos.sql`, then `20261214000003_dish_catalogue.sql`.
+
+### Limitations
+
+- The ranking is only as good as the data: until real visitors accept analytics and open dishes, the home page shows Staff picks. No counts are seeded.
+- Visitors who decline analytics aren't counted, so counts understate real interest.
+- Tracking is deliberately not unbeatable (see SECURITY.md); it is a popularity signal, not sales.
+- Prices are still missing for all dishes, including the 17 new ones. The new dishes need the owner's confirmation before relying on them.

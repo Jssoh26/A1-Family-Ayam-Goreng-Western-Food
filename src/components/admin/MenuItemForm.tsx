@@ -31,9 +31,11 @@ export function MenuItemForm({ action, item, categories, isNew }: {
         <Field label="Display order" name="display_order" type="number" min={0} max={9999} defaultValue={String(item?.display_order ?? 0)} />
         <Field label="Tags" name="tags" maxLength={200} defaultValue={((item?.tags as string[]) ?? []).join(", ")} hint="Comma separated, e.g. spicy, signature" />
         <Field label="Dietary / allergen notes" name="dietary_notes" maxLength={500} defaultValue={v("dietary_notes")} />
-        <Field label="Source note (internal)" name="source_note" maxLength={300} defaultValue={v("source_note")} className="sm:col-span-2" />
+        <TextArea label="Source / review note (internal)" name="source_note" maxLength={600} rows={2} defaultValue={v("source_note")} className="sm:col-span-2"
+          hint="Where the details came from and what still needs checking. Never shown on the website." />
         <Checkbox label="Available today" name="is_available" defaultChecked={item ? Boolean(item.is_available) : true} hint="Untick to show “Sold out / unavailable”" />
-        <Checkbox label="Featured on homepage" name="is_featured" defaultChecked={Boolean(item?.is_featured)} />
+        <Checkbox label="Staff pick" name="is_featured" defaultChecked={Boolean(item?.is_featured)}
+          hint="Labelled “Staff pick”. Fills empty places in the homepage’s most popular dishes until enough visits are recorded." />
         <Checkbox label="Needs owner verification" name="needs_verification" defaultChecked={item ? Boolean(item.needs_verification) : true} hint="Internal flag: details not yet confirmed by the owner" />
       </div>
     </ActionForm>

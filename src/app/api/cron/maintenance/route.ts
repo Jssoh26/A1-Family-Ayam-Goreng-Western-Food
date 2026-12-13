@@ -16,7 +16,11 @@ export async function GET(req: Request) {
     const r4 = await sql`delete from app.user_sessions where expires_at < now() - interval '30 days'`;
     const r5 = await sql`delete from app.auth_tokens where expires_at < now() - interval '30 days'`;
     const r6 = await sql`update app.promotions set status = 'ended' where status in ('active','paused') and ends_at < now()`;
-    const summary = { rateLimits: r1.count, analytics: r2.count, enquiries: r3.count, sessions: r4.count, tokens: r5.count, promotionsEnded: r6.count };
+    // Dish-open counts are kept, but the (hashed) visit identifiers are cleared after 25 months.
+    // Tolerates the table not existing yet (before the Dec 2026 popularity update is applied).
+    const r7 = await sql`update app.menu_item_opens set visitor_hash = null where visitor_hash is not null and opened_at < now() - interval '25 months'`
+      .catch((err) => { logError("maintenance.dish_opens_failed", err); return { count: 0 }; });
+    const summary = { rateLimits: r1.count, analytics: r2.count, enquiries: r3.count, sessions: r4.count, tokens: r5.count, promotionsEnded: r6.count, dishOpenIdsCleared: r7.count };
     logInfo("maintenance.done", summary);
     return Response.json({ ok: true, ...summary });
   } catch (err) {

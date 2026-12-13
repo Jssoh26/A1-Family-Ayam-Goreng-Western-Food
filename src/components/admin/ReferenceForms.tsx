@@ -52,6 +52,11 @@ export function MenuCategoryForm({ action, row }: { action: Action; row?: Row })
         <Field label="Description" name="description" maxLength={300} defaultValue={v(row, "description")} className="sm:col-span-2" />
         <Field label="Display order" name="display_order" type="number" min={0} max={999} defaultValue={row ? String(row.display_order) : "50"} hint="Lower numbers appear first" />
         <Checkbox label="Shown on website" name="is_active" defaultChecked={row ? Boolean(row.is_active) : true} className="self-end" />
+        <Select label="Kind of food" name="course" defaultValue={v(row, "course") || "main"} options={[
+          { value: "main", label: "Main dishes" }, { value: "side", label: "Side dishes" }, { value: "drink", label: "Drinks" }]}
+          hint="Popularity is ranked separately for main dishes and side dishes. The homepage's most popular dishes are main dishes." />
+        <Checkbox label="List the most-viewed dishes first on the website menu" name="rank_by_popularity" defaultChecked={row ? Boolean(row.rank_by_popularity) : false} className="self-end"
+          hint="Dishes with enough visits in the last 30 days move to the top, best first; the rest follow in display order. Nothing is hidden." />
       </div>
     </ActionForm>
   );

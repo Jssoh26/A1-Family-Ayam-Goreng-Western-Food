@@ -26,19 +26,44 @@ describe("photo library", () => {
     }
   });
 
-  it("only suggests dishes that exist in the seeded menu", () => {
-    const seed = readFileSync(path.join(root, "supabase/migrations/20261210000004_reference_data.sql"), "utf8");
-    for (const p of PHOTO_LIBRARY.filter((x) => x.suggestedSlug)) expect(seed, p.suggestedSlug!).toContain(`'${p.suggestedSlug}'`);
+  const seed = readFileSync(path.join(root, "supabase/migrations/20261210000004_reference_data.sql"), "utf8");
+  const photos7 = readFileSync(path.join(root, "supabase/migrations/20261214000002_menu_photos.sql"), "utf8");
+  const catalogue = readFileSync(path.join(root, "supabase/migrations/20261214000003_dish_catalogue.sql"), "utf8");
+
+  it("every supplied photo is linked to a dish (24 of 24), and each dish has one photo", () => {
+    expect(PHOTO_LIBRARY.every((p) => p.suggestedSlug)).toBe(true);
+    const slugs = PHOTO_LIBRARY.map((p) => p.suggestedSlug);
+    expect(new Set(slugs).size).toBe(slugs.length);
   });
 
-  it("the menu-photo migration attaches only library photos, as illustrative, to their suggested dishes", () => {
-    const sql = readFileSync(path.join(root, "supabase/migrations/20261213000002_menu_photos.sql"), "utf8");
-    const rows = [...sql.matchAll(/\('([a-z0-9-]+)', '(\/brand\/menu\/[^']+)'/g)].map((m) => ({ slug: m[1], path: m[2] }));
-    const suggested = PHOTO_LIBRARY.filter((p) => p.suggestedSlug);
-    expect(rows).toHaveLength(suggested.length);
-    for (const r of rows) expect(suggested.find((p) => libraryPath(p) === r.path)?.suggestedSlug).toBe(r.slug);
-    expect(sql).toMatch(/true, false, v\.width/); // is_cover = true, is_real_photo = false
-    expect(sql).toMatch(/where not exists \(select 1 from app\.menu_item_images i where i\.menu_item_id = m\.id\)/);
+  it("the menu-photo migration attaches only library photos, as illustrative, to existing dishes", () => {
+    const rows = [...photos7.matchAll(/\('([a-z0-9-]+)', '(\/brand\/menu\/[^']+)'/g)].map((m) => ({ slug: m[1], path: m[2] }));
+    expect(rows).toHaveLength(7);
+    for (const r of rows) {
+      expect(PHOTO_LIBRARY.find((p) => libraryPath(p) === r.path)?.suggestedSlug).toBe(r.slug);
+      expect(seed, r.slug).toContain(`'${r.slug}'`);
+    }
+    expect(photos7).toMatch(/true, false, v\.width/); // is_cover = true, is_real_photo = false
+    expect(photos7).toMatch(/where not exists \(select 1 from app\.menu_item_images i where i\.menu_item_id = m\.id\)/);
+  });
+
+  it("the catalogue migration adds the other 17 dishes with their own photo, unpriced and flagged for review", () => {
+    const rows = [...catalogue.matchAll(/\('([a-z0-9-]+)', '([a-z0-9-]+)', '([^']+)', '([^']+)',[\s\S]*?'(a1-family-[a-z0-9-]+\.webp)', '([^']+)', (\d+), (\d+), \d+\)/g)]
+      .map((m) => ({ cat: m[1], slug: m[2], name: m[3], zh: m[4], file: m[5], alt: m[6], w: Number(m[7]), h: Number(m[8]) }));
+    expect(rows).toHaveLength(17);
+    for (const r of rows) {
+      const p = PHOTO_LIBRARY.find((x) => x.file === r.file)!;
+      expect(p, r.file).toBeTruthy();
+      expect(p.suggestedSlug).toBe(r.slug);
+      expect([p.alt, p.labelZh, p.width, p.height]).toEqual([r.alt, r.zh, r.w, r.h]);
+      expect(seed, `${r.slug} must be new, not a duplicate`).not.toContain(`'${r.slug}'`);
+    }
+    // 7 + 17 = every photo, each used once.
+    const used = new Set([...photos7.matchAll(/\/brand\/menu\/([a-z0-9-]+\.webp)/g)].map((m) => m[1]).concat(rows.map((r) => r.file)));
+    expect(used.size).toBe(PHOTO_LIBRARY.length);
+    expect(catalogue.match(/insert into app\.menu_items \(([^)]*)\)/)?.[1]).not.toMatch(/price|description/); // prices and descriptions are not invented
+    expect(catalogue).toMatch(/'published', true, true, false/); // published, available, needs_verification, not featured
+    expect(catalogue).toMatch(/is_cover, is_real_photo[\s\S]*true, false, i\.w/);
   });
 });
 
