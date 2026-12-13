@@ -50,8 +50,8 @@ export default async function MenuPage({ params, searchParams }: Props) {
       )}
 
       {items.length > 0 && (
-        <MenuBoardBanner src="/brand/banners/a1-family-menu-board-dishes.webp" width={2000} height={358} alt={m.bannerAlt} caption={m.bannerCaption}
-          title={m.bannerTitle} scrollHint={t.common.scrollSideways} fullSizeLabel={t.common.viewFullSize} className="mt-14" />
+        <MenuBoardBanner src="/brand/banners/a1-family-signature-dishes.webp" width={2000} height={483} alt={t.home.bannerAlt} caption={m.bannerCaption}
+          title={m.bannerTitle} scrollHint={t.common.scrollSideways} fullSizeLabel={t.common.viewFullSize} enlargeLabel={t.common.enlarge} closeLabel={t.common.closeImage} className="mt-14" />
       )}
 
       {notices && (

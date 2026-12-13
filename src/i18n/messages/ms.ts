@@ -29,6 +29,8 @@ export const ms: DeepPartial<Messages> = {
     stars: "{n} daripada 5 bintang",
     loading: "Memuatkan",
     viewFullSize: "Lihat saiz penuh",
+    enlarge: "Ketik atau klik untuk membesarkan papan menu",
+    closeImage: "Tutup",
     scrollSideways: "Tatal ke tepi untuk melihat lagi",
   },
   lang: {

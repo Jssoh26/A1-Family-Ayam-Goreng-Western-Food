@@ -1,30 +1,55 @@
+"use client";
 import Image from "next/image";
+import { useRef } from "react";
 import { cx } from "../ui/styles";
+import { Reveal } from "./Reveal";
 
 /**
- * A wide menu-board artwork strip. The printed dish names are part of the
- * artwork (not translated), so the strip keeps a readable height and scrolls
- * sideways on narrow screens instead of shrinking the text away. The scroll
- * area is focusable so keyboard users can scroll it too.
+ * The stall's real menu board artwork, shown the same way on the home and menu pages.
+ * - It animates into view as it scrolls on screen (fade, slight rise and scale, with the picture
+ *   settling a moment later). Opacity and transform only; instant under prefers-reduced-motion.
+ * - On wide screens the whole board fits; on narrow screens it keeps a readable height and scrolls
+ *   sideways (the scroll area is focusable for keyboard users).
+ * - Clicking or tapping the board opens it large in a native dialog (Esc, the close button or a click
+ *   outside closes it), so nobody has to pinch-zoom. "View full size" still opens the original file.
+ * The printed dish names are part of the artwork and aren't translated.
  */
-export function MenuBoardBanner({ src, width, height, alt, caption, scrollHint, fullSizeLabel, title, className, children }: {
+export function MenuBoardBanner({ src, width, height, alt, caption, scrollHint, fullSizeLabel, enlargeLabel, closeLabel, title, className, children }: {
   src: string; width: number; height: number; alt: string; caption: string; scrollHint: string; fullSizeLabel: string;
-  title?: string; className?: string; children?: React.ReactNode;
+  enlargeLabel: string; closeLabel: string; title?: string; className?: string; children?: React.ReactNode;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   return (
-    <figure className={cx("overflow-hidden rounded-[var(--radius-card)] bg-[#363435] text-cream shadow-[var(--shadow-card)]", className)}>
+    <Reveal variant="scale" as="figure" className={cx("overflow-hidden rounded-[var(--radius-card)] bg-[#363435] text-cream shadow-[var(--shadow-card)]", className)}>
       {title && <h2 className="px-5 pt-5 font-display text-xl font-bold sm:px-6">{title}</h2>}
-      <div className="overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-yolk" tabIndex={0} role="region" aria-label={`${alt}. ${scrollHint}`}>
-        <Image src={src} alt={alt} width={width} height={height} sizes={`${width}px`} loading="lazy"
-          className="block h-[22.4rem] w-auto max-w-none" />
+      <div className="overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-yolk lg:overflow-visible" tabIndex={0} role="region" aria-label={`${alt}. ${scrollHint}`}>
+        <button type="button" onClick={() => dialog.current?.showModal()} title={enlargeLabel} aria-label={enlargeLabel} aria-haspopup="dialog"
+          className="group/board relative block cursor-zoom-in overflow-hidden lg:w-full">
+          <Image src={src} alt={alt} width={width} height={height} sizes="(min-width: 1024px) 1152px, 1500px" loading="lazy" data-board-img
+            className="block h-[18rem] w-auto max-w-none sm:h-[22.4rem] lg:h-auto lg:w-full lg:max-w-full" />
+          <span aria-hidden className="pointer-events-none absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-full bg-charcoal/75 text-cream opacity-80 ring-1 ring-white/20 transition group-hover/board:opacity-100 group-hover/board:scale-105">
+            <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3h5v5M8 17H3v-5M17 3l-5.5 5.5M3 17l5.5-5.5" /></svg>
+          </span>
+        </button>
       </div>
       <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 text-sm text-cream/80 sm:px-6">
-        <span>{caption} <span className="sm:hidden">{scrollHint}.</span></span>
+        <span>{caption} <span className="lg:hidden">{scrollHint}.</span></span>
         <span className="flex flex-wrap items-center gap-4">
           {children}
           <a href={src} target="_blank" rel="noopener" className="font-semibold text-yolk underline-offset-4 hover:underline">{fullSizeLabel} ↗</a>
         </span>
       </figcaption>
-    </figure>
+
+      <dialog ref={dialog} aria-label={alt} onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}
+        className="dialog-pop m-auto max-h-[92dvh] w-[min(96vw,1400px)] overflow-hidden rounded-2xl bg-[#363435] p-0 text-cream shadow-2xl backdrop:bg-black/70">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <p className="min-w-0 truncate text-sm text-cream/80">{caption}</p>
+          <button type="button" onClick={() => dialog.current?.close()} className="inline-flex h-10 shrink-0 items-center rounded-full bg-white/10 px-4 text-sm font-semibold hover:bg-white/20">{closeLabel}</button>
+        </div>
+        <div className="max-h-[calc(92dvh-4rem)] overflow-auto overscroll-contain" tabIndex={0}>
+          <Image src={src} alt="" width={width} height={height} sizes="2000px" className="block h-auto w-[max(100%,1500px)] max-w-none" />
+        </div>
+      </dialog>
+    </Reveal>
   );
 }

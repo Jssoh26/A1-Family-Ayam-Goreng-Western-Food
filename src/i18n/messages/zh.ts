@@ -29,6 +29,8 @@ export const zh: DeepPartial<Messages> = {
     stars: "5颗星中得{n}颗",
     loading: "加载中",
     viewFullSize: "查看大图",
+    enlarge: "点按或点击可放大菜单牌",
+    closeImage: "关闭",
     scrollSideways: "左右滑动查看更多",
   },
   lang: {

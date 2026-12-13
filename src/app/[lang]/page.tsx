@@ -235,7 +235,7 @@ export default async function HomePage({ params }: Props) {
           )}
           {showcase.length > 0 && (
             <MenuBoardBanner src="/brand/banners/a1-family-signature-dishes.webp" width={2000} height={483} alt={h.bannerAlt} caption={h.bannerCaption}
-              scrollHint={t.common.scrollSideways} fullSizeLabel={t.common.viewFullSize} className="mt-12">
+              scrollHint={t.common.scrollSideways} fullSizeLabel={t.common.viewFullSize} enlargeLabel={t.common.enlarge} closeLabel={t.common.closeImage} className="mt-12">
               <Link href={href("/menu")} className="font-semibold text-cream underline-offset-4 hover:underline">{h.bannerCta} →</Link>
             </MenuBoardBanner>
           )}

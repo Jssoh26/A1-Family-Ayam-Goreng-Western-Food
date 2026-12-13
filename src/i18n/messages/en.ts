@@ -24,6 +24,8 @@ export const en = {
     stars: "{n} out of 5 stars",
     loading: "Loading",
     viewFullSize: "View full size",
+    enlarge: "Tap or click to enlarge the menu board",
+    closeImage: "Close",
     scrollSideways: "Scroll sideways to see more",
   },
   lang: {

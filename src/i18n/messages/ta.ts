@@ -29,6 +29,8 @@ export const ta: DeepPartial<Messages> = {
     stars: "5-க்கு {n} நட்சத்திரங்கள்",
     loading: "ஏற்றப்படுகிறது",
     viewFullSize: "முழு அளவில் பார்க்க",
+    enlarge: "உணவுப்பட்டியல் பலகையைப் பெரிதாக்கத் தட்டவும் அல்லது கிளிக் செய்யவும்",
+    closeImage: "மூடு",
     scrollSideways: "மேலும் பார்க்கப் பக்கவாட்டில் நகர்த்தவும்",
   },
   lang: {
