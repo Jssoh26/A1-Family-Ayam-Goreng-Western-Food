@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ToastProvider } from "@/components/ui/Toast";
 import { cx } from "@/components/ui/styles";
-import { ChevronIcon, NavGlyph, PinIcon } from "./AdminIcons";
+import { ChevronIcon, NavGlyph, PinIcon, SignOutIcon } from "./AdminIcons";
 import { NAV_PIN_COOKIE, activeHref, type NavGroup } from "./nav";
 
 /** Remember only "the sidebar is pinned open" (no identifier) so the server can render the right width without a flash. */
@@ -97,9 +97,15 @@ function NavTree({ nav, path, expanded, user, logout, pinned, onPin, onNavigate 
             </button>
           )}
         </div>
-        <div className={cx("mt-3 flex gap-4 px-[0.35rem] text-xs transition-opacity duration-150", expanded ? "opacity-100 delay-75" : "pointer-events-none opacity-0")} aria-hidden={!expanded || undefined}>
-          <Link href="/" target="_blank" tabIndex={expanded ? 0 : -1} className="hover:underline">View website ↗</Link>
-          <form action={logout}><button tabIndex={expanded ? 0 : -1} className="hover:underline">Sign out</button></form>
+        <div className="relative mt-3 min-h-8 px-[0.35rem] text-xs">
+          {/* Collapsed rail: an always-visible icon so signing out never needs the sidebar to be opened. */}
+          <form action={logout} className={cx("absolute left-[0.35rem] top-0 transition-opacity duration-150", expanded ? "pointer-events-none opacity-0" : "opacity-100")} aria-hidden={expanded || undefined}>
+            <button tabIndex={expanded ? -1 : 0} aria-label="Sign out" title="Sign out" className="grid size-8 place-items-center rounded-lg text-cream/70 hover:bg-white/10 hover:text-cream"><SignOutIcon /></button>
+          </form>
+          <div className={cx("flex gap-4 pt-1 transition-opacity duration-150", expanded ? "opacity-100 delay-75" : "pointer-events-none opacity-0")} aria-hidden={!expanded || undefined}>
+            <Link href="/" target="_blank" tabIndex={expanded ? 0 : -1} className="hover:underline">View website ↗</Link>
+            <form action={logout}><button tabIndex={expanded ? 0 : -1} className="hover:underline">Sign out</button></form>
+          </div>
         </div>
       </div>
     </nav>

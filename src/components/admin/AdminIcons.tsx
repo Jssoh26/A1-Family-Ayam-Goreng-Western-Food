@@ -21,3 +21,6 @@ export const ChevronIcon = ({ className = "size-4" }: { className?: string }) =>
 export const PinIcon = ({ className = "size-4" }: { className?: string }) => (
   <svg {...base} className={className}><path d="M9 4h6l-1 5 3 3v1.500H7V12l3-3-1-5zM12 13.500V20" /></svg>
 );
+export const SignOutIcon = ({ className = "size-4" }: { className?: string }) => (
+  <svg {...base} className={className}><path d="M9 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h3M16 8l4 4-4 4M20 12H10" /></svg>
+);
