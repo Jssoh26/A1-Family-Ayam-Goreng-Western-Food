@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { FeaturedIn } from "@/components/site/FeaturedIn";
+import { Float } from "@/components/site/Float";
 import { FoodImage } from "@/components/site/FoodImage";
 import { GoogleReviewCard } from "@/components/site/GoogleReviews";
 import { OutletCard } from "@/components/site/OutletCard";
@@ -17,7 +18,6 @@ import { contentFor, englishFields, heritageFor, menuFor, promotionsFor } from "
 import { getPublicGoogleReviews } from "@/lib/google-reviews";
 import { getPublicInstagram } from "@/lib/instagram";
 import { InstagramFeed } from "@/components/site/InstagramFeed";
-import { HeroReel } from "@/components/site/HeroReel";
 import { PriceTag } from "@/components/site/MenuBrowser";
 import { getPublicHolidays, getPublicOutlets, getPublicReviews } from "@/lib/public-data";
 import { HOME_SLOTS, getPublicPopularity } from "@/lib/popularity";
@@ -60,7 +60,7 @@ export default async function HomePage({ params }: Props) {
   const since = info.registrationDate?.slice(0, 4);
   // "Our Most Popular Dishes": the six most-opened available main dishes of the
   // last 30 days (src/lib/popularity.ts). Places that real visits can't fill
-  // yet go to staff picks (dishes an admin marked "featured"), labelled as such.
+  // yet go to Chef’s Picks (dishes an admin marked "featured"), labelled as such.
   // Only if there are neither is it simply the first dishes on the menu.
   const byId = new Map(menu.items.map((i) => [i.id, i]));
   const ranked = popularity.home.flatMap((p) => {
@@ -106,10 +106,11 @@ export default async function HomePage({ params }: Props) {
 
       {/* ---------------- Hero ---------------- */}
       <section className="relative isolate overflow-hidden bg-charcoal text-cream" aria-labelledby="hero-title">
-        <Parallax speed={0.3} max={70} className="absolute inset-x-0 -top-20 -bottom-20 -z-20">
-          <Image src="/brand/menu-board-stall.jpg" alt="" fill priority sizes="100vw" className="object-cover opacity-35 blur-[2px]" />
-        </Parallax>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-charcoal/70 via-charcoal/80 to-charcoal" />
+        {/* Background layers: plain brand colours only (no photograph). Kept as its own container so a parallax backdrop can be dropped in later. */}
+        <div aria-hidden data-hero-backdrop className="absolute inset-0 -z-20 overflow-hidden">
+          <div className="absolute -right-24 top-1/2 size-[34rem] -translate-y-1/2 rounded-full bg-yolk/10 blur-3xl" />
+          <div className="absolute -left-32 -top-24 size-[22rem] rounded-full bg-leaf/10 blur-3xl" />
+        </div>
         <div className="safe-x mx-auto grid max-w-6xl items-center gap-10 py-16 sm:py-24 md:grid-cols-[1.25fr_1fr] md:py-28">
           <div className="animate-rise">
             <p lang={hero?.eyebrow ? enLang("eyebrow") : undefined} className="text-xs font-bold uppercase tracking-[0.25em] text-yolk sm:text-sm">{hero?.eyebrow ?? brand?.supporting}</p>
@@ -131,10 +132,15 @@ export default async function HomePage({ params }: Props) {
               </p>
             )}
           </div>
-          <div className="relative mx-auto w-full max-w-md animate-fade md:max-w-none">
-            <div className="absolute -inset-6 -z-10 rounded-full bg-yolk/20 blur-3xl" aria-hidden />
-            <HeroReel caption={h.heroCaption} pauseLabel={h.pause} playLabel={h.play} />
-          </div>
+          <Parallax speed={-0.08} max={40} className="relative mx-auto w-64 sm:w-80 md:w-full md:max-w-md">
+            <div className="animate-fade">
+              <div className="absolute -inset-6 -z-10 rounded-full bg-yolk/25 blur-3xl" aria-hidden />
+              <Float amplitude="md">
+                <Image src="/brand/a1-family-ayam-goreng-logo.png" alt={h.mascotAlt} width={400} height={400} priority sizes="(min-width: 768px) 448px, 320px"
+                  className="w-full rounded-[2rem] shadow-2xl ring-4 ring-yolk/40" />
+              </Float>
+            </div>
+          </Parallax>
         </div>
         {brand && (
           <div className="border-t border-white/10 bg-black/30">
@@ -197,7 +203,7 @@ export default async function HomePage({ params }: Props) {
                           {fmt(h.rankBadge, { n: rank })}
                         </span>
                       )}
-                      {pick && <span className="absolute left-3 top-3 rounded-full bg-leaf-deep px-3 py-1 text-xs font-semibold text-white shadow">{t.menu.staffPick}</span>}
+                      {pick && <span className="absolute left-3 top-3 rounded-full bg-leaf-deep px-3 py-1 text-xs font-semibold text-white shadow">{t.menu.chefPick}</span>}
                     </div>
                     <div className="flex flex-1 flex-col p-5">
                       <div className="flex items-start justify-between gap-3">

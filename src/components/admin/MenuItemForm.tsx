@@ -34,8 +34,8 @@ export function MenuItemForm({ action, item, categories, isNew }: {
         <TextArea label="Source / review note (internal)" name="source_note" maxLength={600} rows={2} defaultValue={v("source_note")} className="sm:col-span-2"
           hint="Where the details came from and what still needs checking. Never shown on the website." />
         <Checkbox label="Available today" name="is_available" defaultChecked={item ? Boolean(item.is_available) : true} hint="Untick to show “Sold out / unavailable”" />
-        <Checkbox label="Staff pick" name="is_featured" defaultChecked={Boolean(item?.is_featured)}
-          hint="Labelled “Staff pick”. Fills empty places in the homepage’s most popular dishes until enough visits are recorded." />
+        <Checkbox label="Chef's Pick" name="is_featured" defaultChecked={Boolean(item?.is_featured)}
+          hint="Labelled “Chef’s Pick” on the website. You choose these by hand; they don’t affect the click-based ranking, and only fill empty places in the homepage’s most popular dishes until enough visits are recorded." />
         <Checkbox label="Needs owner verification" name="needs_verification" defaultChecked={item ? Boolean(item.needs_verification) : true} hint="Internal flag: details not yet confirmed by the owner" />
       </div>
     </ActionForm>

@@ -15,6 +15,8 @@
   --color-line: #e8dcc2;
   --color-yolk: #ffd23f;
   --color-yolk-deep: #f4b400;
+  /* Darker, saturated gold for text on light backgrounds (5.3:1 on white); yolk stays for fills and dark backgrounds. */
+  --color-gold: #946000;
   --color-leaf: #2f8f3a;
   --color-leaf-deep: #1f6b2a;
   --color-chili: #d8452b;
@@ -73,6 +75,12 @@ body {
 .js-reveal .reveal[data-reveal="scale"] { transform: scale(.96); }
 .js-reveal .reveal.is-visible { opacity: 1; transform: none; }
 
+/* Decorative float (components/site/Float.tsx): transform-only, paused while off screen. */
+@keyframes float-y { 0%, 100% { transform: translateY(0) rotate(-0.6deg); } 50% { transform: translateY(var(--float-dy, -10px)) rotate(0.6deg); } }
+.float-loop { animation: float-y 6.5s ease-in-out infinite; animation-play-state: paused; }
+.float-loop[data-on] { animation-play-state: running; }
+.float-loop[data-amp="md"] { --float-dy: -16px; }
+
 /* Small UI motions (admin dialogs, toasts, panels). Disabled by the reduced-motion rule below. */
 @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -89,6 +97,7 @@ body {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .js-reveal .reveal, .reveal { opacity: 1 !important; transform: none !important; }
   .will-change-transform { transform: none !important; }
+  .float-loop { animation: none !important; }
 }
 
 /* Admin tables scroll horizontally on small screens instead of overflowing the page */

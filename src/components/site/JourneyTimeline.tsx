@@ -84,7 +84,7 @@ export function JourneyTimeline({ entries, tone = "light", labels }: { entries: 
                   )}
                 </figure>
               ) : (
-                <p aria-hidden className={`hidden font-display text-7xl font-bold leading-none tracking-tight md:block lg:text-8xl ${dark ? "text-white/10" : "text-charcoal/10"} transition-colors duration-700 group-data-[passed]/ms:text-yolk/70`}>
+                <p aria-hidden className={`hidden font-display text-7xl font-bold leading-none tracking-tight md:block lg:text-8xl ${dark ? "text-white/10 group-data-[passed]/ms:text-yolk/70" : "text-gold/40 group-data-[passed]/ms:text-gold"} transition-colors duration-700`}>
                   {t.dateLabel === "Today" ? labels.today : t.year}
                 </p>
               )}
@@ -92,7 +92,7 @@ export function JourneyTimeline({ entries, tone = "light", labels }: { entries: 
 
             {/* Text side */}
             <Reveal variant={right ? "left" : "right"} delay={80} className={right ? "md:order-1 md:text-right" : ""}>
-              <p className={`text-sm font-bold uppercase tracking-[0.18em] ${dark ? "text-yolk" : "text-chili"}`}>{label}</p>
+              <p className={`text-sm font-bold uppercase tracking-[0.18em] ${dark ? "text-yolk" : "text-gold"}`}>{label}</p>
               <h3 className={`mt-1 font-display text-2xl font-bold sm:text-3xl ${dark ? "text-cream" : "text-charcoal"}`}>{t.title}</h3>
               <p className={`mt-3 leading-relaxed ${dark ? "text-cream/75" : "text-ink/85"}`}>{t.body}</p>
               {t.sourceUrl && (

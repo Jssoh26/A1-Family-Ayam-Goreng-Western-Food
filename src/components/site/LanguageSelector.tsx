@@ -42,7 +42,8 @@ function Option({ l, current, pathname, onPick, className }: { l: Locale; curren
 }
 
 /** Compact button + list for the header. */
-export function LanguageMenu({ className }: { className?: string }) {
+/** `light`: the header is white with dark text; otherwise dark with light text. Size and shape are identical. */
+export function LanguageMenu({ className, light = false }: { className?: string; light?: boolean }) {
   const { locale, t } = useI18n();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -65,8 +66,9 @@ export function LanguageMenu({ className }: { className?: string }) {
     <div ref={wrap} className={cx("relative", className)}>
       <button ref={btn} type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((v) => !v)}
         aria-label={`${t.lang.label}: ${LOCALE_NAMES[locale]}. ${t.lang.choose}`}
-        className={cx("inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-semibold sm:px-3 text-cream ring-1 ring-white/15 transition-colors hover:bg-white/10",
-          open && "bg-white/10")}>
+        className={cx("inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-semibold ring-1 transition-colors duration-300 sm:px-3",
+          light ? "text-charcoal ring-charcoal/20 hover:bg-charcoal/5" : "text-cream ring-white/15 hover:bg-white/10",
+          open && (light ? "bg-charcoal/5" : "bg-white/10"))}>
         <svg aria-hidden viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6">
           <circle cx="10" cy="10" r="7.5" /><path d="M2.5 10h15M10 2.5c2.2 2.3 3.2 4.8 3.2 7.5s-1 5.2-3.2 7.5c-2.2-2.3-3.2-4.8-3.2-7.5s1-5.2 3.2-7.5z" />
         </svg>

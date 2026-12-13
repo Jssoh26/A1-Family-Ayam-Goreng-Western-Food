@@ -107,7 +107,7 @@ export function publicRankings(stats: DishStat[]): PublicPopularity {
 /**
  * Public rankings for the last 30 days. Cached for 10 minutes (and refreshed
  * when the menu changes), so the homepage never waits on the calculation.
- * Never throws: if anything goes wrong the site shows staff picks instead.
+ * Never throws: if anything goes wrong the site shows Chef’s Picks instead.
  */
 export const getPublicPopularity = unstable_cache(
   async (): Promise<PublicPopularity> => {

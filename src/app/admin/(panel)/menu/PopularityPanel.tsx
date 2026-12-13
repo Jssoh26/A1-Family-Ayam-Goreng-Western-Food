@@ -53,7 +53,7 @@ export function PopularityPanel({ period, stats, trend, course, categoryName, sp
       </Panel>
       <p className="mt-3 text-xs text-muted">
         The homepage shows the six most-opened <em>main</em> dishes of the last {PUBLIC_WINDOW_DAYS} days that are published and available and
-        have at least {MIN_OPENS} opens from at least {MIN_VISITS} different visits; staff picks (featured dishes) fill any empty places. Side
+        have at least {MIN_OPENS} opens from at least {MIN_VISITS} different visits; Chef’s Picks (dishes marked in the dish form) fill any empty places. Side
         dishes are ranked among themselves on the menu page. Ties go to more visits, then the most recent open.
       </p>
     </details>

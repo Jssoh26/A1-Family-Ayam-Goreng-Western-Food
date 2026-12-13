@@ -18,20 +18,21 @@ const NAV = [
   { href: "/contact", key: "contact" },
 ] as const;
 
-/** Scroll distance (px) at which the bar collapses, and the smaller one at which it expands again (avoids flicker). */
-const COLLAPSE_AT = 96;
-const EXPAND_AT = 40;
+/** Scroll distance (px) at which the bar turns dark, and the smaller one at which it turns white again (the gap avoids flicker). */
+const DARK_AT = 64;
+const LIGHT_AT = 24;
 
 /**
- * Public navigation with two states:
- * - expanded (top of the page, wide screens): logo, links and a menu button;
- * - collapsed (after scrolling, and always on small screens): logo and menu button only.
- * The bar keeps the same height in both states, so nothing below it moves. The menu
- * button opens a panel that closes on outside click, Escape, or choosing a link.
+ * Public navigation. At the top of the page it is white with dark text; once the page
+ * is scrolled it fades to the dark bar with light text. ONLY colours change: the
+ * height, logo, name, links, language button and menu button keep exactly the same
+ * size and position in both states, so nothing jumps and nothing below moves.
+ * Inline links show on wide screens; everywhere there is a menu button that opens a
+ * panel (closes on outside click, Escape, or choosing a link).
  */
 export function SiteHeader({ instagram, facebook }: { instagram?: string | null; facebook?: string | null }) {
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const { t, href } = useI18n();
   const path = splitLocale(pathname).path;
@@ -58,7 +59,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const y = window.scrollY;
-        setCollapsed((c) => (c ? y > EXPAND_AT : y > COLLAPSE_AT));
+        setScrolled((d) => (d ? y > LIGHT_AT : y > DARK_AT));
       });
     };
     onScroll();
@@ -87,32 +88,35 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
   }, [open, close]);
 
   const isActive = (base: string) => path === base || path.startsWith(base + "/");
+  // The panel is dark, so the bar is dark while it is open.
+  const dark = scrolled || open;
 
   return (
-    <header ref={headerRef} data-collapsed={collapsed || undefined}
-      className={cx("sticky top-0 z-40 transition-[background-color,box-shadow] duration-300",
-        collapsed || open ? "bg-charcoal/95 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.55)] backdrop-blur-md" : "bg-charcoal")}>
+    <header ref={headerRef} data-theme={dark ? "dark" : "light"}
+      className={cx("sticky top-0 z-40 transition-[background-color,color,box-shadow] duration-300 ease-out",
+        dark ? "bg-charcoal/95 text-cream shadow-[0_8px_30px_-12px_rgb(0_0_0/0.55)] backdrop-blur-md" : "bg-white text-charcoal shadow-[0_1px_0_0_rgb(29_26_22/0.08)]")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-yolk focus:px-3 focus:py-2 focus:text-charcoal">{t.common.skipToContent}</a>
-      <div className="safe-x mx-auto flex h-16 max-w-6xl items-center gap-2 sm:h-[4.5rem] sm:gap-4">
-        <Link href={href("/")} className="group flex min-w-0 shrink items-center gap-2 text-cream min-[400px]:gap-3" aria-label={t.common.homeAria}>
+      <div className="safe-x mx-auto flex h-16 max-w-7xl items-center gap-2 sm:h-[4.5rem] sm:gap-4">
+        <Link href={href("/")} className="group flex min-w-0 shrink items-center gap-2.5 min-[400px]:gap-3" aria-label={t.common.homeAria}>
           <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={44} height={44} priority
-            className={cx("rounded-full ring-2 ring-yolk/70 transition-transform max-[359px]:size-9 duration-300 group-hover:rotate-[-6deg]", collapsed && "scale-90")} />
-          <span className={cx("origin-left leading-tight transition-transform duration-300", collapsed && "scale-95")}>
-            <span className="block font-display text-lg font-bold tracking-tight max-[359px]:text-base">A1 Family</span>
-            <span className="block whitespace-nowrap text-[0.62rem] uppercase tracking-[0.06em] text-yolk max-[359px]:tracking-normal min-[400px]:text-[0.7rem] min-[400px]:tracking-[0.18em]" lang="ms">Ayam Goreng &amp; Western</span>
+            className={cx("size-11 shrink-0 rounded-full ring-2 transition-[transform,--tw-ring-color] duration-300 max-[359px]:size-9 group-hover:rotate-[-6deg]", dark ? "ring-yolk/70" : "ring-yolk-deep")} />
+          {/* The full name. Two lines on phones (so it never shrinks to unreadable), one line from 640px. */}
+          <span className="min-w-0 leading-tight sm:flex sm:items-baseline sm:gap-2.5">
+            <span className="block whitespace-nowrap font-display text-lg font-bold tracking-tight max-[359px]:text-base">A1 Family</span>
+            <span lang="ms" className={cx("block whitespace-nowrap text-[0.6rem] font-semibold uppercase tracking-[0.06em] transition-colors duration-300 min-[400px]:text-[0.68rem] min-[400px]:tracking-[0.1em] sm:text-[0.72rem] sm:tracking-[0.12em]",
+              dark ? "text-yolk" : "text-gold")}>Ayam Goreng &amp; Western Food</span>
           </span>
         </Link>
 
-        {/* Expanded state only: inline links (wide screens). Hidden and inert when collapsed, so they can't be tabbed to. */}
-        <nav aria-label={t.nav.main} inert={collapsed || undefined} aria-hidden={collapsed || undefined}
-          className={cx("ml-auto hidden transition-[opacity,transform] duration-300 lg:block",
-            collapsed ? "pointer-events-none -translate-y-1 opacity-0" : "opacity-100")}>
-          <ul className="flex items-center gap-1">
+        {/* Inline links on wide screens. They stay in place and keep their size when the bar changes colour. */}
+        <nav aria-label={t.nav.main} className="ml-auto hidden xl:block">
+          <ul className="flex items-center gap-0.5">
             {nav.map((n) => (
               <li key={n.href}>
                 <Link href={n.href} aria-current={isActive(n.base) ? "page" : undefined}
-                  className={cx("rounded-full px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors",
-                    isActive(n.base) ? "bg-yolk text-charcoal" : "text-cream/85 hover:bg-white/10 hover:text-cream")}>
+                  className={cx("rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-300",
+                    isActive(n.base) ? "bg-yolk text-charcoal"
+                      : dark ? "text-cream/85 hover:bg-white/10 hover:text-cream" : "text-charcoal/80 hover:bg-charcoal/5 hover:text-charcoal")}>
                   {n.label}
                 </Link>
               </li>
@@ -120,10 +124,11 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
           </ul>
         </nav>
 
-        <LanguageMenu className="ml-auto shrink-0 lg:ml-2" />
+        <LanguageMenu light={!dark} className="ml-auto shrink-0 xl:ml-2" />
         <button ref={buttonRef} type="button"
-          className={cx("inline-flex size-11 shrink-0 items-center justify-center rounded-full text-cream ring-1 ring-white/15 transition-colors hover:bg-white/10",
-            open && "bg-yolk text-charcoal ring-yolk hover:bg-yolk")}
+          className={cx("inline-flex size-11 shrink-0 items-center justify-center rounded-full ring-1 transition-colors duration-300",
+            open ? "bg-yolk text-charcoal ring-yolk hover:bg-yolk"
+              : dark ? "text-cream ring-white/15 hover:bg-white/10" : "text-charcoal ring-charcoal/20 hover:bg-charcoal/5")}
           aria-expanded={open} aria-controls="site-menu" aria-label={open ? t.nav.close : t.nav.open}
           onClick={() => setOpen((v) => !v)}>
           <span className="relative block h-3.5 w-5" aria-hidden>
@@ -138,7 +143,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
       <div ref={panelRef} id="site-menu" role="region" aria-label={t.nav.panel} inert={!open || undefined}
         className={cx("absolute inset-x-0 top-full origin-top border-t border-white/10 bg-charcoal shadow-2xl transition-[opacity,transform,visibility] duration-300",
           open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0")}>
-        <div className="safe-x mx-auto max-h-[calc(100dvh-4rem)] max-w-6xl overflow-y-auto pt-3 pb-6 sm:pt-5 sm:pb-8">
+        <div className="safe-x mx-auto max-h-[calc(100dvh-4rem)] max-w-7xl overflow-y-auto pt-3 pb-6 sm:pt-5 sm:pb-8">
           <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3 lg:gap-2">
             {nav.map((n, i) => (
               <li key={n.href} style={{ transitionDelay: open ? `${60 + i * 35}ms` : "0ms" }}

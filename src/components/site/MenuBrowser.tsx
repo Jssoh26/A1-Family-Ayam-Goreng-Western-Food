@@ -175,7 +175,7 @@ export function MenuCard({ item, rank }: { item: PublicMenuItem; rank?: number }
         <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
           {!item.isAvailable && <span className="rounded-full bg-charcoal px-2.5 py-0.5 text-xs font-semibold text-cream">{t.menu.unavailable}</span>}
           {rank && <span className="rounded-full bg-chili px-2.5 py-0.5 text-xs font-semibold text-white">{fmt(t.menu.mostViewed, { n: rank })}</span>}
-          {item.isFeatured && <span className="rounded-full bg-leaf/12 px-2.5 py-0.5 text-xs font-semibold text-leaf-deep">{t.menu.staffPick}</span>}
+          {item.isFeatured && <span className="rounded-full bg-leaf/12 px-2.5 py-0.5 text-xs font-semibold text-leaf-deep">{t.menu.chefPick}</span>}
           {item.tags.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-cream-deep px-2.5 py-0.5 text-xs font-medium text-ink">{t}</span>)}
         </div>
       </div>
