@@ -66,7 +66,7 @@ export function SearchBox({ placeholder = "Search…", label = "Search", name = 
     timer.current = setTimeout(() => { if (v.trim() !== urlValue) navigate({ [name]: v.trim() || null }); }, 350);
   }
   return (
-    <label className="block w-full text-xs font-semibold text-muted sm:w-64">{label}
+    <label className="block w-full text-xs font-semibold text-muted sm:w-80">{label}
       <span className="relative mt-1 block">
         <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" strokeLinecap="round" /></svg>
         <input
@@ -76,7 +76,7 @@ export function SearchBox({ placeholder = "Search…", label = "Search", name = 
             if (e.key === "Enter") { e.preventDefault(); if (timer.current) clearTimeout(timer.current); navigate({ [name]: value.trim() || null }); }
             if (e.key === "Escape" && value) { e.preventDefault(); setValue(""); schedule(""); }
           }}
-          className={cx(input, "py-2 pr-16 pl-9 font-normal [&::-webkit-search-cancel-button]:hidden")}
+          className={cx(input, "py-2 pl-9 font-normal [&::-webkit-search-cancel-button]:hidden", value || pending ? "pr-14" : "pr-3")}
         />
         <span className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
           {pending && <span role="status" aria-label="Loading results" className="size-4 animate-spin rounded-full border-2 border-leaf border-t-transparent" />}
@@ -96,8 +96,8 @@ export function FilterSelect({ name, label, options, allLabel = "All" }: {
 }) {
   const { navigate, params } = useListNav();
   return (
-    <label className="block w-[calc(50%-0.375rem)] text-xs font-semibold text-muted sm:w-auto">{label}
-      <select value={params.get(name) ?? ""} onChange={(e) => navigate({ [name]: e.target.value || null })} className={cx(input, "mt-1 py-2 pr-8 font-normal sm:max-w-52")}>
+    <label className="block w-full text-xs font-semibold text-muted sm:w-auto">{label}
+      <select value={params.get(name) ?? ""} onChange={(e) => navigate({ [name]: e.target.value || null })} className={cx(input, "mt-1 py-2 pr-8 font-normal sm:min-w-44 sm:max-w-72")}>
         {allLabel !== null && <option value="">{allLabel}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -109,7 +109,7 @@ export function FilterSelect({ name, label, options, allLabel = "All" }: {
 export function FilterDate({ name, label }: { name: string; label: string }) {
   const { navigate, params } = useListNav();
   return (
-    <label className="block w-[calc(50%-0.375rem)] text-xs font-semibold text-muted sm:w-auto">{label}
+    <label className="block w-full text-xs font-semibold text-muted sm:w-auto">{label}
       <input type="date" value={params.get(name) ?? ""} onChange={(e) => navigate({ [name]: e.target.value || null })} className={cx(input, "mt-1 py-2 font-normal")} />
     </label>
   );

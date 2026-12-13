@@ -63,14 +63,14 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           {s.permissions.has("data.export") && <a className={button("light", "sm")} href={`/api/admin/export/expenses?format=xlsx&${exportQs}`}>Export Excel</a>}
           {s.permissions.has("data.export") && <a className={button("light", "sm")} href={`/api/admin/export/expenses?format=csv&${exportQs}`}>Export CSV</a>}
         </>} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <AdminList
           create={canCreate ? { label: "Add expense", title: "Add an expense", form: (
             <ExpenseCreateForm action={createExpenseAction} categories={activeCats} suppliers={sups} payments={pays}
               outlets={outlets.map((o) => ({ value: o.id, label: o.name }))} canAttach={s.permissions.has("documents.upload")} />
           ) } : undefined}
           toolbar={<>
-            <SearchBox placeholder="Description, expense or invoice no." />
+            <SearchBox placeholder="Description or invoice no." />
             <PeriodSelect />
             <FilterSelect name="outlet" label="Outlet" allLabel="All outlets" options={outlets.map((o) => ({ value: o.id, label: o.name }))} />
             <FilterSelect name="category" label="Category" options={cats} />

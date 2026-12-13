@@ -44,7 +44,7 @@ export default async function SecurityPage() {
         <Stat label="Active sessions" value={c.sessions as number} />
         <Stat label="Access denied (7 days)" value={c.denied7 as number} />
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <Panel title="Controls">
           <ul className="divide-y divide-line/60 text-sm">
             <Check ok={requireMfa !== false} label="Two-factor authentication required for admins" detail={requireMfa === false ? "Turn this back on in Settings" : undefined} />

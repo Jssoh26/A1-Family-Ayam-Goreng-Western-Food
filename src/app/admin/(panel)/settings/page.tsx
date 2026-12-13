@@ -1,7 +1,7 @@
 import { PageHeader, Panel } from "@/components/admin/Page";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { Badge } from "@/components/ui/Badge";
-import { Checkbox, Field, Select } from "@/components/ui/Field";
+import { Checkbox, Field, Select, TextArea } from "@/components/ui/Field";
 import { requirePage } from "@/lib/auth/guard";
 import { db } from "@/lib/db";
 import { fmtDateTime } from "@/lib/format";
@@ -60,7 +60,10 @@ export default async function SettingsPage() {
                     <input type="hidden" name="key" value={it.key} /><input type="hidden" name="kind" value={it.kind} />
                     {it.kind === "bool" ? <Checkbox label={it.label} name="value" defaultChecked={v === true} hint={it.hint} />
                       : it.kind === "select" ? <Select label={it.label} name="value" options={it.options!} defaultValue={String(v ?? "")} />
-                      : <Field label={it.label} name="value" type={it.kind === "number" ? "number" : "text"} defaultValue={v === null || v === undefined ? "" : String(v)} hint={it.hint} />}
+                      : it.kind !== "number" && typeof v === "string" && v.length > 60
+                        // Long wording (e.g. a notice) gets room to wrap instead of being cut off in a one-line box.
+                        ? <TextArea label={it.label} name="value" rows={3} defaultValue={v} hint={it.hint} />
+                        : <Field label={it.label} name="value" type={it.kind === "number" ? "number" : "text"} defaultValue={v === null || v === undefined ? "" : String(v)} hint={it.hint} />}
                     {it.key.startsWith("contact.") || it.key.startsWith("social.") ? <Checkbox label="Owner has verified this" name="is_verified" defaultChecked={Boolean(r?.is_verified)} /> : <input type="hidden" name="is_verified" value={r?.is_verified ? "on" : ""} />}
                     {r && <p className="text-xs text-muted">{r.is_verified ? <Badge tone="green">verified</Badge> : <Badge tone="yellow">unverified</Badge>} Updated {fmtDateTime(r.updated_at as Date)}{r.full_name ? ` by ${r.full_name}` : ""}</p>}
                   </ActionForm>

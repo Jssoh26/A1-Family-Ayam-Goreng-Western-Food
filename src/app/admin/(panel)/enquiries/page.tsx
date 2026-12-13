@@ -37,7 +37,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Customer enquiries" description="Messages from the website contact form. Personal data here is protected under the PDPA, so use it only to reply. Closed and spam enquiries are deleted automatically after 2 years." />
       <AdminList toolbar={<>
-        <SearchBox placeholder="Name, email, topic or message" />
+        <SearchBox placeholder="Name, email or message" />
         <FilterSelect name="status" label="Status" options={[{ value: "new", label: "New" }, { value: "in_progress", label: "In progress" }, { value: "closed", label: "Closed" }, { value: "spam", label: "Spam" }]} />
         <ClearFilters keys={["q", "status", "sort", "dir"]} />
       </>}>

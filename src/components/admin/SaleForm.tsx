@@ -73,16 +73,16 @@ export function SaleForm({ action, menu, outlets, payments, defaults, extra, sub
                     onChange={(e) => update(l.key, { name: e.target.value })} />
                 )}
               </div>
-              <div className="col-span-4 sm:col-span-2">
+              <div className="col-span-6 sm:col-span-2">
                 <label className="text-xs font-semibold text-muted" htmlFor={`qty-${l.key}`}>Qty</label>
                 <input id={`qty-${l.key}`} inputMode="decimal" value={l.quantity} className={input} onChange={(e) => update(l.key, { quantity: e.target.value })} />
               </div>
-              <div className="col-span-4 sm:col-span-2">
+              <div className="col-span-6 sm:col-span-2">
                 <label className="text-xs font-semibold text-muted" htmlFor={`price-${l.key}`}>Unit price $</label>
                 <input id={`price-${l.key}`} inputMode="decimal" value={l.unitPrice} placeholder="0.00" className={input} onChange={(e) => update(l.key, { unitPrice: e.target.value })} />
               </div>
-              <div className="col-span-3 text-right text-sm tabular-nums sm:col-span-2">{money(Math.round(cents(l.unitPrice) * Number(l.quantity || 0)))}</div>
-              <div className="col-span-1 text-right">
+              <div className="col-span-9 text-right text-sm tabular-nums sm:col-span-2">{money(Math.round(cents(l.unitPrice) * Number(l.quantity || 0)))}</div>
+              <div className="col-span-3 text-right sm:col-span-1">
                 <button type="button" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
                   className="rounded-lg px-2 py-2 text-danger hover:bg-danger/10 disabled:opacity-30" aria-label={`Remove item ${idx + 1}`}>✕</button>
               </div>

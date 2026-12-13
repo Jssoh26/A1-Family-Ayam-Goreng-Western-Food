@@ -137,6 +137,13 @@ Open each outlet, confirm or correct the details and opening hours, add the Goog
   - Dish names, prices, addresses and promotion codes are never translated. Promotion terms, the Privacy Policy and the Terms stay in English.
 - **Enquiries:** contact-form messages. Opening one is logged, because it contains personal data. Set the status as you handle it.
 
+## Finding your way around (sidebar)
+
+- The left sidebar is grouped: **Overview**, **Money**, **Menu & food**, **Business**, **Website** and **System**. Click a group to open or close it; the page you are on keeps its group open and highlighted.
+- On a computer it rests as a narrow icon strip so pages get the full width. It opens when you hover it or tab into it. The pin button at the bottom keeps it open (the choice is remembered in this browser).
+- On a phone or tablet, tap **Menu** at the top to open the sidebar as a drawer; tap outside it or press Esc to close.
+- You only see the links your role is allowed to use. Hiding a link is a convenience: the server checks permission on every page and action regardless.
+
 ## Users, audit log, security
 
 - **Users & roles** (admins):

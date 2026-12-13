@@ -43,10 +43,10 @@ export function OutletForm({ action, outlet }: { action: (p: ActionResult | null
           {DAY_NAMES.map((d, i) => {
             const h = hours.find((x) => x.day === i);
             return (
-              <div key={d} className="grid grid-cols-[6rem_1fr_1fr_auto] items-center gap-2 text-sm">
-                <span className="font-semibold">{d}</span>
-                <input aria-label={`${d} opens`} type="time" name={`open_${i}`} defaultValue={h?.open ?? ""} className="rounded-lg border border-line px-2 py-1.5" />
-                <input aria-label={`${d} closes`} type="time" name={`close_${i}`} defaultValue={h?.close ?? ""} className="rounded-lg border border-line px-2 py-1.5" />
+              <div key={d} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-sm sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <span className="col-span-2 font-semibold sm:col-span-1">{d}</span>
+                <input aria-label={`${d} opens`} type="time" name={`open_${i}`} defaultValue={h?.open ?? ""} className="min-w-0 rounded-lg border border-line px-2 py-1.5" />
+                <input aria-label={`${d} closes`} type="time" name={`close_${i}`} defaultValue={h?.close ?? ""} className="min-w-0 rounded-lg border border-line px-2 py-1.5" />
                 <label className="flex items-center gap-1"><input type="checkbox" name={`closed_${i}`} defaultChecked={h ? h.closed : true} className="accent-leaf" /> Closed</label>
               </div>
             );

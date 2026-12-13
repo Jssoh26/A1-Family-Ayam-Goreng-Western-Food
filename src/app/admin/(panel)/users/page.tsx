@@ -49,7 +49,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <Field label="Full name" name="full_name" required maxLength={120} />
               <Field label="Email" name="email" type="email" required maxLength={254} />
               <Select label="Role" name="role" defaultValue="staff" options={[{ value: "staff", label: "Staff" }, { value: "admin", label: "Admin" }, { value: "user", label: "User (no admin access)" }]} />
-              <Select label="How they get access" name="method" options={[{ value: "invite", label: "Invitation link (they choose a password)" }, { value: "temp_password", label: "Temporary password (must change at first sign-in)" }]} />
+              <Select label="How they get access" name="method" options={[{ value: "invite", label: "Invitation link" }, { value: "temp_password", label: "Temporary password" }]} />
             </div>
           </SecretResultForm>
         ) }}

@@ -52,7 +52,7 @@ export function Pagination({ info, noun = "record" }: { info: PageInfoProps; nou
             if (n >= 1 && n <= pages) { navigate({ page: String(n) }, { push: true }); setJump(""); }
           }}>
             <label className="sr-only" htmlFor="jump-page">Go to page</label>
-            <input id="jump-page" type="number" min={1} max={pages} value={jump} onChange={(e) => setJump(e.target.value)} placeholder="Page" className={cx(input, "h-9 w-20 py-1 text-sm")} />
+            <input id="jump-page" type="number" min={1} max={pages} value={jump} onChange={(e) => setJump(e.target.value)} placeholder="Page" className={cx(input, "h-9 w-24! min-w-24 px-2.5 py-1 text-sm")} />
             <button className={cx(linkCls, "font-semibold")} type="submit">Go</button>
           </form>
         )}

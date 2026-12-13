@@ -40,6 +40,7 @@ To report a vulnerability, contact the business privately (see the Contact page)
 - **Every** admin page, Server Action and API route checks permissions on the server: `requirePage`, `requireAction` and `requireApi` in `src/lib/auth/guard.ts`. Hiding navigation items is cosmetic only.
 - `src/proxy.ts` redirects visitors with no session cookie away from `/admin` as a convenience. It is **not** the security boundary.
 - Denied attempts are written to the audit log and appear on `/admin/security`.
+- The admin sidebar remembers whether it is pinned open in a cookie `a1_admin_nav` (path `/admin`, value `pinned`, one year). It holds no identity, session or permission data and grants nothing.
 
 ## Request protection
 

@@ -394,3 +394,34 @@ Brief: put every dish from the owner's photo ZIP (`A1_family_dish_items.zip`, 24
 - Visitors who decline analytics aren't counted, so counts understate real interest.
 - Tracking is deliberately not unbeatable (see SECURITY.md); it is a popularity signal, not sales.
 - Prices are still missing for all dishes, including the 17 new ones. The new dishes need the owner's confirmation before relying on them.
+
+## 2026-12-15: UI/UX refinement, motion, branding, admin sidebar and forms
+
+Code only. No database migration and no new environment variable. Production was not touched.
+
+### Findings worth knowing (so nobody goes looking for what was never there)
+
+- **White navbar:** no earlier version of the site ever had a white navbar at the top (checked in git history). It was built to the brief, not restored.
+- **Our Journey:** the scroll-driven timeline code is unchanged since commit `04e1c46` (only translated labels differ). There was no different earlier version to restore. What changed is contrast: year numbers and date labels use the darker gold `#946000` (5.3:1 on white).
+- **Mascot:** no image-generation tool was available, so no new smiling illustration was drawn. The existing round badge version of the logo is used (hero uses the full logo image, contact page uses the badge with a speech bubble). A custom smiling mascot needs a designer or an image tool.
+
+### Customer site
+
+- **Navbar** (`SiteHeader.tsx`): white with dark text at the top, dark with light text once scrolled past 64px (back to white under 24px, so it never flickers). Heights, logo size, name and selector are identical in both states; only colours change (300 ms). The full name "A1 Family Ayam Goreng & Western Food" is never truncated: two lines on phones, one line from 640px; inline links appear from 1280px, the hamburger below that.
+- **Hero:** mascot-based hero restored on a plain brand backdrop (no stall photo). `HeroReel` (video) was removed from the page; its files in `public/brand/hero/` are kept but unused. The backdrop container is marked `data-hero-backdrop` for a future parallax image.
+- **Menu board:** one artwork (`/brand/banners/a1-family-signature-dishes.webp`) on home and menu pages, with a scroll reveal, a sideways-scrolling strip on small screens, and a click-to-enlarge dialog (Esc, Close button or backdrop closes it). "View full size" is kept.
+- **Chef's Pick:** the featured badge was renamed from "Staff pick" in all four languages and in the admin. The flag is still `is_featured`; popularity rank badges ("No. n") stay separate.
+- **Motion:** `Reveal` on section headings, dish cards and footer; `Float` for gentle loops; a progress line and section dots on the home page (large screens); a desktop-only cursor ring. All of it stops under `prefers-reduced-motion`; the ring never shows on touch devices; nothing intercepts scrolling.
+- **Home sections** have ids and a minimum height of about one screen on large displays only (`.screen-section`), never a fixed 100vh.
+- zh/ms/ta wording for the new strings is an unreviewed draft: have fluent speakers check it.
+
+### Admin
+
+- **Sidebar** (`AdminShell.tsx`, `nav.ts`, `AdminIcons.tsx`): grouped into Overview, Money, Menu & food, Business, Website and System using only real pages. Collapsed icon rail by default; opens on hover, keyboard focus or pin (cookie `a1_admin_nav`, value `pinned`). Below 1024px it is a drawer. The nested scrollbar is gone. Permission filtering is unchanged and still server-checked; hiding links is not authorisation.
+- **Forms and filters:** shared `input` class no longer overflows its container; search boxes, filter selects and the pagination jump box were resized; filter selects are full width on phones; Outlet opening hours, Sale item rows, Expenses and Security layouts no longer overflow at 375px; long Settings values use a text area.
+
+### Owner actions
+
+1. Run SQL files 3 and 4 from the previous release if not already done: `20261214000002_menu_photos.sql`, then `20261214000003_dish_catalogue.sql`.
+2. Have the zh/ms/ta wording reviewed.
+3. Deploy only when ready: merging to `main` triggers Vercel. This branch has not been merged.
