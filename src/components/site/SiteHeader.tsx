@@ -103,8 +103,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
           {/* The full name. Two lines on phones (so it never shrinks to unreadable), one line from 640px. */}
           <span className="min-w-0 leading-tight sm:flex sm:items-baseline sm:gap-2.5">
             <span className="block whitespace-nowrap font-display text-lg font-bold tracking-tight max-[359px]:text-base">A1 Family</span>
-            <span lang="ms" className={cx("block whitespace-nowrap text-[0.6rem] font-semibold uppercase tracking-[0.06em] transition-colors duration-300 min-[400px]:text-[0.68rem] min-[400px]:tracking-[0.1em] sm:text-[0.72rem] sm:tracking-[0.12em]",
-              dark ? "text-yolk" : "text-gold")}>Ayam Goreng &amp; Western Food</span>
+            <span lang="ms" className="block whitespace-nowrap text-[0.62rem] font-semibold max-[359px]:text-[0.58rem] min-[400px]:text-[0.75rem] sm:text-sm">Ayam Goreng &amp; Western Food</span>
           </span>
         </Link>
 
