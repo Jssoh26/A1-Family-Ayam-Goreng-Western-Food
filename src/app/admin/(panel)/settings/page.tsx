@@ -30,7 +30,7 @@ const GROUPS: { title: string; items: { key: string; label: string; kind: Kind; 
   { title: "Finance", items: [
     { key: "finance.gst_registered", label: "Business is GST-registered", kind: "bool", hint: "Only tick if registered with IRAS" },
     { key: "finance.cogs_method", label: "How to calculate cost of goods sold", kind: "select", options: [
-      { value: "item_cost", label: "From item costs recorded on each sale (recommended)" }, { value: "purchases", label: "From ingredient & packaging purchases in the period" }] },
+      { value: "item_cost", label: "From item costs (recommended)" }, { value: "purchases", label: "From purchases in the period" }] },
   ] },
   { title: "Security & data", items: [
     { key: "security.require_admin_mfa", label: "Require two-factor authentication for admins", kind: "bool" },
@@ -60,9 +60,9 @@ export default async function SettingsPage() {
                     <input type="hidden" name="key" value={it.key} /><input type="hidden" name="kind" value={it.kind} />
                     {it.kind === "bool" ? <Checkbox label={it.label} name="value" defaultChecked={v === true} hint={it.hint} />
                       : it.kind === "select" ? <Select label={it.label} name="value" options={it.options!} defaultValue={String(v ?? "")} />
-                      : it.kind !== "number" && typeof v === "string" && v.length > 60
+                      : it.kind !== "number" && typeof v === "string" && (v.length > 60 || /^https?:\/\//.test(v))
                         // Long wording (e.g. a notice) gets room to wrap instead of being cut off in a one-line box.
-                        ? <TextArea label={it.label} name="value" rows={3} defaultValue={v} hint={it.hint} />
+                        ? <TextArea label={it.label} name="value" rows={v.length > 60 ? 3 : 2} defaultValue={v} hint={it.hint} />
                         : <Field label={it.label} name="value" type={it.kind === "number" ? "number" : "text"} defaultValue={v === null || v === undefined ? "" : String(v)} hint={it.hint} />}
                     {it.key.startsWith("contact.") || it.key.startsWith("social.") ? <Checkbox label="Owner has verified this" name="is_verified" defaultChecked={Boolean(r?.is_verified)} /> : <input type="hidden" name="is_verified" value={r?.is_verified ? "on" : ""} />}
                     {r && <p className="text-xs text-muted">{r.is_verified ? <Badge tone="green">verified</Badge> : <Badge tone="yellow">unverified</Badge>} Updated {fmtDateTime(r.updated_at as Date)}{r.full_name ? ` by ${r.full_name}` : ""}</p>}

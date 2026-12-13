@@ -52,7 +52,7 @@ export function OutletForm({ action, outlet }: { action: (p: ActionResult | null
             );
           })}
         </div>
-        <Field label="Hours note" name="hours_note" maxLength={200} defaultValue={v("hours_note")} className="mt-3" placeholder="e.g. Closed on alternate Tuesdays" />
+        <Field label="Hours note" name="hours_note" maxLength={200} defaultValue={v("hours_note")} className="mt-3" placeholder="e.g. Closed alternate Tue" />
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
         <Select label="Status" name="status" defaultValue={v("status") || "pending_verification"} options={[
