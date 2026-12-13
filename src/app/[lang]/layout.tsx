@@ -4,6 +4,7 @@ import { AnnouncementBar } from "@/components/site/AnnouncementBar";
 import { ConsentBanner } from "@/components/site/ConsentBanner";
 import { GrabFoodCta } from "@/components/site/GrabFoodCta";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { CursorFollower } from "@/components/site/CursorFollower";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { I18nProvider } from "@/i18n/client";
 import { OG_LOCALE, isLocale } from "@/i18n/config";
@@ -38,6 +39,7 @@ export default async function SiteLayout({ children, params }: { children: React
       <main id="main" className="min-h-[60dvh]">{children}</main>
       <GrabFoodCta url={info.grabfoodUrl} listing={info.grabfoodListing} l={t.grab} />
       <SiteFooter />
+      <CursorFollower />
       <ConsentBanner />
     </I18nProvider>
   );

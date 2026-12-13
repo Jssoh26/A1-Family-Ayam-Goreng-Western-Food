@@ -1,4 +1,5 @@
 "use client";
+import { Reveal } from "./Reveal";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
@@ -110,7 +111,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
             {c.description && <p className="mt-1 text-muted">{c.description}</p>}
             {ranked && <p className="mt-1 text-sm text-muted">{t.menu.rankedNote}</p>}
             <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((i) => <li key={i.id}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></li>)}
+              {list.map((i, n) => <Reveal as="li" key={i.id} delay={(n % 3) * 70}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
             </ul>
           </section>
         ))
@@ -150,7 +151,7 @@ export function OutletPriceNotes({ notes, className }: { notes: PublicMenuItem["
 export function MenuCardLink({ item, children }: { item: PublicMenuItem; children: React.ReactNode }) {
   const { href } = useI18n();
   return (
-    <Link href={href(`/menu/${item.slug}`)} onClick={() => track("item_click", { menuItemId: item.id })}
+    <Link href={href(`/menu/${item.slug}`)} data-cursor="card" onClick={() => track("item_click", { menuItemId: item.id })}
       className={cx("group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]", !item.isAvailable && "opacity-70")}>
       {children}
     </Link>

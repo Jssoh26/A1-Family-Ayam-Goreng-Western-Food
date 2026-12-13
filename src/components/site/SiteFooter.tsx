@@ -6,6 +6,7 @@ import { contentFor } from "@/lib/localize";
 import { getPublicBusinessInfo, yearsSince } from "@/lib/settings";
 import { ExternalIcon, FacebookIcon, InstagramIcon } from "./Icons";
 import { LanguageList } from "./LanguageSelector";
+import { Reveal } from "./Reveal";
 import { TrackedLink } from "./Track";
 
 export async function SiteFooter() {
@@ -21,7 +22,7 @@ export async function SiteFooter() {
   return (
     <footer className="bg-charcoal text-cream/85">
       <div className="safe-x mx-auto max-w-6xl py-14">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+        <Reveal className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className="flex items-center gap-3">
               <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={56} height={56} className="rounded-full ring-2 ring-yolk/70" />
@@ -76,7 +77,7 @@ export async function SiteFooter() {
               {info.uen && <div><dt className="inline">{t.footer.uen} </dt><dd className="inline">{info.uen}</dd></div>}
             </dl>
           </div>
-        </div>
+        </Reveal>
         <div className="mt-12 border-t border-white/10 pt-6 text-xs text-cream/55">
           <p className="text-balance">© {year} {info.name}. {t.footer.rights}</p>
         </div>

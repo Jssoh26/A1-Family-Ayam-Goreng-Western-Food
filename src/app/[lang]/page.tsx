@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { FeaturedIn } from "@/components/site/FeaturedIn";
+import { HomeScrollUI } from "@/components/site/HomeScrollUI";
 import { Float } from "@/components/site/Float";
 import { FoodImage } from "@/components/site/FoodImage";
 import { GoogleReviewCard } from "@/components/site/GoogleReviews";
@@ -103,9 +104,14 @@ export default async function HomePage({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={jsonLd(ld)} />
+      <HomeScrollUI label={h.sectionsAria} items={[
+        { id: "hero", label: h.sections.hero }, { id: "heritage", label: h.sections.heritage }, { id: "dishes", label: h.sections.dishes },
+        ...(heritage.timeline.length > 0 ? [{ id: "journey", label: h.sections.journey }] : []),
+        { id: "reviews", label: h.sections.reviews }, { id: "visit", label: h.sections.visit },
+      ]} />
 
       {/* ---------------- Hero ---------------- */}
-      <section className="relative isolate overflow-hidden bg-charcoal text-cream" aria-labelledby="hero-title">
+      <section id="hero" className="screen-section relative isolate overflow-hidden bg-charcoal text-cream" aria-labelledby="hero-title">
         {/* Background layers: plain brand colours only (no photograph). Kept as its own container so a parallax backdrop can be dropped in later. */}
         <div aria-hidden data-hero-backdrop className="absolute inset-0 -z-20 overflow-hidden">
           <div className="absolute -right-24 top-1/2 size-[34rem] -translate-y-1/2 rounded-full bg-yolk/10 blur-3xl" />
@@ -150,7 +156,7 @@ export default async function HomePage({ params }: Props) {
       </section>
 
       {/* ---------------- Heritage strip ---------------- */}
-      <section className="tile-bg overflow-x-clip py-16 sm:py-20" aria-labelledby="heritage-title">
+      <section id="heritage" className="screen-section tile-bg overflow-x-clip py-16 sm:py-20" aria-labelledby="heritage-title">
         <div className="safe-x mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
           <Reveal variant="left">
             <SectionHeading id="heritage-title" eyebrow={h.heritageEyebrow} title={years ? fmt(h.heritageTitleYears, { n: Math.floor(years / 5) * 5 }) : h.heritageTitle}>
@@ -183,7 +189,7 @@ export default async function HomePage({ params }: Props) {
       </section>
 
       {/* ---------------- Featured food ---------------- */}
-      <section className="py-16 sm:py-20" aria-labelledby="featured-title">
+      <section id="dishes" className="py-16 sm:py-20" aria-labelledby="featured-title">
         <div className="safe-x mx-auto max-w-6xl">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <SectionHeading id="featured-title" eyebrow={h.featuredEyebrow} title={h.popularTitle}>
@@ -195,7 +201,7 @@ export default async function HomePage({ params }: Props) {
             <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {showcase.map(({ item, rank, pick }, i) => (
                 <Reveal as="li" key={item.id} delay={i * 60}>
-                  <TrackedLink event="featured_click" data={{ menuItemId: item.id }} href={href(`/menu/${item.slug}`)} className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
+                  <TrackedLink event="featured_click" data={{ menuItemId: item.id }} data-cursor="card" href={href(`/menu/${item.slug}`)} className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
                     <div className="relative">
                       <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
                       {rank !== null && (
@@ -260,7 +266,7 @@ export default async function HomePage({ params }: Props) {
 
       {/* ---------------- Our journey ---------------- */}
       {heritage.timeline.length > 0 && (
-        <section className="overflow-x-clip bg-charcoal py-16 text-cream sm:py-24" aria-labelledby="journey-title">
+        <section id="journey" className="screen-section overflow-x-clip bg-charcoal py-16 text-cream sm:py-24" aria-labelledby="journey-title">
           <div className="safe-x mx-auto max-w-5xl">
             <Reveal className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-yolk">{h.journeyEyebrow}</p>
@@ -289,7 +295,7 @@ export default async function HomePage({ params }: Props) {
       )}
 
       {/* ---------------- Reviews ---------------- */}
-      <section className="tile-bg py-16 sm:py-20" aria-labelledby="reviews-title">
+      <section id="reviews" className="screen-section tile-bg py-16 sm:py-20" aria-labelledby="reviews-title">
         <div className="safe-x mx-auto max-w-6xl">
           <SectionHeading id="reviews-title" eyebrow={h.reviewsEyebrow} title={h.reviewsTitle} />
           {googlePicks.length ? (
@@ -339,7 +345,7 @@ export default async function HomePage({ params }: Props) {
       )}
 
       {/* ---------------- Outlets ---------------- */}
-      <section className="bg-cream-deep/60 py-16 sm:py-20" aria-labelledby="visit-title">
+      <section id="visit" className="screen-section bg-cream-deep/60 py-16 sm:py-20" aria-labelledby="visit-title">
         <div className="safe-x mx-auto max-w-6xl">
           <SectionHeading id="visit-title" eyebrow={h.visitEyebrow} title={h.visitTitle} />
           {outlets.length ? (

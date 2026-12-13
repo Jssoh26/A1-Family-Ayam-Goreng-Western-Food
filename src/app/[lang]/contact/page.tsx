@@ -1,7 +1,10 @@
+import Image from "next/image";
 import Script from "next/script";
 import { headers } from "next/headers";
 import { ContactForm } from "@/components/site/ContactForm";
 import { FacebookIcon, InstagramIcon, PhoneIcon } from "@/components/site/Icons";
+import { Float } from "@/components/site/Float";
+import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { TrackedLink } from "@/components/site/Track";
 import { getPublicOutlets } from "@/lib/public-data";
@@ -37,6 +40,13 @@ export default async function ContactPage({ params }: LangProps) {
           </div>
         )}
         <p className="mt-8 text-sm text-muted">{c.sensitive}</p>
+        {/* The brand mascot, welcoming visitors. Decorative: it sits beside the text, never over the form. */}
+        <Reveal className="mt-10 flex items-end gap-4">
+          <Float>
+            <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="128px" className="pointer-events-none size-28 rounded-full shadow-lg ring-4 ring-yolk/60 sm:size-32" />
+          </Float>
+          <p className="relative mb-4 max-w-[17rem] rounded-2xl rounded-bl-sm bg-yolk px-4 py-3 font-display text-lg font-semibold leading-snug text-charcoal shadow-[var(--shadow-card)]">{c.mascotHello}</p>
+        </Reveal>
       </div>
       <div className="rounded-[var(--radius-card)] bg-paper p-6 shadow-[var(--shadow-card)] sm:p-8">
         <ContactForm token={token} outlets={outlets.map((o) => ({ id: o.id, name: o.name }))} turnstileSiteKey={siteKey} />

@@ -18,7 +18,7 @@ export const PhoneIcon = ({ className = "size-5" }: P) => (
 export const StarIcon = ({ className = "size-4", filled = true }: P & { filled?: boolean }) => (
   <svg viewBox="0 0 24 24" className={className} fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" /></svg>
 );
-export const ArrowIcon = ({ className = "size-4" }: P) => (
+export const ArrowIcon = ({ className = "size-4 transition-transform duration-200 group-hover/btn:translate-x-1 motion-reduce:transition-none" }: P) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
 export const ExternalIcon = ({ className = "size-3.5" }: P) => (

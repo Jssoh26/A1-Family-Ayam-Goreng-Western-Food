@@ -45,6 +45,13 @@
   }
 }
 
+/* Home-page sections: use the screen on tall viewports without forcing exactly 100vh (content can always grow). */
+section[id] { scroll-margin-top: 4.5rem; }
+@media (min-width: 768px) and (min-height: 640px) {
+  .screen-section { min-height: min(calc(100svh - 4.5rem), 56rem); display: flex; flex-direction: column; justify-content: center; }
+  .screen-section > * { width: 100%; }
+}
+
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
   background: var(--color-cream);
@@ -138,3 +145,10 @@ body {
 :lang(ta) h1, :lang(ta) h2, :lang(ta) h3 { line-height: 1.35; overflow-wrap: anywhere; }
 :lang(zh) h1, :lang(zh) h2 { line-height: 1.25; }
 :lang(ta) body, :lang(ms) h1 { overflow-wrap: break-word; }
+
+/* Desktop cursor ring (components/site/CursorFollower.tsx). Hidden until a mouse moves; never on touch. */
+.cursor-ring { position: fixed; left: 0; top: 0; z-index: 90; width: 26px; height: 26px; border-radius: 9999px; pointer-events: none; opacity: 0;
+  border: 2px solid var(--color-charcoal); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85); transition: opacity .25s ease, background-color .2s ease, border-color .2s ease; }
+.cursor-ring[data-state="link"] { background-color: rgb(255 210 63 / 0.35); }
+.cursor-ring[data-state="card"] { background-color: rgb(255 210 63 / 0.22); border-color: var(--color-leaf-deep); }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) { .cursor-ring { display: none; } }
