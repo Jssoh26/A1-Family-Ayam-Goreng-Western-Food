@@ -8,6 +8,7 @@ import { useI18n } from "@/i18n/client";
 import { cx } from "../ui/styles";
 import { FacebookIcon, InstagramIcon } from "./Icons";
 import { LanguageList, LanguageMenu } from "./LanguageSelector";
+import { subscribeScroll } from "./scroll-engine";
 
 const NAV = [
   { href: "/menu", key: "menu" },
@@ -54,17 +55,13 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
   }, []);
 
   useEffect(() => {
-    let frame = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const y = window.scrollY;
-        setScrolled((d) => (d ? y > LIGHT_AT : y > DARK_AT));
-      });
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", onScroll); };
+    let dark = false; // mirrors `scrolled`; the two thresholds give the bar some hysteresis so it never flickers
+    return subscribeScroll(() => {
+      const y = window.scrollY;
+      const next = dark ? y > LIGHT_AT : y > DARK_AT;
+      if (next === dark) return;
+      return () => { dark = next; setScrolled(next); };
+    });
   }, []);
 
   useEffect(() => {

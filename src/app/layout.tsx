@@ -36,8 +36,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // The proxy also tells us the page's language (public pages; admin is English).
   const h = await headers();
   const lang = h.get(LOCALE_HEADER);
+  // Only public pages carry a locale header. `data-site` scopes the customer-site motion (smooth anchors, hover lifts,
+  // cursor) so the admin keeps its plain behaviour; `data-scroll-behavior` is the opt-in Next.js asks for when the CSS
+  // sets `scroll-behavior: smooth` (it then switches smooth scrolling off for its own scroll-to-top on page changes).
+  const publicSite = isLocale(lang);
   return (
-    <html lang={LANG_TAG[isLocale(lang) ? lang : DEFAULT_LOCALE]} className={`${display.variable} ${sans.variable}`}>
+    <html lang={LANG_TAG[isLocale(lang) ? lang : DEFAULT_LOCALE]} className={`${display.variable} ${sans.variable}`}
+      data-site={publicSite ? "" : undefined} data-scroll-behavior={publicSite ? "smooth" : undefined}>
       <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );

@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { clamp } from "@/lib/motion";
 import { cx } from "../ui/styles";
+import { subscribeScroll } from "./scroll-engine";
 
 /**
  * Orientation aids for the home page. Neither takes over scrolling: the page scrolls natively.
  * - A thin progress line under the header (all screen sizes), moved with transform only.
  * - Section dots on large screens: show where you are, and jump to a section (smooth scroll, which the
- *   browser turns off for prefers-reduced-motion; each section has a scroll margin for the sticky header).
- * One IntersectionObserver finds the current section; one rAF-throttled passive scroll listener drives the line.
+ *   browser turns off for prefers-reduced-motion; `html[data-site]` has a scroll padding that clears the sticky header).
+ * One IntersectionObserver finds the current section; the shared scroll scheduler (scroll-engine.ts) drives the line.
  */
 export function HomeScrollUI({ items, label }: { items: { id: string; label: string }[]; label: string }) {
   const bar = useRef<HTMLDivElement>(null);
@@ -21,19 +23,17 @@ export function HomeScrollUI({ items, label }: { items: { id: string; label: str
       for (const e of entries) if (e.isIntersecting) setCurrent(e.target.id);
     }, { rootMargin: "-40% 0px -59% 0px" });
     els.forEach((e) => io.observe(e));
-    let frame = 0;
-    const update = () => {
-      frame = 0;
+    const stop = subscribeScroll(() => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      if (bar.current) bar.current.style.transform = `scaleX(${p.toFixed(4)})`;
-      setShown(window.scrollY > window.innerHeight * 0.35);
-    };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => { io.disconnect(); window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); if (frame) cancelAnimationFrame(frame); };
+      const y = window.scrollY;
+      const p = max > 0 ? clamp(y / max, 0, 1) : 0;
+      const show = y > window.innerHeight * 0.35;
+      return () => {
+        if (bar.current) bar.current.style.transform = `scaleX(${p.toFixed(4)})`;
+        setShown(show);
+      };
+    });
+    return () => { io.disconnect(); stop(); };
   }, [items]);
 
   return (

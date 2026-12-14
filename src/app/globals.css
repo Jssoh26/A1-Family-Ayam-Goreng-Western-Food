@@ -33,10 +33,10 @@
   --shadow-card: 0 1px 2px rgb(29 26 22 / 0.06), 0 8px 24px -12px rgb(29 26 22 / 0.18);
   --shadow-lift: 0 2px 4px rgb(29 26 22 / 0.08), 0 18px 40px -16px rgb(29 26 22 / 0.35);
 
-  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-fade: fade 0.5s ease both;
+  --animate-rise: rise var(--dur-reveal) var(--ease-brand) both;
+  --animate-fade: fade var(--dur-slow) var(--ease-std) both;
   @keyframes rise {
-    from { opacity: 0; transform: translateY(18px); }
+    from { opacity: 0; transform: translateY(var(--dist-md)); }
     to { opacity: 1; transform: none; }
   }
   @keyframes fade {
@@ -45,14 +45,45 @@
   }
 }
 
+/* =========================================================
+   Motion design system. ONE set of numbers for the whole public site
+   (written up in docs/MOTION.md; tests/unit/motion.test.ts keeps the
+   TypeScript copies in src/lib/motion.ts in step with these).
+   No bounce, no overshoot, nothing flashes.
+   ========================================================= */
+@theme static {
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1); /* the house curve: quick start, long soft landing (entrances, hovers) */
+  --ease-flow: cubic-bezier(0.65, 0, 0.35, 1);  /* symmetric: wipes, panels and the timeline line */
+  --ease-std: cubic-bezier(0.4, 0, 0.2, 1);     /* colour and opacity */
+}
+:root {
+  --dur-fast: 150ms;    /* press feedback, colour, small icon moves */
+  --dur-base: 300ms;    /* hover, links, dropdowns */
+  --dur-slow: 600ms;    /* image settle, panel changes */
+  --dur-reveal: 800ms;  /* scroll reveals */
+  --stagger: 70ms;      /* gap between siblings that enter together */
+  --stagger-max: 420ms; /* a group never makes its last item wait longer than this */
+  --dist-sm: 10px;      /* captions, chips, small blocks */
+  --dist-md: 24px;      /* the standard entrance */
+  --dist-lg: 40px;      /* sideways entrances */
+  --lift: -4px;         /* hover lift for cards */
+}
+
 /* Home-page sections: use the screen on tall viewports without forcing exactly 100vh (content can always grow). */
-section[id] { scroll-margin-top: 4.5rem; }
 @media (min-width: 768px) and (min-height: 640px) {
   .screen-section { min-height: min(calc(100svh - 4.5rem), 56rem); display: flex; flex-direction: column; justify-content: center; }
   .screen-section > * { width: 100%; }
 }
 
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; }
+/* Smooth anchor scrolling, public pages only (the root layout sets these attributes; admin pages keep instant jumps).
+   Native CSS smooth scrolling: the browser still owns the wheel, trackpad and touch, so scrolling is never hijacked.
+   `data-scroll-behavior` also tells Next.js not to animate its own scroll-to-top when changing pages.
+   The reduced-motion block below turns it off. */
+html[data-scroll-behavior="smooth"] { scroll-behavior: smooth; }
+/* Anchor targets (#id, /outlets#slug, the section dots) stop below the sticky header (4rem on phones, 4.5rem from sm) plus a little air. */
+html[data-site] { scroll-padding-top: 5rem; }
+@media (min-width: 640px) { html[data-site] { scroll-padding-top: 5.5rem; } }
 body {
   background: var(--color-cream);
   color: var(--color-ink);
@@ -73,14 +104,43 @@ body {
   background-position: 0 0, 14px 14px;
 }
 
-/* Scroll-triggered reveal (see components/site/Reveal.tsx) */
-/* Hidden only once JS has marked the page, so content is never lost without JavaScript. */
-.js-reveal .reveal { opacity: 0; transition: opacity .7s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
-.js-reveal .reveal[data-reveal="up"] { transform: translateY(18px); }
-.js-reveal .reveal[data-reveal="left"] { transform: translateX(-28px); }
-.js-reveal .reveal[data-reveal="right"] { transform: translateX(28px); }
-.js-reveal .reveal[data-reveal="scale"] { transform: scale(.96); }
-.js-reveal .reveal.is-visible { opacity: 1; transform: none; }
+/* ---------------------------------------------------------------------
+   Scroll reveal (components/site/Reveal.tsx decides WHEN; this decides how it looks).
+   Hidden only once JS has marked the page (.js-reveal), so nothing is lost without JavaScript.
+   The transition sits on the DESTINATION state (.is-visible): arming the hidden state is instant, so
+   anything already on screen never fades out and back in. Delay = --d (set per element) so groups stagger.
+   --------------------------------------------------------------------- */
+.js-reveal .reveal { opacity: 0; }
+.js-reveal .reveal[data-reveal="up"] { transform: translateY(var(--dist-md)); }
+.js-reveal .reveal[data-reveal="left"] { transform: translateX(calc(var(--dist-lg) * -1)); }
+.js-reveal .reveal[data-reveal="right"] { transform: translateX(var(--dist-lg)); }
+.js-reveal .reveal[data-reveal="scale"] { transform: scale(0.96); }
+/* "mask": a wipe from the top edge (for images/figures that have no outside shadow of their own). */
+.js-reveal .reveal[data-reveal="mask"] { opacity: 1; clip-path: inset(0 0 100% 0 round var(--mask-r, var(--radius-card))); }
+.js-reveal .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-reveal) var(--ease-brand) var(--d, 0ms),
+    transform var(--dur-reveal) var(--ease-brand) var(--d, 0ms),
+    clip-path var(--dur-reveal) var(--ease-flow) var(--d, 0ms);
+}
+.js-reveal .reveal[data-reveal="mask"].is-visible { clip-path: inset(0 0 0 0 round var(--mask-r, var(--radius-card))); }
+
+/* Children that follow their parent's reveal one after another: <span data-s style="--s:2">. */
+.js-reveal .reveal [data-s] { opacity: 0; transform: translateY(var(--dist-sm)); }
+.js-reveal .reveal.is-visible [data-s] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-slow) var(--ease-brand), transform var(--dur-slow) var(--ease-brand);
+  transition-delay: calc(var(--d, 0ms) + 120ms + min(calc(var(--s, 0) * var(--stagger)), var(--stagger-max)));
+}
+/* A picture that settles into its frame (a slight zoom-out) as its parent is revealed. Keep it on a wrapper, not on an element with a hover zoom. */
+.js-reveal .reveal [data-settle], .js-reveal .reveal [data-board-img] { transform: scale(1.07); }
+.js-reveal .reveal.is-visible [data-settle], .js-reveal .reveal.is-visible [data-board-img] {
+  transform: none;
+  transition: transform 1.4s var(--ease-brand) calc(var(--d, 0ms) + 80ms);
+}
 
 /* Decorative float (components/site/Float.tsx): transform-only, paused while off screen. */
 @keyframes float-y { 0%, 100% { transform: translateY(0) rotate(-0.6deg); } 50% { transform: translateY(var(--float-dy, -10px)) rotate(0.6deg); } }
@@ -88,27 +148,24 @@ body {
 .float-loop[data-on] { animation-play-state: running; }
 .float-loop[data-amp="md"] { --float-dy: -16px; }
 
-/* The menu board picture settles (slight zoom-out) a moment after its frame appears. */
-.js-reveal .reveal [data-board-img] { transform: scale(1.06); transition: transform 1.6s cubic-bezier(.2,.7,.2,1) .15s; }
-.js-reveal .reveal.is-visible [data-board-img] { transform: none; }
-
 /* Small UI motions (admin dialogs, toasts, panels). Disabled by the reduced-motion rule below. */
 @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.dialog-pop[open] { animation: pop-in .18s cubic-bezier(.2,.7,.2,1) both; }
-.dialog-pop::backdrop { animation: fade .18s ease both; }
-.toast-in { animation: slide-up .22s cubic-bezier(.2,.7,.2,1) both; }
-.reveal-quick { animation: slide-up .25s cubic-bezier(.2,.7,.2,1) both; }
+.dialog-pop[open] { animation: pop-in 180ms var(--ease-brand) both; }
+.dialog-pop::backdrop { animation: fade 180ms var(--ease-std) both; }
+.toast-in { animation: slide-up 220ms var(--ease-brand) both; }
+.reveal-quick { animation: slide-up 250ms var(--ease-brand) both; }
 
 .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 .safe-x { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
 
+/* Reduced motion: no travelling, no looping, no smooth scrolling. Everything is simply there (and still gets its colour changes). */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  .js-reveal .reveal, .reveal { opacity: 1 !important; transform: none !important; }
-  .will-change-transform { transform: none !important; }
-  .float-loop { animation: none !important; }
+  html[data-scroll-behavior="smooth"] { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
+  .reveal, .js-reveal .reveal, .js-reveal .reveal [data-s], .js-reveal .reveal [data-settle], .js-reveal .reveal [data-board-img] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  [data-parallax] { transform: none !important; }
+  .float-loop, .motion-loop { animation: none !important; }
 }
 
 /* Admin tables scroll horizontally on small screens instead of overflowing the page */
