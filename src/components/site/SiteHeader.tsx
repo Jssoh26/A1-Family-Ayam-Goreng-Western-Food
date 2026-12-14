@@ -128,9 +128,10 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
           aria-expanded={open} aria-controls="site-menu" aria-label={open ? t.nav.close : t.nav.open}
           onClick={() => setOpen((v) => !v)}>
           <span className="relative block h-3.5 w-5" aria-hidden>
-            <span className={cx("absolute left-0 h-0.5 w-5 rounded bg-current transition-transform duration-300", open ? "top-1.5 rotate-45" : "top-0")} />
+            {/* The outer bars glide to the middle while they turn (translate + rotate, both on the compositor), so the icon morphs into the cross instead of jumping. Resting positions are unchanged. */}
+            <span className={cx("absolute left-0 top-0 h-0.5 w-5 rounded bg-current transition-transform duration-300", open && "translate-y-1.5 rotate-45")} />
             <span className={cx("absolute left-0 top-1.5 h-0.5 w-5 rounded bg-current transition-opacity duration-200", open && "opacity-0")} />
-            <span className={cx("absolute left-0 h-0.5 w-5 rounded bg-current transition-transform duration-300", open ? "top-1.5 -rotate-45" : "top-3")} />
+            <span className={cx("absolute left-0 top-3 h-0.5 w-5 rounded bg-current transition-transform duration-300", open && "-translate-y-1.5 -rotate-45")} />
           </span>
         </button>
       </div>

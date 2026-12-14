@@ -100,20 +100,21 @@ body {
 
 /* ---------------------------------------------------------------------
    Scroll reveal (components/site/Reveal.tsx decides WHEN; this decides how it looks).
-   Hidden only once JS has marked the page (.js-reveal), so nothing is lost without JavaScript.
-   The transition sits on the DESTINATION state (.is-visible): arming the hidden state is instant, so
-   anything already on screen never fades out and back in. Delay = --d (set per element) so groups stagger.
+   An element is hidden only once the script has ARMED it (.is-armed), and only if it is still below the screen,
+   so nothing is lost without JavaScript and nothing that is already on screen ever disappears and fades back in.
+   The transition sits on the DESTINATION state (.is-visible): arming the hidden state is instant.
+   Delay = --d (set per element) so groups stagger.
    --------------------------------------------------------------------- */
-.js-reveal .reveal { opacity: 0; }
-.js-reveal .reveal[data-reveal="up"] { transform: translateY(var(--dist-md)); }
-.js-reveal .reveal[data-reveal="left"] { transform: translateX(calc(var(--dist-lg) * -1)); }
-.js-reveal .reveal[data-reveal="right"] { transform: translateX(var(--dist-lg)); }
-.js-reveal .reveal[data-reveal="scale"] { transform: scale(0.96); }
+.reveal.is-armed { opacity: 0; }
+.reveal.is-armed[data-reveal="up"] { transform: translateY(var(--dist-md)); }
+.reveal.is-armed[data-reveal="left"] { transform: translateX(calc(var(--dist-lg) * -1)); }
+.reveal.is-armed[data-reveal="right"] { transform: translateX(var(--dist-lg)); }
+.reveal.is-armed[data-reveal="scale"] { transform: scale(0.96); }
 /* "stagger": the wrapper stays put; its [data-s] children arrive one after another. */
-.js-reveal .reveal[data-reveal="stagger"] { opacity: 1; }
+.reveal.is-armed[data-reveal="stagger"] { opacity: 1; }
 /* "mask": a wipe from the top edge (for images/figures that have no outside shadow of their own). */
-.js-reveal .reveal[data-reveal="mask"] { opacity: 1; clip-path: inset(0 0 100% 0 round var(--mask-r, var(--radius-card))); }
-.js-reveal .reveal.is-visible {
+.reveal.is-armed[data-reveal="mask"] { opacity: 1; clip-path: inset(0 0 100% 0 round var(--mask-r, var(--radius-card))); }
+.reveal.is-armed.is-visible {
   opacity: 1;
   transform: none;
   transition:
@@ -121,35 +122,38 @@ body {
     transform var(--dur-reveal) var(--ease-brand) var(--d, 0ms),
     clip-path var(--dur-reveal) var(--ease-flow) var(--d, 0ms);
 }
-.js-reveal .reveal[data-reveal="mask"].is-visible { clip-path: inset(0 0 0 0 round var(--mask-r, var(--radius-card))); }
+.reveal.is-armed[data-reveal="mask"].is-visible { clip-path: inset(0 0 0 0 round var(--mask-r, var(--radius-card))); }
+/* Shown at once because the page is still arriving (Reveal.tsx): the end state is applied with every transition off, for one frame.
+   The class is then removed, so hovers and later changes animate as usual. */
+.reveal-now, .reveal-now * { transition: none !important; }
 
 /* Children that follow their parent's reveal one after another: <span data-s style="--s:2">. */
-.js-reveal .reveal [data-s] { opacity: 0; transform: translateY(var(--dist-sm)); }
-.js-reveal .reveal.is-visible [data-s] {
+.reveal.is-armed [data-s] { opacity: 0; transform: translateY(var(--dist-sm)); }
+.reveal.is-armed.is-visible [data-s] {
   opacity: 1;
   transform: none;
   transition: opacity var(--dur-slow) var(--ease-brand), transform var(--dur-slow) var(--ease-brand);
   transition-delay: calc(var(--d, 0ms) + 120ms + min(calc(var(--s, 0) * var(--stagger)), var(--stagger-max)));
 }
 /* A picture that settles into its frame (a slight zoom-out) as its parent is revealed. Keep it on a wrapper, not on an element with a hover zoom. */
-.js-reveal .reveal [data-settle] { transform: scale(1.07); }
-.js-reveal .reveal.is-visible [data-settle] {
+.reveal.is-armed [data-settle] { transform: scale(1.07); }
+.reveal.is-armed.is-visible [data-settle] {
   transform: none;
   transition: transform 1.4s var(--ease-brand) calc(var(--d, 0ms) + 80ms);
 }
 
 /* A decorative shape that settles into its tilt a moment after its parent is revealed (set the final tilt with --deco-rot). */
 [data-deco] { rotate: var(--deco-rot, 0deg); }
-.js-reveal .reveal [data-deco] { opacity: 0; rotate: calc(var(--deco-rot, 0deg) - 5deg); scale: 0.94; }
-.js-reveal .reveal.is-visible [data-deco] {
+.reveal.is-armed [data-deco] { opacity: 0; rotate: calc(var(--deco-rot, 0deg) - 5deg); scale: 0.94; }
+.reveal.is-armed.is-visible [data-deco] {
   opacity: 1; rotate: var(--deco-rot, 0deg); scale: 1;
   transition: opacity var(--dur-slow) var(--ease-std), rotate var(--dur-reveal) var(--ease-brand), scale var(--dur-reveal) var(--ease-brand);
   transition-delay: calc(var(--d, 0ms) + 250ms);
 }
 
 /* A picture revealed by a wipe from the top edge, for children of a reveal. Put it on an element that clips its own overflow. */
-.js-reveal .reveal [data-mask] { clip-path: inset(0 0 100% 0 round var(--mask-r, var(--radius-card))); }
-.js-reveal .reveal.is-visible [data-mask] {
+.reveal.is-armed [data-mask] { clip-path: inset(0 0 100% 0 round var(--mask-r, var(--radius-card))); }
+.reveal.is-armed.is-visible [data-mask] {
   clip-path: inset(0 0 0 0 round var(--mask-r, var(--radius-card)));
   transition: clip-path 1000ms var(--ease-flow) calc(var(--d, 0ms) + 150ms);
 }
@@ -412,8 +416,8 @@ body {
 @media (hover: hover) { html[data-site] .btn:not(:disabled):hover { transform: translateY(-2px); } }
 
 /* Review stars fill in one after another when their card is revealed (the rating is also in the text and the aria-label). */
-.js-reveal .reveal [data-stars] > svg { opacity: 0; transform: scale(0.6); }
-.js-reveal .reveal.is-visible [data-stars] > svg {
+.reveal.is-armed [data-stars] > svg { opacity: 0; transform: scale(0.6); }
+.reveal.is-armed.is-visible [data-stars] > svg {
   opacity: 1; transform: none;
   transition: opacity var(--dur-base) var(--ease-std), transform var(--dur-base) var(--ease-brand);
   transition-delay: calc(var(--d, 0ms) + 260ms + var(--k, 0) * 70ms);
@@ -459,8 +463,8 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
 @media (prefers-reduced-motion: reduce) {
   html[data-scroll-behavior="smooth"] { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
-  .reveal, .js-reveal .reveal, .js-reveal .reveal [data-s], .js-reveal .reveal [data-settle], .js-reveal .reveal [data-stars] > svg, .js-reveal .reveal [data-deco], .a1-map:not([data-seen]) .a1-pin-drop svg { opacity: 1 !important; transform: none !important; clip-path: none !important; }
-  .js-reveal .reveal [data-deco] { rotate: var(--deco-rot, 0deg) !important; scale: 1 !important; }
+  .reveal, .reveal.is-armed, .reveal.is-armed [data-s], .reveal.is-armed [data-settle], .reveal.is-armed [data-stars] > svg, .reveal.is-armed [data-deco], .a1-map:not([data-seen]) .a1-pin-drop svg { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  .reveal.is-armed [data-deco] { rotate: var(--deco-rot, 0deg) !important; scale: 1 !important; }
   [data-parallax] { transform: none !important; }
   .float-loop, .motion-loop, .mascot-blink, .mascot-hello { animation: none !important; }
 }

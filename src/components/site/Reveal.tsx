@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { staggerDelay } from "@/lib/motion";
 
 /** "stagger" hides nothing itself: it only starts the `data-s` children inside it, one after another. */
@@ -7,52 +7,89 @@ export type RevealVariant = "up" | "fade" | "left" | "right" | "scale" | "mask" 
 
 /*
  * Scroll reveal. The look (distances, duration, easing) is in globals.css under "Scroll reveal"; this file only
- * decides WHEN an element is revealed.
+ * decides WHEN an element is hidden and WHEN it is revealed.
  *  - One IntersectionObserver for the whole page (not one per element); no scroll listeners.
  *  - An element is revealed once and then forgotten, so nothing replays or flickers.
- *  - Content is visible without JavaScript: the hidden starting state exists only after `js-reveal` is set on <html>.
- *  - Content already on screen when the page wakes up is left alone (hiding it would make it blink).
- *  - Content above the viewport (after a reload mid-page, or a jump to a section) is shown without animating.
+ *  - Only content that is still to be scrolled to is ever hidden (`is-armed`, set per element). Anything already on screen,
+ *    or above the screen, is left exactly as it is. A page-wide "hide everything" switch used to hide first-screen blocks that
+ *    had not been hydrated yet, so they vanished a moment after appearing and faded back in about half a second later
+ *    (measured on the Contact page: visible at 0 ms, hidden from 40 ms, back from 520 ms). Contact details and the form
+ *    must never wait for an entrance.
+ *  - Content is visible without JavaScript: nothing is hidden until this script arms an element.
+ *  - A page streams in behind a loading spinner, so a block can be armed while it is still held back and then be shown on the
+ *    first screen. While the document is still arriving (the reader has not scrolled; its load event is not over, or ended less
+ *    than 1.5 s ago) such a block is shown at once.
+ *  - `enter`: content the reader has just asked for (the menu's category tabs) is mounted on screen after the page has arrived,
+ *    so it is hidden for a moment and enters, staggered, like content scrolled into view.
  *  - With prefers-reduced-motion nothing is ever hidden.
  */
 let observer: IntersectionObserver | null = null;
-let settled = false; // false only during the first moments after the document loads
-let settleScheduled = false;
+
+const ARRIVAL_GRACE_MS = 1500;
+/** True while the document is still arriving and the reader has not scrolled: what shows up now was meant to be there from the start. */
+function arriving(): boolean {
+  if (window.scrollY >= 8) return false;
+  const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const loaded = nav?.loadEventEnd ?? 0; // 0 until the load event has finished
+  return loaded === 0 || performance.now() < loaded + ARRIVAL_GRACE_MS;
+}
+
+/** Shows elements in their final state without an animation: transitions are off for one frame (see .reveal-now in globals.css). */
+function showAtOnce(els: Element[]) {
+  if (!els.length) return;
+  for (const el of els) el.classList.add("reveal-now", "is-visible");
+  void document.documentElement.offsetWidth; // one forced style pass for the whole batch: the end state is applied with no transition
+  requestAnimationFrame(() => { for (const el of els) el.classList.remove("reveal-now"); });
+}
 
 function getObserver(): IntersectionObserver {
   observer ??= new IntersectionObserver(
     (entries) => {
+      const arrived = arriving();
+      const atOnce: Element[] = [];
       for (const e of entries) {
         const passed = !e.isIntersecting && e.boundingClientRect.top < 0; // already scrolled past
         if (!e.isIntersecting && !passed) continue;
-        e.target.classList.add("is-visible");
+        if (arrived && e.isIntersecting) atOnce.push(e.target);
+        else e.target.classList.add("is-visible");
         observer?.unobserve(e.target);
       }
+      showAtOnce(atOnce);
     },
     { rootMargin: "0px 0px -8% 0px" },
   );
   return observer;
 }
 
-function arm(el: HTMLElement) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    el.classList.add("is-visible");
-    return;
-  }
-  const rect = el.getBoundingClientRect();
-  const onScreen = rect.top < window.innerHeight * 0.92 && rect.bottom > 0;
-  // First load: what is already visible stays as it is. Later (a client-side navigation) it animates in.
-  if (onScreen && !settled) el.classList.add("is-visible");
-  document.documentElement.classList.add("js-reveal");
-  if (!el.classList.contains("is-visible")) getObserver().observe(el);
-  if (!settleScheduled) {
-    // Every Reveal in the first batch of effects must still see "first load", so flip the flag two frames later.
-    settleScheduled = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => { settled = true; }));
+/** Everything mounted in one React commit is measured together, then changed together (no read-write-read thrashing). */
+const pending: { el: HTMLElement; enter: boolean }[] = [];
+function arm(el: HTMLElement, enter: boolean) {
+  pending.push({ el, enter });
+  if (pending.length === 1) queueMicrotask(flush); // after the commit has finished, before the browser paints
+}
+
+function flush() {
+  const batch = pending.splice(0);
+  document.documentElement.classList.add("js-reveal"); // the script is running (the end-to-end tests wait for this)
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; // nothing is ever hidden
+  const vh = window.innerHeight;
+  const arrived = arriving();
+  const measured = batch.map(({ el, enter }) => {
+    const r = el.getBoundingClientRect();
+    const displayed = el.getClientRects().length > 0; // false while the page's content is still held back behind the loading spinner
+    return { el, hide: !displayed || r.top >= vh * 0.92 || (enter && !arrived && r.bottom > 0) };
+  });
+  for (const { el, hide } of measured) {
+    if (!hide) continue;
+    el.classList.add("is-armed");
+    getObserver().observe(el);
   }
 }
 
-export function Reveal({ children, className = "", delay = 0, index = 0, cols, variant = "up", as: Tag = "div" }: {
+// Arming has to happen before the first paint of content that is mounted later (a category switch), or it would blink.
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+export function Reveal({ children, className = "", delay = 0, index = 0, cols, variant = "up", as: Tag = "div", enter = false }: {
   children: React.ReactNode;
   className?: string;
   /** Extra delay in ms (on top of the stagger). */
@@ -63,12 +100,14 @@ export function Reveal({ children, className = "", delay = 0, index = 0, cols, v
   cols?: number;
   variant?: RevealVariant;
   as?: "div" | "section" | "li" | "figure" | "article";
+  /** Animate in even when mounted on screen after the page has arrived (content the reader asked for, such as another menu category). */
+  enter?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
+  useBeforePaint(() => {
     const el = ref.current;
     if (!el) return;
-    arm(el);
+    arm(el, enter);
     return () => observer?.unobserve(el);
   }, []);
   const total = delay + (index ? staggerDelay(index, { cols }) : 0);

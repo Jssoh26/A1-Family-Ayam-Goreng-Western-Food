@@ -274,6 +274,95 @@ test.describe("Safeguards", () => {
     expect(await details.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   });
 
+  test("on a slow phone the first screen of a page that streams in appears whole, not fading in", async ({ browser }) => {
+    test.setTimeout(120_000);
+    // Pages stream in behind a loading spinner, so their first screen can be revealed AFTER the script that arms the fades has
+    // run. Before the fix, on a throttled phone those blocks were still fading in 160 ms after they appeared in most loads (Menu: 12 of
+    // 14), which would have made contact details and the form wait for an entrance. One lucky load proves nothing, so repeat it.
+    const context = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+    await context.addInitScript(() => {
+      type Seen = { later: number | null };
+      const w = window as unknown as { __first: Seen | null };
+      w.__first = null;
+      const t0 = performance.now();
+      const minOpacity = (els: Element[]) => Math.min(...els.map((e) => Number(getComputedStyle(e).opacity)));
+      const tick = () => {
+        const els = [...document.querySelectorAll("main .reveal, main [data-s]")].filter((e) => {
+          const r = e.getBoundingClientRect();
+          return !e.closest("[hidden]") && r.height > 0 && r.top < innerHeight * 0.9 && r.bottom > 0;
+        });
+        if (els.length) {
+          const seen: Seen = { later: null };
+          w.__first = seen;
+          setTimeout(() => { seen.later = minOpacity(els); }, 160); // 160 ms after the first screen appeared
+          return;
+        }
+        if (performance.now() - t0 < 8000) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    const stillFading: string[] = [];
+    for (const path of ["/contact", "/menu"]) {
+      for (let i = 0; i < 6; i++) {
+        const page = await context.newPage();
+        const cdp = await context.newCDPSession(page);
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+        await page.goto(path, { waitUntil: "load" });
+        type Probe = { __first: { later: number | null } | null };
+        await page.waitForFunction(() => (window as unknown as Probe).__first?.later != null, null, { timeout: 20_000 });
+        const later = await page.evaluate(() => (window as unknown as Probe).__first!.later!);
+        if (later < 0.99) stillFading.push(`${path} load ${i + 1}: opacity ${later.toFixed(2)} after 160 ms`);
+        await page.close();
+      }
+    }
+    await context.close();
+    expect(stillFading).toEqual([]);
+  });
+
+  test("blocks further down wait out of sight and are revealed as they are scrolled to", async ({ page }) => {
+    await page.goto("/our-story");
+    await page.locator("html.js-reveal").waitFor({ state: "attached" });
+    // Tag the first plain block that starts well below the first screen. (The page streams in, so wait until it is shown.)
+    await expect.poll(() => page.evaluate(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('main .reveal:not([data-reveal="stagger"]):not([data-reveal="mask"])')]
+        .find((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().top > window.innerHeight * 1.3);
+      el?.setAttribute("data-test-block", "");
+      return Boolean(el);
+    })).toBe(true);
+    const block = page.locator("[data-test-block]");
+    await expect(block).toHaveClass(/is-armed/); // it is waiting out of sight...
+    await expect(block).toHaveCSS("opacity", "0");
+    await block.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(block).toHaveClass(/is-visible/); // ...and is revealed once it is scrolled to
+    await expect(block).toHaveCSS("opacity", "1");
+  });
+
+  test("switching the menu category brings the new cards in instead of swapping them silently", async ({ page }) => {
+    await page.goto("/menu");
+    await page.locator("html.js-reveal").waitFor({ state: "attached" });
+    await expect(page.getByRole("tab").nth(1)).toBeVisible();
+    await page.waitForTimeout(2500); // past the moment the page "arrives", when everything on screen is simply shown
+    await page.evaluate(() => {
+      const w = window as unknown as { __low: number };
+      w.__low = 1;
+      const tick = () => {
+        for (const li of document.querySelectorAll<HTMLElement>("main ul > li.reveal")) {
+          const r = li.getBoundingClientRect();
+          if (r.height > 0 && r.top < window.innerHeight && r.bottom > 0) w.__low = Math.min(w.__low, Number(getComputedStyle(li).opacity));
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.getByRole("tab").nth(1).click(); // the first real category
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __low: number }).__low), { timeout: 4000 }).toBeLessThan(0.9);
+    // ...and everything on screen ends fully shown.
+    await expect.poll(() => page.evaluate(() =>
+      Math.min(...[...document.querySelectorAll<HTMLElement>("main ul > li.reveal")]
+        .filter((li) => { const r = li.getBoundingClientRect(); return r.height > 0 && r.top < window.innerHeight && r.bottom > 0; })
+        .map((li) => Number(getComputedStyle(li).opacity))))).toBe(1);
+  });
+
   test("on a desktop the cursor accent follows the mouse and the real cursor is never hidden", async ({ page }) => {
     await page.goto("/");
     await page.locator("html.js-reveal").waitFor({ state: "attached" });
@@ -282,6 +371,26 @@ test.describe("Safeguards", () => {
     await expect(page.locator(".cursor-ring")).toHaveCSS("opacity", "1");
     const hidden = await page.evaluate(() => [...document.querySelectorAll("*")].filter((e) => getComputedStyle(e).cursor === "none").length);
     expect(hidden).toBe(0);
+  });
+
+  test("the menu button's bars glide into a cross instead of jumping", async ({ page }) => {
+    await page.goto("/");
+    const button = page.locator('button[aria-controls="site-menu"]');
+    await expect(button).toBeVisible();
+    await page.evaluate(() => {
+      const w = window as unknown as { __bar: number[] };
+      w.__bar = [];
+      const bar = document.querySelector('button[aria-controls="site-menu"] span span') as HTMLElement;
+      const tick = () => { w.__bar.push(parseFloat(getComputedStyle(bar).translate.split(" ")[1] ?? "0")); requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await page.waitForTimeout(600); // the 300 ms morph has finished
+    const samples = await page.evaluate(() => (window as unknown as { __bar: number[] }).__bar);
+    expect(samples[0]).toBe(0); // it started at its resting place
+    expect(samples.some((v) => v > 0.2 && v < 5.8), "a frame part-way between resting place and the middle").toBe(true);
+    expect(samples.at(-1)).toBeCloseTo(6, 0); // and ended in the middle, 6px lower
   });
 
   test("with JavaScript off the reveal styling never hides anything", async ({ browser }) => {

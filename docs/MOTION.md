@@ -10,7 +10,7 @@ Branch: `claude/motion-design-system`. No database change, no new environment va
 
 1. **A reason.** Each effect shows where something came from, what changed, or what can be pressed. Nothing moves just to move.
 2. **No bounce, no overshoot, nothing flashes.** One family of soft curves and short distances (tokens below).
-3. **Nothing is held back by an animation.** What is already on screen when a page opens is shown as it is (no fade-in of the first screen). Contact details and the contact form are readable and usable straight away. The hero headline is painted from the first frame; only the supporting items settle in behind it (about a second).
+3. **Nothing is held back by an animation.** What is already on screen when a page opens is shown as it is: the script only ever hides content that is still *below* the screen, so the first screen never disappears and fades back in. Contact details and the contact form are readable and usable straight away. The hero headline is painted from the first frame; only the supporting items settle in behind it (about a second).
 4. **Natural scrolling.** The browser owns the wheel, trackpad and touch. No scroll hijacking, no scroll locking, no scroll-snap. Smooth scrolling is native CSS and only affects jumps (anchors, the timeline's year buttons, the section dots).
 5. **Transform and opacity only** for anything that runs while scrolling or in a loop. `will-change` is set only while an element is on screen.
 6. **Nothing animates off screen.** Loops are paused by CSS until their section is near the viewport; scroll effects measure only while their element is near the screen.
@@ -38,7 +38,7 @@ One set of numbers for the whole public site. They live in `src/app/globals.css`
 | `--dist-sm` / `--dist-md` / `--dist-lg` | 10 / 24 / 40 px | Captions and chips / the standard entrance / sideways entrances. |
 | `--lift` | −4 px | Hover lift for cards. |
 
-Reveal state is armed only once JavaScript has marked the page (`html.js-reveal`), so a page is never hidden by the motion layer without the script that would show it.
+A block is hidden only after the script has *armed* it (`.is-armed`, set per element, and only if the block is still below the screen), so a page is never hidden by the motion layer without the script that would show it, and nothing that is already visible is ever hidden. `html.js-reveal` only records that the script is running.
 
 ## Building blocks
 
@@ -46,7 +46,7 @@ Reveal state is armed only once JavaScript has marked the page (`html.js-reveal`
 |---|---|
 | `html[data-scroll-behavior="smooth"]` + `scroll-padding-top` | Native smooth scrolling for jumps; anchors stop below the sticky header (5 rem, 5.5 rem from 640 px). Admin pages keep instant jumps. |
 | `scroll-engine.ts` | The shared scroll/resize scheduler (rule 7). |
-| `Reveal` (`variant`) | Scroll reveals with one shared `IntersectionObserver`. Variants: `up`, `fade`, `left`, `right`, `scale`, `mask` (wipe from the top edge), `stagger` (the wrapper stays put; its `data-s` children arrive one after another). Props `delay`, `index` and `cols` (a grid cascades row by row). A block is revealed once and then forgotten, so nothing replays. |
+| `Reveal` (`variant`) | Scroll reveals with one shared `IntersectionObserver`. Variants: `up`, `fade`, `left`, `right`, `scale`, `mask` (wipe from the top edge), `stagger` (the wrapper stays put; its `data-s` children arrive one after another). Props `delay`, `index` and `cols` (a grid cascades row by row). A block is revealed once and then forgotten, so nothing replays. **Arming:** a block that starts below the screen is hidden (`is-armed`) and revealed as it is scrolled to; a block that is already on screen, or above it, is never hidden. While the page is still arriving (no scroll yet, load event not over or under 1.5 s ago) a block that turns out to be on the first screen after being held back behind the loading spinner is shown at once (`.reveal-now`: transitions off for one frame). `enter` (used for the menu cards) makes content that the reader asked for, such as another category, animate in even when it is mounted on screen. Why it works this way: with a page-wide "hide everything" switch the first screen of a streamed page was visible at 0 ms, hidden from about 40 ms and only faded back from about 500 ms (Contact page, measured); see "Measured results". |
 | `data-s` + `sIndex(n)` | A child that follows its parent's reveal in order. |
 | `data-settle` | A picture that settles in (1.07 → 1) while its parent is revealed. |
 | `data-mask` | A wipe applied to an inner element (a clip-path would cut off the shadow of the card around it). |
@@ -62,6 +62,7 @@ Reveal state is armed only once JavaScript has marked the page (`html.js-reveal`
 | `.nav-link` | Underline that grows from the left. A pseudo-element, so link size and position never change (the navbar's dimensions are unchanged). |
 | `.menu-pop` | Dropdown (language menu) opens with a short fade and drop and closes at once. |
 | Drawer | Panel and items ease in with a short stagger. |
+| Hamburger | The outer bars glide to the middle while they turn (translate + rotate, compositor only), so the icon morphs into the cross instead of jumping. Resting positions are unchanged. |
 | Buttons | Shared `.btn`: rises 2 px on hover (public pages), squeezes on press. |
 | Form feedback | `.msg-in` slides messages in; `SuccessCheck` draws a tick when the contact form is sent; the voucher-copy pill turns green and shows a tick; a focused field turns its label brand green. |
 | `OutletMap` | Pins drop in once when the map first scrolls into view; the chosen pin grows; the matching outlet card is highlighted. Opening-hours indicators are untouched. |

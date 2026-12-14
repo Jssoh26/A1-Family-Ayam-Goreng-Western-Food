@@ -115,7 +115,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
             {c.description && <p className="mt-1 text-muted">{c.description}</p>}
             {ranked && <p className="mt-1 text-sm text-muted">{t.menu.rankedNote}</p>}
             <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((i, n) => <Reveal as="li" key={i.id} index={n} cols={3}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
+              {list.map((i, n) => <Reveal as="li" key={i.id} index={n} cols={3} enter><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
             </ul>
           </section>
         ))
