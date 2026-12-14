@@ -337,6 +337,7 @@ export const ms: DeepPartial<Messages> = {
     photoCredit: "Gambar: {credit}",
     sourceLink: "Sumber: {label}",
     link: "pautan",
+    timelineNav: "Garis masa perjalanan kami",
     readArticle: "Baca artikel",
     articleSr: ": {title}, di {publication} (dibuka dalam tab baharu)",
   },

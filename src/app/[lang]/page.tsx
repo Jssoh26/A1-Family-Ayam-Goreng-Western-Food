@@ -267,7 +267,7 @@ export default async function HomePage({ params }: Props) {
       {/* ---------------- Our journey ---------------- */}
       {heritage.timeline.length > 0 && (
         <section id="journey" className="screen-section overflow-x-clip bg-charcoal py-16 text-cream sm:py-24" aria-labelledby="journey-title">
-          <div className="safe-x mx-auto max-w-5xl">
+          <div className="safe-x mx-auto max-w-6xl">
             <Reveal className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-yolk">{h.journeyEyebrow}</p>
               <h2 id="journey-title" className="mt-2 font-display text-3xl font-bold sm:text-5xl">{h.journeyTitle}</h2>

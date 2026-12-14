@@ -337,6 +337,7 @@ export const zh: DeepPartial<Messages> = {
     photoCredit: "照片：{credit}",
     sourceLink: "来源：{label}",
     link: "链接",
+    timelineNav: "发展历程时间线",
     readArticle: "阅读文章",
     articleSr: "：{title}，刊登于 {publication}（在新分页打开）",
   },

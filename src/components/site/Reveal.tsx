@@ -2,7 +2,8 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { staggerDelay } from "@/lib/motion";
 
-export type RevealVariant = "up" | "fade" | "left" | "right" | "scale" | "mask";
+/** "stagger" hides nothing itself: it only starts the `data-s` children inside it, one after another. */
+export type RevealVariant = "up" | "fade" | "left" | "right" | "scale" | "mask" | "stagger";
 
 /*
  * Scroll reveal. The look (distances, duration, easing) is in globals.css under "Scroll reveal"; this file only

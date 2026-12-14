@@ -4,6 +4,7 @@
  * (`--stagger`, `--dur-*`, `--ease-*`); tests/unit/motion.test.ts keeps the two in step.
  * The design rules are written up in docs/MOTION.md.
  */
+import type { CSSProperties } from "react";
 
 /** Gap between items of a staggered group (ms). Mirrors `--stagger` in globals.css. */
 export const STAGGER_MS = 70;
@@ -50,3 +51,6 @@ export function parallaxShift(delta: number, speed: number, max: number): number
   const limit = Math.abs(max);
   return clamp(delta * -speed, -limit, limit);
 }
+
+/** Inline style for a child that follows its parent's reveal in order: `<p data-s style={sIndex(2)}>` (see "Children that follow" in globals.css). */
+export const sIndex = (n: number): CSSProperties => ({ "--s": n }) as CSSProperties;

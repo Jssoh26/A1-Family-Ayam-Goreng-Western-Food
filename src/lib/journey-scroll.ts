@@ -31,12 +31,12 @@ export function railProgress(anchors: readonly number[], mark: number): number {
   return clamp((i + frac) / (n - 1), 0, 1);
 }
 
-/** Fill (0 … 1) of a line drawn in the page itself: the fraction of the distance from the first to the last anchor that the mark has covered. */
-export function spanProgress(anchors: readonly number[], mark: number): number {
-  const n = anchors.length;
-  if (n < 2) return n === 1 && mark >= anchors[0] ? 1 : 0;
-  const span = anchors[n - 1] - anchors[0];
-  return span > 0 ? clamp((mark - anchors[0]) / span, 0, 1) : 0;
+/**
+ * Fill (0 … 1) of the line segment that joins milestone `index` to the next one, given the overall rail progress.
+ * A line drawn through the page is built from one segment per gap, so the tip of the fill sits exactly where the reading line is.
+ */
+export function segmentFill(progress: number, index: number, count: number): number {
+  return clamp(progress * Math.max(0, count - 1) - index, 0, 1);
 }
 
 /** Which way each milestone sits relative to the active one, for styling ("past" = already read). */

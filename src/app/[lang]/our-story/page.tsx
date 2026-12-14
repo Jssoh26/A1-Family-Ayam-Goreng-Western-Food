@@ -60,7 +60,7 @@ export default async function StoryPage({ params }: LangProps) {
 
       {heritage.timeline.length > 0 && (
         <section className="tile-bg overflow-x-clip py-16 sm:py-24" aria-labelledby="timeline-title">
-          <div className="safe-x mx-auto max-w-5xl">
+          <div className="safe-x mx-auto max-w-6xl">
             <Reveal className="text-center">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">{fmt(s.since, { year: heritage.timeline[0].year })}</p>
               <h2 id="timeline-title" className="mt-2 font-display text-3xl font-bold sm:text-5xl">{s.journey}</h2>

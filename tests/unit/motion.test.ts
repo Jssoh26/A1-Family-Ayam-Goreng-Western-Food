@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STAGGER_MAX_MS, STAGGER_MS, centreDelta, clamp, easeOutCubic, lerp, parallaxShift, staggerDelay, viewportOffset } from "@/lib/motion";
-import { activeMilestone, milestoneState, railProgress, scrollTargetFor, spanProgress } from "@/lib/journey-scroll";
+import { activeMilestone, milestoneState, railProgress, scrollTargetFor, segmentFill } from "@/lib/journey-scroll";
 
 const css = readFileSync("src/app/globals.css", "utf8");
 const token = (name: string) => css.match(new RegExp(`${name}:\\s*([0-9.]+)ms`))?.[1];
@@ -129,12 +129,18 @@ describe("journey timeline scroll maths", () => {
     expect(railProgress([100], 100)).toBe(1);
     expect(railProgress([100, 100, 300], 150)).toBeGreaterThan(0.5);
   });
-  it("spanProgress measures the share of first → last distance covered", () => {
-    expect(spanProgress([100, 300, 500], 100)).toBe(0);
-    expect(spanProgress([100, 300, 500], 300)).toBeCloseTo(0.5);
-    expect(spanProgress([100, 300, 500], 900)).toBe(1);
-    expect(spanProgress([100], 200)).toBe(1);
-    expect(spanProgress([], 200)).toBe(0);
+  it("segmentFill fills the gaps one after another and in step with the rail", () => {
+    // Four milestones = three segments. Progress 0.5 is halfway between the 2nd and 3rd milestone.
+    expect([0, 1, 2].map((i) => segmentFill(0.5, i, 4))).toEqual([1, 0.5, 0]);
+    expect([0, 1, 2].map((i) => segmentFill(0, i, 4))).toEqual([0, 0, 0]);
+    expect([0, 1, 2].map((i) => segmentFill(1, i, 4))).toEqual([1, 1, 1]);
+    expect(segmentFill(0.5, 0, 1)).toBe(0); // a single milestone has no segment to fill
+    // The tip of the fill is where the reading line is: pick a mark between milestones 2 and 3 of an uneven page.
+    const anchors = [200, 700, 1300, 1700];
+    const mark = 1000;
+    const p = railProgress(anchors, mark);
+    const tip = anchors[1] + segmentFill(p, 1, 4) * (anchors[2] - anchors[1]);
+    expect(tip).toBeCloseTo(mark);
   });
   it("milestoneState labels past, active and upcoming", () => {
     expect([0, 1, 2, 3].map((i) => milestoneState(i, 2))).toEqual(["past", "past", "active", "upcoming"]);
