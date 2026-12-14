@@ -448,6 +448,9 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
 .dialog-pop::backdrop { animation: fade 180ms var(--ease-std) both; }
 .toast-in { animation: slide-up 220ms var(--ease-brand) both; }
 .reveal-quick { animation: slide-up 250ms var(--ease-brand) both; }
+/* A loading placeholder that pulses a few times (5 × 2s) and then rests, so a stalled third-party embed never animates for ever. */
+@keyframes skeleton-pulse { 50% { opacity: 0.5; } }
+.skeleton-pulse { animation: skeleton-pulse 2s var(--ease-std) 5; }
 
 .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 .safe-x { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }

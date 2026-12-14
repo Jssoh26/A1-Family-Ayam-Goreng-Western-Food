@@ -95,9 +95,9 @@ for (const p of PAGES) {
       const text = await page.locator(".j-title").allTextContents();
       expect(text.length).toBeGreaterThanOrEqual(2);
       expect(text.every((s) => s.trim().length > 0)).toBe(true);
-      // Navigation years match the milestones one for one.
-      const years = await page.getByRole("navigation", { name: /journey timeline/i }).getByRole("link").count();
-      expect(years).toBe(text.length);
+      // Navigation years match the milestones one for one. (Waits: the page streams in behind its loading spinner,
+      // so for a moment after `load` the links are in the document but not yet shown.)
+      await expect(page.getByRole("navigation", { name: /journey timeline/i }).getByRole("link")).toHaveCount(text.length);
     });
   });
 }
@@ -152,8 +152,20 @@ test.describe("Smooth scrolling and layout", () => {
     expect(css.padding).toBeGreaterThanOrEqual(72); // the header is 64px (phones) or 72px (sm and up)
   });
 
+  test("opening an address that ends in a #section lands on it, below the header", async ({ page }) => {
+    // The jump used to fail about half the time: the page streams in behind a loading spinner and the browser's one attempt
+    // came while the section was still hidden. Repeated, because the failure depended on timing.
+    for (let i = 0; i < 5; i++) {
+      await page.goto("/#journey");
+      await expect
+        .poll(() => page.evaluate(() => { const top = document.getElementById("journey")!.getBoundingClientRect().top; return top >= 71 && top <= 200; }), { timeout: 8000, message: `attempt ${i + 1}: the section is just below the header` })
+        .toBe(true);
+    }
+  });
+
   test("a section jump lands below the header, not under it", async ({ page }) => {
     await page.goto("/");
+    await expect(page.locator("#journey")).toBeVisible(); // the page has streamed in
     await page.evaluate(() => { location.hash = "#journey"; });
     await settled(page);
     const header = await page.locator("header[data-theme]").boundingBox();
@@ -177,4 +189,204 @@ test.describe("Smooth scrolling and layout", () => {
       }
     });
   }
+});
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Safeguards: what the motion must never do (the rules are written up in docs/MOTION.md).
+ * --------------------------------------------------------------------------------------------------------------- */
+
+type Counter = { __frames: number };
+
+/** The infinite CSS animations running right now, and whether their element is on (or just beside) the screen. */
+const runningLoops = (page: Page) =>
+  page.evaluate(() => {
+    const margin = 160; // the observers that pause loops look a little beyond the screen, so allow for that
+    return document.getAnimations().flatMap((a) => {
+      const effect = a.effect as KeyframeEffect | null;
+      const target = effect?.target;
+      if (!effect || !target || effect.getTiming().iterations !== Infinity || a.playState !== "running") return [];
+      const r = target.getBoundingClientRect();
+      const near = r.bottom > -margin && r.top < window.innerHeight + margin && r.right > -margin && r.left < window.innerWidth + margin;
+      return [{ name: (a as CSSAnimation).animationName, near }];
+    });
+  });
+
+test.describe("Safeguards", () => {
+  test("looping decoration only runs while it is on screen", async ({ page }) => {
+    for (const path of ["/", "/contact", "/our-story"]) {
+      await page.goto(path);
+      await page.locator("html.js-reveal").waitFor({ state: "attached" }); // the page has woken up
+      const max = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      for (const part of [0, 0.25, 0.5, 0.75, 1]) {
+        await jumpTo(page, Math.round(max * part));
+        await page.waitForTimeout(450); // let the observers that start and stop the loops report
+        const loops = await runningLoops(page);
+        expect(loops.filter((l) => !l.near), `${path} at ${part * 100}% of the page`).toEqual([]);
+        // Not vacuous: the home page's hero really does loop while you are looking at it.
+        if (path === "/" && part === 0) expect(loops.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test("nothing keeps scheduling animation frames while the page is still", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as Counter;
+      w.__frames = 0;
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) => { w.__frames++; return raf(cb); };
+    });
+    for (const path of ["/", "/menu", "/our-story"]) {
+      await page.goto(path);
+      await page.locator("html.js-reveal").waitFor({ state: "attached" });
+      await page.waitForTimeout(2500); // the entrance choreography has finished
+      await page.evaluate(() => { (window as unknown as Counter).__frames = 0; });
+      await page.waitForTimeout(1500);
+      // A loop would be about 90 frames in 1.5s; a stray frame or two is not a loop.
+      expect(await page.evaluate(() => (window as unknown as Counter).__frames), path).toBeLessThanOrEqual(3);
+    }
+  });
+
+  test("the hero headline is on screen without a fade, and decoration never covers the buttons", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const h1 = page.locator("#hero h1");
+    await expect(h1).toBeVisible();
+    expect(await h1.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    const fades = await h1.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect).getKeyframes().some((k) => "opacity" in k)).length);
+    expect(fades).toBe(0);
+    await expect(page.locator("#hero a.hero-cta").first()).toBeVisible();
+    // Decoration ignores the pointer: the topmost thing at the middle of each hero button is the button itself.
+    const covered = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("#hero a.hero-cta")].filter((a) => {
+        const r = a.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !top || !a.contains(top);
+      }).length);
+    expect(covered).toBe(0);
+  });
+
+  test("contact details and the form are there at once, not waiting for an entrance", async ({ page }) => {
+    await page.goto("/contact", { waitUntil: "domcontentloaded" });
+    const name = page.locator("#c-name");
+    await name.fill("A. Visitor"); // waits until the field is shown and enabled, then types
+    await expect(name).toHaveValue("A. Visitor");
+    const details = page.locator("main [data-s]").first();
+    await expect(details).toBeVisible();
+    expect(await details.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  });
+
+  test("on a desktop the cursor accent follows the mouse and the real cursor is never hidden", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("html.js-reveal").waitFor({ state: "attached" });
+    await page.mouse.move(500, 400);
+    await page.mouse.move(540, 420, { steps: 4 });
+    await expect(page.locator(".cursor-ring")).toHaveCSS("opacity", "1");
+    const hidden = await page.evaluate(() => [...document.querySelectorAll("*")].filter((e) => getComputedStyle(e).cursor === "none").length);
+    expect(hidden).toBe(0);
+  });
+
+  test("with JavaScript off the reveal styling never hides anything", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/our-story");
+    const state = await page.evaluate(() => ({
+      armed: document.documentElement.classList.contains("js-reveal"),
+      faded: [...document.querySelectorAll<HTMLElement>(".reveal, [data-s], [data-deco]")].filter((e) => getComputedStyle(e).opacity !== "1").length,
+    }));
+    await context.close();
+    expect(state).toEqual({ armed: false, faded: 0 });
+  });
+});
+
+test.describe("Touch phones", () => {
+  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+  test("no cursor accent and no parallax: the page simply scrolls", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
+    const accent = await page.evaluate(() => ({ ring: getComputedStyle(document.querySelector(".cursor-ring")!).display, dot: getComputedStyle(document.querySelector(".cursor-dot")!).display }));
+    expect(accent).toEqual({ ring: "none", dot: "none" });
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < height; y += 500) {
+      await jumpTo(page, y);
+      await page.waitForTimeout(30);
+    }
+    const moved = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-parallax]")].filter((e) => e.style.transform !== "").length);
+    expect(moved).toBe(0);
+  });
+});
+
+test.describe("Reduced motion (home page)", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("no loops run, nothing is hidden or offset, and there is no cursor accent", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < height; y += 700) {
+      await jumpTo(page, y);
+      await page.waitForTimeout(30);
+    }
+    expect(await runningLoops(page)).toEqual([]);
+    const state = await page.evaluate(() => ({
+      hidden: [...document.querySelectorAll<HTMLElement>(".reveal, [data-s], [data-deco]")].filter((e) => getComputedStyle(e).opacity !== "1").length,
+      offset: [...document.querySelectorAll<HTMLElement>("[data-parallax]")].filter((e) => e.style.transform !== "").length,
+      cursor: getComputedStyle(document.querySelector(".cursor-ring")!).display,
+    }));
+    expect(state).toEqual({ hidden: 0, offset: 0, cursor: "none" });
+  });
+});
+
+test.describe("Journey timeline: keyboard, languages, tablets and landscape phones", () => {
+  test("the years can be used from the keyboard", async ({ page }) => {
+    const t = await openTimeline(page, "/our-story");
+    expect(t.length).toBeGreaterThanOrEqual(3);
+    const link = page.getByRole("navigation", { name: /journey timeline/i }).getByRole("link").nth(2);
+    await link.focus();
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Enter");
+    await settled(page);
+    await expect.poll(() => states(page)).toEqual(expected(t.length, 2));
+  });
+
+  for (const lang of ["zh", "ms", "ta"]) {
+    test(`${lang}: the timeline fits a 320px screen and follows the scroll`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      const t = await openTimeline(page, `/${lang}/our-story`);
+      for (let i = 0; i < t.length; i++) {
+        await jumpTo(page, t[i] - 220);
+        await expect.poll(() => states(page)).toEqual(expected(t.length, i));
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  for (const size of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }]) {
+    test(`${size.width}×${size.height}: the big year never overlaps the marker or the text`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openTimeline(page, "/our-story");
+      const overlaps = await page.evaluate(() => {
+        const hit = (a: DOMRect, b: DOMRect) => a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return [...document.querySelectorAll<HTMLElement>(".j-step")].flatMap((li, i) => {
+          const num = li.querySelector(".j-bignum")?.getBoundingClientRect();
+          const mark = li.querySelector(".j-mark")?.getBoundingClientRect();
+          const body = li.querySelector(".j-content")?.getBoundingClientRect();
+          if (!num) return [];
+          return [mark && hit(num, mark) ? `year ${i} overlaps its marker` : "", body && hit(num, body) ? `year ${i} overlaps its text` : ""].filter(Boolean);
+        });
+      });
+      expect(overlaps).toEqual([]);
+    });
+  }
+
+  test.describe("a phone held sideways", () => {
+    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+    test("a clicked year lands below the sticky bars and nothing scrolls sideways", async ({ page }) => {
+      const t = await openTimeline(page, "/our-story");
+      await page.getByRole("navigation", { name: /journey timeline/i }).getByRole("link").nth(1).click();
+      await settled(page);
+      await expect.poll(() => states(page)).toEqual(expected(t.length, 1));
+      const bar = await page.locator(".j-aside").boundingBox();
+      const title = await page.locator(".j-step").nth(1).locator(".j-title").boundingBox();
+      expect(title!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+  });
 });

@@ -53,7 +53,7 @@ export function InstagramEmbed({ shortcode, title, className, captioned = false,
   return (
     <div ref={box} className={cx("relative overflow-hidden rounded-2xl bg-paper shadow-[var(--shadow-card)] ring-1 ring-line", className)} style={width ? undefined : { height: initialHeight }}>
       {height === null && (
-        <div aria-hidden className="absolute inset-0 animate-pulse bg-gradient-to-b from-cream-deep/60 to-paper" />
+        <div aria-hidden className="skeleton-pulse absolute inset-0 bg-gradient-to-b from-cream-deep/60 to-paper" />
       )}
       {width > 0 && <iframe key={width} ref={ref} src={`https://www.instagram.com/p/${safe}/embed/${captioned ? "captioned/" : ""}`} title={title}
         allow="encrypted-media; fullscreen; picture-in-picture" allowFullScreen scrolling="no"
