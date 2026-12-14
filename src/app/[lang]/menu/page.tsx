@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { MenuBoardBanner } from "@/components/site/MenuBoardBanner";
+import { Mascot } from "@/components/site/Mascot";
 import Link from "next/link";
 import { MenuBrowser } from "@/components/site/MenuBrowser";
 import { button } from "@/components/ui/styles";
@@ -24,10 +25,15 @@ export default async function MenuPage({ params, searchParams }: Props) {
   const [{ categories, items }, notices, popularity] = await Promise.all([menuFor(locale), contentFor("notices", locale), getPublicPopularity()]);
   return (
     <div className="safe-x mx-auto max-w-6xl pb-20 pt-10">
-      <header className="max-w-2xl">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">{m.eyebrow}</p>
-        <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-charcoal sm:text-5xl">{m.title}</h1>
-        <p className="mt-3 text-lg text-muted">{m.pricesNote}</p>
+      <header className="relative">
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">{m.eyebrow}</p>
+          <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-charcoal sm:text-5xl">{m.title}</h1>
+          <p className="mt-3 text-lg text-muted">{m.pricesNote}</p>
+        </div>
+        {/* Decorative: the mascot beside the introduction on wide screens. */}
+        <Mascot src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="112px" blink helloDelay={600}
+          className="absolute right-4 top-0 hidden lg:block" imageClassName="size-28 rounded-full shadow-lg ring-4 ring-yolk/60" />
       </header>
 
       {items.length === 0 ? (

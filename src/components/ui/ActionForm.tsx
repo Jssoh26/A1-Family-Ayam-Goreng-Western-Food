@@ -108,7 +108,7 @@ export function FormMessage({ state }: { state: ActionResult | null }) {
   return (
     <div
       role={state.ok ? "status" : "alert"}
-      className={cx("rounded-xl px-4 py-3 text-sm", state.ok ? "bg-leaf/10 text-leaf-deep" : "bg-danger/10 text-danger")}
+      className={cx("msg-in rounded-xl px-4 py-3 text-sm", state.ok ? "bg-leaf/10 text-leaf-deep" : "bg-danger/10 text-danger")}
     >
       <p className="font-semibold">{state.message}</p>
       {state.errors && state.errors.length > 0 && (

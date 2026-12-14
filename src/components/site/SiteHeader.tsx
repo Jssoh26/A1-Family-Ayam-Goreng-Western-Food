@@ -110,7 +110,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
             {nav.map((n) => (
               <li key={n.href}>
                 <Link href={n.href} aria-current={isActive(n.base) ? "page" : undefined}
-                  className={cx("rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-300",
+                  className={cx("nav-link relative rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-300",
                     isActive(n.base) ? "bg-yolk text-charcoal"
                       : dark ? "text-cream/85 hover:bg-white/10 hover:text-cream" : "text-charcoal/80 hover:bg-charcoal/5 hover:text-charcoal")}>
                   {n.label}

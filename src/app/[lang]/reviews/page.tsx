@@ -1,4 +1,5 @@
 import { ExternalIcon, StarIcon } from "@/components/site/Icons";
+import { Reveal } from "@/components/site/Reveal";
 import { GoogleReviewCard, OutletRating } from "@/components/site/GoogleReviews";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { getPublicGoogleReviews } from "@/lib/google-reviews";
@@ -15,11 +16,11 @@ export async function generateMetadata({ params }: LangProps) {
 
 // Review text is shown exactly as the customer wrote it (lang="" lets the
 // browser treat it as unknown language rather than the page's language).
-function ReviewCard({ r, rv, stars }: { r: PublicReview; rv: Messages["reviews"]; stars: string }) {
+function ReviewCard({ r, rv, stars, index }: { r: PublicReview; rv: Messages["reviews"]; stars: string; index: number }) {
   return (
-    <li className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
+    <Reveal as="li" index={index} cols={3} className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
       {r.rating && (
-        <p className="flex text-yolk-deep" aria-label={fmt(stars, { n: r.rating })}>
+        <p data-stars className="flex text-yolk-deep" aria-label={fmt(stars, { n: r.rating })}>
           {Array.from({ length: 5 }, (_, i) => <StarIcon key={i} filled={i < r.rating!} />)}
         </p>
       )}
@@ -33,7 +34,7 @@ function ReviewCard({ r, rv, stars }: { r: PublicReview; rv: Messages["reviews"]
           </a>
         )}
       </footer>
-    </li>
+    </Reveal>
   );
 }
 
@@ -60,7 +61,7 @@ export default async function ReviewsPage({ params }: LangProps) {
               <div className="mt-1"><OutletRating g={g} /></div>
               {g.reviews.length ? (
                 <ul className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  {g.reviews.map((r, i) => <GoogleReviewCard key={r.name} r={r} outletName={g.outletName} delay={i * 80} />)}
+                  {g.reviews.map((r, i) => <GoogleReviewCard key={r.name} r={r} outletName={g.outletName} index={i} />)}
                 </ul>
               ) : <p className="mt-3 text-muted">{rv.noHigh}</p>}
             </div>
@@ -91,7 +92,7 @@ export default async function ReviewsPage({ params }: LangProps) {
                 </a>
               )}
             </div>
-            {g.list.length ? <ul className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{g.list.map((r) => <ReviewCard key={r.id} r={r} rv={rv} stars={t.common.stars} />)}</ul> : <p className="mt-3 text-muted">{rv.noneForOutlet}</p>}
+            {g.list.length ? <ul className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{g.list.map((r, i) => <ReviewCard key={r.id} r={r} rv={rv} stars={t.common.stars} index={i} />)}</ul> : <p className="mt-3 text-muted">{rv.noneForOutlet}</p>}
           </section>
         ))
       )}

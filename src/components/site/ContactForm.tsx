@@ -5,6 +5,7 @@ import { submitEnquiry } from "@/app/[lang]/contact/actions";
 import { useI18n } from "@/i18n/client";
 import { around } from "@/i18n/messages";
 import { FormMessage, FormPendingContext, SubmitButton, useSubmitKeepingValues } from "../ui/ActionForm";
+import { SuccessCheck } from "../ui/SuccessCheck";
 import { input, label } from "../ui/styles";
 import { track } from "./analytics";
 
@@ -16,7 +17,12 @@ export function ContactForm({ token, outlets, turnstileSiteKey }: { token: strin
   useEffect(() => {
     if (state?.ok) track("enquiry_submit");
   }, [state]);
-  if (state?.ok) return <FormMessage state={state} />;
+  if (state?.ok) return (
+    <div className="flex flex-col items-center gap-4 py-4 text-center">
+      <SuccessCheck />
+      <FormMessage state={state} />
+    </div>
+  );
   return (
     <form action={action} className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); }}>
       <FormPendingContext.Provider value={pending}>

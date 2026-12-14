@@ -76,7 +76,7 @@ export function LanguageMenu({ className, light = false }: { className?: string;
         <span lang={LANG_TAG[locale]} className="max-[359px]:hidden">{SHORT[locale]}</span>
       </button>
       <ul id={listId} hidden={!open} aria-label={t.lang.choose}
-        className="absolute right-0 top-full z-50 mt-2 min-w-44 rounded-2xl bg-paper p-1.5 text-ink shadow-[var(--shadow-lift)] ring-1 ring-black/10">
+        className="menu-pop absolute right-0 top-full z-50 mt-2 min-w-44 rounded-2xl bg-paper p-1.5 text-ink shadow-[var(--shadow-lift)] ring-1 ring-black/10">
         {LOCALES.map((l) => (
           <li key={l}>
             <Option l={l} current={locale} pathname={pathname} onPick={(e, x) => pick(e, x, () => setOpen(false))}

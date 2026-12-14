@@ -6,17 +6,17 @@ import { getI18n } from "@/i18n/server";
 
 function Stars({ rating, label }: { rating: number; label: string }) {
   return (
-    <p className="flex text-yolk-deep" role="img" aria-label={fmt(label, { n: rating })}>
+    <p data-stars className="flex text-yolk-deep" role="img" aria-label={fmt(label, { n: rating })}>
       {Array.from({ length: 5 }, (_, i) => <StarIcon key={i} filled={i < Math.round(rating)} />)}
     </p>
   );
 }
 
 /** One Google review with the attribution Google provides: author name (linked), age, and a link to the review. */
-export async function GoogleReviewCard({ r, outletName, delay = 0 }: { r: OutletGoogleReviews["reviews"][number]; outletName: string; delay?: number }) {
+export async function GoogleReviewCard({ r, outletName, index = 0 }: { r: OutletGoogleReviews["reviews"][number]; outletName: string; index?: number }) {
   const { t } = await getI18n();
   return (
-    <Reveal as="li" delay={delay} className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)] ring-1 ring-black/5">
+    <Reveal as="li" index={index} cols={3} className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)] ring-1 ring-black/5">
       <div className="flex items-center justify-between gap-3">
         <Stars rating={r.rating} label={t.common.stars} />
         <span className="rounded-full bg-cream-deep px-2.5 py-0.5 text-[0.7rem] font-semibold text-muted">{outletName}</span>

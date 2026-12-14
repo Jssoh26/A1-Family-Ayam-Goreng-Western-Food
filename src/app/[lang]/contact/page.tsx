@@ -1,12 +1,12 @@
-import Image from "next/image";
 import Script from "next/script";
 import { headers } from "next/headers";
 import { ContactForm } from "@/components/site/ContactForm";
 import { FacebookIcon, InstagramIcon, PhoneIcon } from "@/components/site/Icons";
-import { Float } from "@/components/site/Float";
+import { Mascot } from "@/components/site/Mascot";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { TrackedLink } from "@/components/site/Track";
+import { sIndex } from "@/lib/motion";
 import { getPublicOutlets } from "@/lib/public-data";
 import { pageMeta } from "@/lib/seo";
 import { getPublicBusinessInfo } from "@/lib/settings";
@@ -28,23 +28,24 @@ export default async function ContactPage({ params }: LangProps) {
     <div className="safe-x mx-auto grid max-w-6xl gap-10 pb-20 pt-10 md:grid-cols-[1fr_1.3fr]">
       <div>
         <SectionHeading as="h1" eyebrow={c.eyebrow} title={c.title}>{c.intro}</SectionHeading>
+        <Reveal variant="stagger">
         <ul className="mt-8 space-y-3">
-          {info.phone && <li><TrackedLink event="call_click" href={`tel:${info.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2 font-semibold hover:underline"><PhoneIcon /> {info.phone}</TrackedLink></li>}
-          {info.email && <li><TrackedLink event="contact_click" href={`mailto:${info.email}`} className="font-semibold hover:underline">{info.email}</TrackedLink></li>}
-          {info.instagram && <li><TrackedLink event="social_click" href={info.instagram} className="inline-flex items-center gap-2 font-semibold hover:underline"><InstagramIcon /> Instagram</TrackedLink></li>}
-          {info.facebook && <li><TrackedLink event="social_click" href={info.facebook} className="inline-flex items-center gap-2 font-semibold hover:underline"><FacebookIcon /> Facebook</TrackedLink></li>}
+          {info.phone && <li data-s style={sIndex(0)}><TrackedLink event="call_click" href={`tel:${info.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2 font-semibold hover:underline"><PhoneIcon /> {info.phone}</TrackedLink></li>}
+          {info.email && <li data-s style={sIndex(1)}><TrackedLink event="contact_click" href={`mailto:${info.email}`} className="font-semibold hover:underline">{info.email}</TrackedLink></li>}
+          {info.instagram && <li data-s style={sIndex(2)}><TrackedLink event="social_click" href={info.instagram} className="inline-flex items-center gap-2 font-semibold hover:underline"><InstagramIcon /> Instagram</TrackedLink></li>}
+          {info.facebook && <li data-s style={sIndex(3)}><TrackedLink event="social_click" href={info.facebook} className="inline-flex items-center gap-2 font-semibold hover:underline"><FacebookIcon /> Facebook</TrackedLink></li>}
         </ul>
         {outlets.length > 0 && (
-          <div className="mt-8 space-y-2 text-sm text-muted">
+          <div data-s style={sIndex(4)} className="mt-8 space-y-2 text-sm text-muted">
             {outlets.map((o) => <p key={o.id}><strong className="text-ink">{o.name}:</strong> <span translate="no">{o.addressLine}{o.unitNo ? `, ${o.unitNo}` : ""}, Singapore {o.postalCode}</span></p>)}
           </div>
         )}
-        <p className="mt-8 text-sm text-muted">{c.sensitive}</p>
+        <p data-s style={sIndex(5)} className="mt-8 text-sm text-muted">{c.sensitive}</p>
+        </Reveal>
         {/* The brand mascot, welcoming visitors. Decorative: it sits beside the text, never over the form. */}
         <Reveal className="mt-10 flex items-end gap-4">
-          <Float>
-            <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="128px" className="pointer-events-none size-28 rounded-full shadow-lg ring-4 ring-yolk/60 sm:size-32" />
-          </Float>
+          <Mascot src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="128px" blink
+            imageClassName="pointer-events-none size-28 rounded-full shadow-lg ring-4 ring-yolk/60 sm:size-32" />
           <p className="relative mb-4 max-w-[17rem] rounded-2xl rounded-bl-sm bg-yolk px-4 py-3 font-display text-lg font-semibold leading-snug text-charcoal shadow-[var(--shadow-card)]">{c.mascotHello}</p>
         </Reveal>
       </div>

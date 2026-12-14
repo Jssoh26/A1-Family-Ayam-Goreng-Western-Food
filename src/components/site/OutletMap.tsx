@@ -39,6 +39,8 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
   const [ready, setReady] = useState(false);
   const [tilesFailed, setTilesFailed] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const activeRef = useRef<string | null>(null);
+  const dropped = useRef(false); // pins drop in only the first time they are drawn, not on every status redraw
   const states = useStates(outlets, holidays);
 
   // Create the map once, when it nears the screen.
@@ -91,13 +93,32 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
           .on("popupclose", () => setActive((a) => (a === o.id ? null : a)))
           .addTo(m);
         markers.current.set(o.id, mk);
+        const pin = mk.getElement();
+        if (pin) {
+          if (!dropped.current) { pin.classList.add("a1-pin-drop"); pin.style.setProperty("--pd", `${i * 140}ms`); }
+          if (o.id === activeRef.current) pin.classList.add("a1-pin-active");
+        }
       });
+      dropped.current = true;
     });
     return () => { alive = false; };
   }, [ready, states, outlets, labels]);
 
-  // Tell the cards which outlet is selected.
-  useEffect(() => { window.dispatchEvent(new CustomEvent("a1:outlet-selected", { detail: active })); }, [active]);
+  // Tell the cards which outlet is selected, and let its pin show it (the pin element is Leaflet's, so a class toggles the look).
+  useEffect(() => {
+    activeRef.current = active;
+    for (const [id, mk] of markers.current) mk.getElement()?.classList.toggle("a1-pin-active", id === active);
+    window.dispatchEvent(new CustomEvent("a1:outlet-selected", { detail: active }));
+  }, [active]);
+
+  // The pins drop in once the map is actually on screen (the map itself is built a little earlier, off screen).
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.setAttribute("data-seen", ""); io.disconnect(); } }, { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [outlets]);
 
   function select(id: string) { setActive(id); }
   function focus(id: string, scroll = false) {

@@ -145,7 +145,7 @@ body {
   transition: clip-path 1000ms var(--ease-flow) calc(var(--d, 0ms) + 150ms);
 }
 
-/* Decorative float (components/site/Float.tsx): transform-only, paused while off screen. */
+/* Decorative float (used by components/site/Mascot.tsx): transform-only, paused while off screen. */
 @keyframes float-y { 0%, 100% { transform: translateY(0) rotate(-0.6deg) scale(1); } 50% { transform: translateY(var(--float-dy, -10px)) rotate(0.6deg) scale(var(--float-s, 1)); } }
 .float-loop { animation: float-y 6.5s ease-in-out infinite; animation-play-state: paused; }
 .float-loop[data-on] { animation-play-state: running; }
@@ -382,6 +382,56 @@ body {
   .j-root .j-mark::after { display: none; }
 }
 
+/* ---------------------------------------------------------------------
+   Navigation, menus, buttons and form feedback.
+   --------------------------------------------------------------------- */
+/* Navigation underline: grows from the left on hover and focus. A pseudo-element, so a link's size and position never change. */
+.nav-link::after {
+  content: ""; position: absolute; left: 0.9rem; right: 0.9rem; bottom: 0.3rem; height: 2px; border-radius: 2px;
+  background: currentColor; transform: scaleX(0); transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-brand);
+}
+@media (hover: hover) { .nav-link:hover::after { transform: scaleX(1); } }
+.nav-link:focus-visible::after { transform: scaleX(1); }
+.nav-link[aria-current="page"]::after { display: none; }
+
+/* Dropdowns (the language menu) open with a short fade and drop. They close at once, so nothing ever waits on them. */
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.menu-pop:not([hidden]) { animation: menu-in var(--dur-base) var(--ease-brand) both; transform-origin: top right; }
+
+/* Buttons on the public site rise a couple of pixels on hover (a press still squeezes them, see ui/styles.ts). The admin keeps its own, calmer buttons. */
+@media (hover: hover) { html[data-site] .btn:not(:disabled):hover { transform: translateY(-2px); } }
+
+/* Review stars fill in one after another when their card is revealed (the rating is also in the text and the aria-label). */
+.js-reveal .reveal [data-stars] > svg { opacity: 0; transform: scale(0.6); }
+.js-reveal .reveal.is-visible [data-stars] > svg {
+  opacity: 1; transform: none;
+  transition: opacity var(--dur-base) var(--ease-std), transform var(--dur-base) var(--ease-brand);
+  transition-delay: calc(var(--d, 0ms) + 260ms + var(--k, 0) * 70ms);
+}
+[data-stars] > svg:nth-child(2) { --k: 1; }
+[data-stars] > svg:nth-child(3) { --k: 2; }
+[data-stars] > svg:nth-child(4) { --k: 3; }
+[data-stars] > svg:nth-child(5) { --k: 4; }
+
+/* Form feedback: messages slide in; a saved form draws a check mark; a copied code pops its tick. */
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes pop-check { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+.msg-in { animation: slide-up var(--dur-base) var(--ease-brand) both; }
+.check-ring { stroke-dasharray: 151; stroke-dashoffset: 151; animation: draw 600ms var(--ease-flow) forwards; }
+.check-tick { stroke-dasharray: 36; stroke-dashoffset: 36; animation: draw 400ms var(--ease-flow) 450ms forwards; }
+.check-pop { animation: pop-check var(--dur-base) var(--ease-brand) both; }
+/* While a field has focus, its label takes the brand green (public forms). */
+html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.block { color: var(--color-leaf-deep); }
+
+/* Outlet map pins (components/site/OutletMap.tsx). Leaflet positions each marker element itself, so only the SVG inside is animated:
+   pins drop in once, when the map first scrolls into view, and the chosen pin grows. */
+@keyframes pin-drop { from { opacity: 0; transform: translateY(-22px) scale(0.85); } to { opacity: 1; transform: none; } }
+.a1-pin svg { transform-origin: 50% 100%; transition: transform var(--dur-base) var(--ease-brand); }
+.a1-map:not([data-seen]) .a1-pin-drop svg { opacity: 0; }
+.a1-map[data-seen] .a1-pin-drop svg { animation: pin-drop 600ms var(--ease-brand) var(--pd, 0ms) backwards; }
+.a1-pin-active svg { transform: scale(1.16); }
+
 /* Small UI motions (admin dialogs, toasts, panels). Disabled by the reduced-motion rule below. */
 @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -397,7 +447,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html[data-scroll-behavior="smooth"] { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
-  .reveal, .js-reveal .reveal, .js-reveal .reveal [data-s], .js-reveal .reveal [data-settle] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  .reveal, .js-reveal .reveal, .js-reveal .reveal [data-s], .js-reveal .reveal [data-settle], .js-reveal .reveal [data-stars] > svg, .a1-map:not([data-seen]) .a1-pin-drop svg { opacity: 1 !important; transform: none !important; clip-path: none !important; }
   [data-parallax] { transform: none !important; }
   .float-loop, .motion-loop, .mascot-blink, .mascot-hello { animation: none !important; }
 }
@@ -442,4 +492,6 @@ body {
   border: 2px solid var(--color-charcoal); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85); transition: opacity .25s ease, background-color .2s ease, border-color .2s ease; }
 .cursor-ring[data-state="link"] { background-color: rgb(255 210 63 / 0.35); }
 .cursor-ring[data-state="card"] { background-color: rgb(255 210 63 / 0.22); border-color: var(--color-leaf-deep); }
-@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) { .cursor-ring { display: none; } }
+.cursor-dot { position: fixed; left: 0; top: 0; z-index: 91; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 9999px; pointer-events: none; opacity: 0;
+  background: var(--color-charcoal); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.9); transition: opacity .25s ease; }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) { .cursor-ring, .cursor-dot { display: none; } }

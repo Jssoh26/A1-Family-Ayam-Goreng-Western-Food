@@ -317,16 +317,16 @@ export default async function HomePage({ params }: Props) {
           {googlePicks.length ? (
             <>
               <ul className="mt-10 grid gap-5 md:grid-cols-3">
-                {googlePicks.map(({ r, outletName }, i) => <GoogleReviewCard key={r.name} r={r} outletName={outletName} delay={i * 90} />)}
+                {googlePicks.map(({ r, outletName }, i) => <GoogleReviewCard key={r.name} r={r} outletName={outletName} index={i} />)}
               </ul>
               <p className="mt-4 max-w-3xl text-xs text-muted">{t.reviews.selectionNote}</p>
             </>
           ) : reviews.length ? (
             <ul className="mt-10 grid gap-5 md:grid-cols-3">
               {reviews.slice(0, 3).map((r, i) => (
-                <Reveal as="li" key={r.id} delay={i * 90} className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
+                <Reveal as="li" key={r.id} index={i} cols={3} className="flex flex-col rounded-2xl bg-paper p-6 shadow-[var(--shadow-card)]">
                   {r.rating && (
-                    <p className="flex text-yolk-deep" aria-label={fmt(t.common.stars, { n: r.rating })}>
+                    <p data-stars className="flex text-yolk-deep" aria-label={fmt(t.common.stars, { n: r.rating })}>
                       {Array.from({ length: 5 }, (_, i) => <StarIcon key={i} filled={i < r.rating!} />)}
                     </p>
                   )}

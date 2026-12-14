@@ -10,6 +10,7 @@ import { formatSGD } from "@/lib/money";
 import { cx } from "../ui/styles";
 import { track } from "./analytics";
 import { FoodImage } from "./FoodImage";
+import { Mascot } from "./Mascot";
 
 /**
  * Client-side browsing of the (server-provided, database-driven) menu.
@@ -100,6 +101,8 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
       <p className="sr-only" aria-live="polite">{fmt(t.menu.shown, { n: filtered.length })}</p>
       {grouped.length === 0 ? (
         <div className="py-16 text-center">
+          <Mascot src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="88px" blink className="mx-auto mb-4 w-fit"
+            imageClassName="size-[88px] rounded-full ring-4 ring-yolk/60" />
           <p className="font-display text-xl font-semibold">{fmt(t.menu.noMatch, { q: query })}</p>
           <button className="mt-3 font-semibold text-leaf-deep underline" onClick={() => { setQuery(""); setCat("all"); }}>{t.menu.clear}</button>
         </div>
