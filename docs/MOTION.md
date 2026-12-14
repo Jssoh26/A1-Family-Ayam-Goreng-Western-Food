@@ -112,6 +112,55 @@ The sticky part never takes more than a small share of the screen (the pill belo
 
 `@media (prefers-reduced-motion: reduce)` in `globals.css` ends all travelling and looping: animations run once, instantly; transitions are instant; smooth scrolling is turned off; `Reveal` marks everything visible; `Parallax` and the cursor accent switch off. The timeline still tracks the reader, because that is information, not decoration.
 
+## Measured results
+
+Everything below was run in the build container: Linux, a production build (`next build`, then `next start`), a local PostgreSQL 16 and **Chromium only**: desktop, plus Chromium's *emulation* of phones and tablets (screen size, pixel ratio, touch, user agent, and a CPU slowed four times for "slow phone"). There was no Safari or Firefox engine and no real iPhone or Android. Timings come from a software-rendered sandbox, so they are good for comparing two builds measured the same way and poor as absolute numbers. "main" is the site as it was before this work (commit `1cac250`), built and served the same way next to this branch. Only numbers that were actually observed are listed.
+
+### The test suites (final code)
+
+| Check | Result |
+|---|---|
+| `eslint src tests` | no problems |
+| `tsc --noEmit` | no errors |
+| Unit tests (Vitest) | 17 files, 195 tests passed (30 of them in `tests/unit/motion.test.ts`) |
+| `node scripts/check-sql.mjs` | 427 statements, no schema errors |
+| Integration tests (PostgreSQL 16, as `a1_app`) | 5 files, 30 tests passed |
+| End-to-end tests (Playwright, Chromium) | 81 passed in 1.9 minutes; 48 of them are the motion tests in `tests/e2e/motion.spec.ts` |
+| `next build` | succeeded, no warnings, 51 static pages |
+
+The motion tests check: the timeline following the scroll forwards and backwards on both pages; exactly one current year; clicked years and `#journey-…` addresses landing clear of the sticky bars (phones, tablets, a phone held sideways and three tall screens); keyboard use; Chinese, Malay and Tamil at 320 px; no sideways scrolling at five widths; reduced motion (nothing hidden, instant scrolling); no loops running off screen and no animation frames while the page is still; the hero headline and the contact details being there at once; a streamed page's first screen appearing whole on a slow phone; blocks further down waiting out of sight; a block in the last pixels of the first screen being shown; menu category switches animating and menu search results not; the cursor accent never hiding the real cursor; the menu button's cross; JavaScript off; and touch phones having neither a cursor accent nor parallax.
+
+### Behaviour, measured with probe scripts on the production build
+
+| What | main (before) | This branch |
+|---|---|---|
+| First screen of a page still fading 160 ms after it appears (10 loads each) | Contact: 1 of 10 on desktop, 7 of 10 on a slow phone. Menu: 5 and 8 of 10 | 0 of 10 in all six cases (Contact, Our Story, Menu; desktop and slow phone), counting every block that touches the first screen, bottom strip included |
+| A block left hidden in the bottom 8 % of the first screen (7 screen sizes × 6 pages × 2 loads = 84 loads) | not measured | 0 of 84 (1 of 84 before the arrival observer: Reviews at 1440 × 900) |
+| Opening `/#journey` lands on the section (16 loads each) | desktop 8 of 16, slow phone 3 of 16 in the final run (8 to 11 and 2 to 4 across runs) | 16 of 16 on both |
+| A clicked year, or an opened `#journey-…` address, makes that year the current one: every year forwards then backwards, plus every address, at 14 screen sizes from 320 × 568 to 1440 × 900 (tablets upright and sideways, a phone sideways) | the timeline is new | 0 of 336 wrong on Our Story and Home (66 of 168 wrong on each before the landing rule) |
+| The same, on a slow phone (Our Story, 6 sizes) | | 0 of 72 wrong |
+| The same, Chinese and Tamil Our Story (5 sizes) | | 0 of 120 wrong |
+| Navbar height, logo and name width, clipping, overflow and colours at the top and when scrolled (4 languages × 6 widths = 24) | | 24 of 24 identical to main: 64 px high at 320 and 375 px, 72 px from 768 px; logo and name 180, 197 and 351 px wide |
+| 10 device profiles (iPhone SE, 13 and 14 Pro Max; iPhone 13 sideways; iPad Mini upright and sideways; Galaxy S9+; Pixel 7 upright and sideways; Galaxy Tab S4) × 6 pages = 60 loads | | no sideways scrolling anywhere; header 64 or 72 px as designed; no cursor accent and no parallax on any touch profile; the third year clicked on Our Story landed clear of the bars and became the current one on all 10 |
+| Text contrast in the timeline (every state, light and dark background, desktop and phone) | | at least 5.05 : 1 on every state (lowest: the source links and the active label on the light page; the "upcoming" body text is 5.14 : 1 on the light page and 6.72 : 1 on the dark band) |
+
+The one console message the device sweep reported (9 of the 10 profiles, home page only) is "Permissions policy violation: unload is not allowed in this document", written by Instagram's own embed scripts (`static.cdninstagram.com`). Nothing in this code listens for `unload`, and the same three Instagram scripts produce it on main (5 or 13 messages per load on either build, depending on how the embed happens to load).
+
+### Speed, this branch against main
+
+Final build, desktop at 1280 px; "slow phone" is a Pixel 7 emulation with the CPU four times slower. Single page loads unless a count is given; first-paint times were measured by alternating the two builds.
+
+| | main | This branch |
+|---|---|---|
+| JavaScript loaded per page (decoded), six pages | 501 to 681 KB (154 to 208 KB gzipped) | 506 to 690 KB (156 to 211 KB gzipped): **+5 to +9 KB, +2 to +3 KB gzipped**, and one extra file on four of the six pages |
+| Animation frames scheduled while a page sits still (2 s) | 0 | 0 on all six pages, desktop and phone |
+| Layout shift (CLS; 0.1 or less counts as good) | 0 everywhere except Reviews on desktop 0.0754 and the home page on a phone 0.1538 | Reviews on desktop 0.0754 (identical, pre-existing); Contact on desktop 0.0005 (0 on main in this run); home page on a phone 0.0513. Both home page values are Instagram's embed growing and pushing the footer (one shift here, three on main in this run), so that difference is the embed's timing, not this work |
+| First contentful paint, median of 8 loads, desktop | Home 180, Menu 144, Contact 120, Our Story 132 ms | 168, 144, 128, 132 ms |
+| First contentful paint, median of 6 loads, slow phone | Home 236, Menu 216, Contact 228, Our Story 248 ms | 248, 220, 240, 236 ms |
+| Slow frames (over 50 ms) during a scripted scroll through the whole page, 5 alternating runs | Menu on a slow phone: 0 in every run. Home on desktop: 1 to 4 per run (median 2) | Menu on a slow phone: 0 in every run. Home on desktop: 1 to 4 per run (median 3). Worst frame about 67 ms on both |
+
+Reading the table: first-paint differences are within about 12 ms either way, which is the noise of this sandbox. The slow frames on the desktop home page exist on main too and are rendering work (style, layout and paint), not script: across the five runs script was 59 ms of 780 ms of slow frames on this branch and 44 ms of 599 ms on main. One earlier single run showed 10 slow frames on the Menu page on a slow phone; it did not repeat in five alternating runs (0 and 0), so it was treated as noise. Not measured: real devices, real networks, battery, Lighthouse scores.
+
 ## Decisions and things deliberately not done
 
 - **No smooth-scroll library (Lenis or similar).** Native CSS smooth scrolling gives smooth anchors, and the browser keeps real scroll physics (wheel, trackpad, touch momentum). A library takes over the scroll, fights the Leaflet map and dialogs for wheel events, and breaks the "never hijack scrolling" rule.

@@ -425,3 +425,63 @@ Code only. No database migration and no new environment variable. Production was
 1. Run SQL files 3 and 4 from the previous release if not already done: `20261214000002_menu_photos.sql`, then `20261214000003_dish_catalogue.sql`.
 2. Have the zh/ms/ta wording reviewed.
 3. Deploy only when ready: merging to `main` triggers Vercel. This branch has not been merged.
+
+
+## 2026-12-14: Motion design, smooth scrolling and the Our Journey timeline
+
+Code only. No database migration, no new environment variable, **no new dependency**. Production was not touched: this is branch `claude/motion-design-system`, not merged. How it works and the rules for adding to it: `docs/MOTION.md`.
+
+### What changed (customer site; the admin only got small transitions)
+
+- **Scrolling:** native CSS smooth scrolling for jumps only (anchors, the timeline's years, the section dots), with room under the sticky header (`scroll-padding-top`). No scroll library, no scroll-snap, no scroll locking: wheel, trackpad and touch stay native. Reduced motion turns smooth scrolling off.
+- **Motion system:** one set of tokens (durations, curves, distances, stagger) in `globals.css` with TypeScript copies in `src/lib/motion.ts` (a unit test fails if they drift apart); reusable `Reveal` variants, `Parallax`, `Mascot`, `LoopScope` and one shared scroll engine (one passive listener, nothing runs while the page is still).
+- **Our Journey** (home and Our Story): the progress line fills with the scroll, the active year is computed from the real scroll position every frame (so it is right backwards, on resize, after images load and when opening `#journey-2012`), years are real links (keyboard, no-JS), stable on phones, tablets and landscape phones. No photos exist for the milestones, so the stage is typographic; no stall or menu board photo is attached to a year.
+- **Hero, menu board, dish cards, reviews, outlets, contact, navigation:** choreographed hero entrance (the headline is never hidden), mascot float/breathe/blink/hello, selective parallax (off on touch and under 768 px), image wipes, card lift and zoom, animated nav underline, drawer stagger, hamburger that glides into a cross, outlet pins that drop in, review stars that fill, form-field and success feedback, desktop cursor accent.
+- **Mascot:** the owner's existing artwork is animated; no new poses were drawn (no image-generation tool was available). Four flat decorative SVG ornaments only (never presented as photos).
+
+### Bugs found by testing and fixed
+
+- **Opening `/#journey`-style addresses often stayed at the top.** Pages stream in behind `loading.tsx` and the browser's one jump happens while the section is still hidden. Pre-existing: on the live `main` the landing worked in only 8 to 11 of 16 attempts on desktop and 2 to 4 of 16 on a throttled phone (across test runs). New `HashScroll` makes it 16 of 16 on both.
+- **The first screen vanished and faded back in** (pre-existing in kind, worse with more reveals). A page-wide "hide everything" switch hid first-screen blocks that were not hydrated yet: on the Contact page they were visible at 0 ms, hidden from 40 ms and back from 520 ms. Measured as "still fading 160 ms after it appears" in 10 loads: the first version of this branch 10 of 10 on desktop (Contact and Menu) and 4 and 8 of 10 on a throttled phone; `main` itself 1 and 5 of 10 on desktop and 7 and 8 of 10 on the phone. Reveals are now armed per element and only for content still below the screen: 0 of 10 in all six cases (Contact, Our Story and Menu; desktop and throttled phone).
+- **Some hover and press transitions snapped instead of easing.** In Tailwind v4 `translate-*`, `scale-*` and `rotate-*` set the separate `translate`, `scale` and `rotate` properties, so a `transition-[...transform...]` list does not ease them. Fixed in 9 places; documented in `docs/MOTION.md`.
+- **A clicked year (or an opened `#journey-…` address) could highlight the NEXT year on tall phones and tablets.** The year is current once its marker passes a reading line 40 % of the way down the space under the sticky bars, and on a tall screen the next marker could already be above that line when the clicked milestone landed. Found by a probe over 14 screen sizes (66 of 168 landings wrong on each of Our Story and Home, at 412 to 1024 px wide); it only affected this branch's own new timeline and never reached `main`. Fixed in two parts: a CSS minimum height on each milestone worked out from the reading-line fraction (plain CSS, so it also covers an address opened directly before any script runs) and `landingScroll()` for clicks. Afterwards 0 of 336 wrong, 0 of 72 on a slow phone, 0 of 120 in Chinese and Tamil. Unit tests parse the two CSS rules and fail if the floor stops covering the reading-line distance, plus a 400-case property test; six e2e tests click and open every year on three tall screens.
+- **A block that a layout change pushed into the bottom 8 % of the first screen stayed hidden until the reader scrolled.** The scroll observer ignores that strip on purpose; the first screen is normally armed per element, but a picture, a font, an embed or the page replacing its loading spinner can move a block into the strip after it was armed. Seen on Reviews at 1440 × 900 (the footer started 21 px above the bottom edge; 1 of 84 loads). A second, zero-margin observer now shows such a block until the reader first scrolls (0 of 84 afterwards). A new e2e test moves a block into the strip on purpose; it fails on the version without the fix and passes with it.
+- **An infinite pulse ran off screen** on the Instagram embed placeholder whenever Instagram could not report a height. It now pulses five times and rests.
+
+### Verification (run in the build container: Chromium only, PostgreSQL 16 locally, production build)
+
+| Check | Result |
+|---|---|
+| `eslint src tests` and `tsc --noEmit` | clean |
+| Unit tests (Vitest) | 17 files, 195 tests passed (30 for the motion tokens and the Journey maths) |
+| `node scripts/check-sql.mjs` | 427 statements, no schema errors |
+| Integration tests (local PostgreSQL 16) | 5 files, 30 tests passed |
+| End-to-end tests (Playwright, Chromium) | 81 passed in 1.9 min (48 are the new motion tests) |
+| `next build` | passed, no warnings, 51 static pages |
+| Navbar against `main` (4 languages × 6 widths, top and scrolled) | 24 of 24 identical: 64 px high at 320 and 375 px, 72 px from 768 px; same logo width, colours and no clipping |
+| 10 phone and tablet profiles × 6 pages | no sideways scrolling; no cursor accent or parallax on touch; the clicked year landed clear of the bars and was current on all 10 |
+| Journey landing: 14 screen sizes, both pages, every year clicked forwards and backwards and every `#journey-…` opened | 0 of 336 wrong (66 of 168 wrong per page before the fix); slow phone 0 of 72; Chinese and Tamil 0 of 120 |
+| First screen still fading 160 ms after it appears (10 loads each) | 0 of 10 in all six cases (an earlier version of this branch: up to 10 of 10; `main`: 1 to 8 of 10) |
+| Block left hidden in the bottom strip of the first screen (84 loads) | 0 (1 before the last fix) |
+| Opening `/#journey` | 16 of 16 on desktop and on a slow phone (`main`: 8 of 16 and 3 of 16 in the final run) |
+| Speed against `main` | JavaScript +5 to +9 KB per page (+2 to +3 KB gzipped); 0 animation frames while a page sits still; first paint within about 12 ms of `main`; slow frames while scrolling the same as `main` (Menu on a slow phone 0 and 0; desktop home 1 to 4 per run on both); layout shift the same as `main` apart from the Instagram embed's own timing |
+| Contrast of the timeline text | at least 5.05 : 1 in every state |
+
+Not run: Safari, Firefox and real phones. Chromium only, with device emulation. How each number was measured: `docs/MOTION.md`, "Measured results".
+
+### Findings that are not caused by this work (so nobody goes looking for them)
+
+- With JavaScript switched off a visitor sees only the loading spinner (pages stream in behind `[lang]/loading.tsx` and a script reveals them). Same on `main`.
+- Instagram's own embed grows from 640 to about 683 px after it loads, which can push the footer once (layout shift 0.05). Same on `main`.
+- On the home page Chromium logs "Permissions policy violation: unload is not allowed in this document" (9 of 10 device profiles). It is written by Instagram's own embed scripts (`static.cdninstagram.com`); nothing in this code uses `unload`, and `main` logs it too.
+- On a very short page (Reviews with few reviews) the footer moves into view when the spinner is replaced (shift about 0.075 at first paint). Same on `main`.
+
+### Not done, on purpose
+
+No Lenis or other scroll library (it fights the Leaflet map and dialogs and breaks "never hijack scrolling"); no scroll-snap; no split-text effects; no counters (the only genuine numbers are years, which must never count up); no animated dividers, page-transition wrapper or sliding tab pill; no new mascot poses.
+
+### Owner actions
+
+1. Have fluent speakers check the new Chinese, Malay and Tamil wording for the timeline navigation label (`story.timelineNav`); it is an unreviewed draft.
+2. Check on a real iPhone and Android phone (and in Safari and Firefox) before relying on this: only Chromium was available, with device emulation.
+3. Deploy only when ready: merging to `main` triggers Vercel. No SQL is needed for this work.
