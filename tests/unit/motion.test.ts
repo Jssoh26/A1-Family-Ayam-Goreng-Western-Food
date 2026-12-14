@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STAGGER_MAX_MS, STAGGER_MS, centreDelta, clamp, easeOutCubic, lerp, parallaxShift, staggerDelay, viewportOffset } from "@/lib/motion";
-import { activeMilestone, milestoneState, railProgress, scrollTargetFor, segmentFill } from "@/lib/journey-scroll";
+import { MARK, activeMilestone, landingOffset, landingScroll, milestoneState, railProgress, readingLine, segmentFill } from "@/lib/journey-scroll";
 
 const css = readFileSync("src/app/globals.css", "utf8");
 const token = (name: string) => css.match(new RegExp(`${name}:\\s*([0-9.]+)ms`))?.[1];
@@ -145,13 +145,106 @@ describe("journey timeline scroll maths", () => {
   it("milestoneState labels past, active and upcoming", () => {
     expect([0, 1, 2, 3].map((i) => milestoneState(i, 2))).toEqual(["past", "past", "active", "upcoming"]);
   });
-  it("scrollTargetFor lands the milestone below the header and stays inside the page", () => {
-    expect(scrollTargetFor(2000, 220, 5000)).toBe(1780);
-    expect(scrollTargetFor(100, 220, 5000)).toBe(0);
-    expect(scrollTargetFor(9000, 220, 5000)).toBe(5000);
-    // The place we scroll to must count as "reached" for any sensible mark line (the mark is further down than `above`).
-    const above = 220, mark = 400;
-    expect(activeMilestone([2000 - scrollTargetFor(2000, above, 5000)], mark)).toBe(0);
-    expect(2000 - scrollTargetFor(2000, above, 5000)).toBeLessThanOrEqual(mark);
+  it("readingLine and landingOffset keep a landed milestone clear of the bars and above the line", () => {
+    // [height of the sticky bars, height of the screen]: phone, tall phone, tablet, laptop, very tall screen.
+    for (const [inset, height] of [[116, 568], [116, 915], [124, 1024], [72, 720], [72, 1366]]) {
+      const mark = readingLine(inset, height);
+      expect(mark).toBeGreaterThan(inset);
+      expect(mark).toBeLessThan(height);
+      expect(landingOffset(inset, mark)).toBeGreaterThanOrEqual(inset);
+      expect(landingOffset(inset, mark)).toBeLessThan(mark);
+    }
+    expect(readingLine(100, 600)).toBe(100 + MARK * 500);
+  });
+});
+
+describe("landing on a milestone (a clicked year or an opened #address)", () => {
+  it("puts the milestone just below the sticky bars, and stays inside the page", () => {
+    const anchors = [1000, 1700, 2400, 3100]; // plenty of room between them
+    expect(landingScroll(anchors, 2, 150, 450, 9000)).toBe(2250); // 2400 - 150
+    expect(landingScroll(anchors, 0, 150, 450, 9000)).toBe(850);
+    expect(landingScroll(anchors, 3, 150, 450, 9000)).toBe(2950); // the last one has nothing after it
+    expect(landingScroll([100], 0, 150, 450, 9000)).toBe(0); // cannot scroll above the top of the page...
+    expect(landingScroll(anchors, 3, 150, 450, 2000)).toBe(2000); // ...or past the bottom
+    expect(landingScroll(anchors, 7, 150, 450, 9000)).toBe(0); // no such milestone
+    expect(landingScroll([], 0, 150, 450, 9000)).toBe(0);
+  });
+
+  // A tall screen: the reading line is 330px below where a landed milestone sits, and these milestones are only 260px apart.
+  const anchors = [1000, 1260, 1520, 1780];
+  const above = 150, mark = 480;
+
+  it("makes the milestone the current one even when the next one is close (short milestones on a tall screen)", () => {
+    for (let i = 0; i < anchors.length; i++) {
+      const s = landingScroll(anchors, i, above, mark, 9000);
+      expect(activeMilestone(anchors.map((a) => a - s), mark), `milestone ${i}`).toBe(i);
+    }
+  });
+  it("is the bug it replaces: landing every milestone `above` px down made the next one current", () => {
+    const plain = anchors.map((a, i) => activeMilestone(anchors.map((b) => b - (a - above)), mark) === i);
+    expect(plain).toEqual([false, false, false, true]);
+  });
+  it("leaves a margin on both sides of the line, so a pixel of rounding cannot change the answer", () => {
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const s = landingScroll(anchors, i, above, mark, 9000);
+      expect(anchors[i] - s).toBeLessThanOrEqual(mark - 5);
+      expect(anchors[i + 1] - s).toBeGreaterThanOrEqual(mark + 5);
+    }
+  });
+  it("copes with milestones that almost touch", () => {
+    const s = landingScroll([1000, 1004, 2000], 0, above, mark, 9000);
+    expect(Number.isFinite(s)).toBe(true);
+    expect(s).toBe(850); // no way to satisfy both: the plain position
+  });
+
+  it("holds for any layout (a few hundred pseudo-random ones)", () => {
+    let seed = 12345;
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let run = 0; run < 400; run++) {
+      const n = 2 + Math.floor(rand() * 5);
+      const a = [3000 + Math.floor(rand() * 400)];
+      for (let i = 1; i < n; i++) a.push(a[i - 1] + 20 + Math.floor(rand() * 900));
+      const top = 90 + Math.floor(rand() * 90);
+      const line = top + 30 + Math.floor(rand() * 500);
+      const i = Math.floor(rand() * n);
+      const s = landingScroll(a, i, top, line, 100000);
+      const gap = i < n - 1 ? a[i + 1] - a[i] : Infinity;
+      if (gap >= 2 * 6 + 2) expect(activeMilestone(a.map((v) => v - s), line), `run ${run}`).toBe(i);
+      expect(a[i] - s).toBeGreaterThanOrEqual(top - 1); // never higher up the screen than asked...
+      if (gap >= line - top + 12) expect(Math.abs(a[i] - s - top)).toBeLessThanOrEqual(1); // ...and exactly where asked when there is room
+    }
+  });
+});
+
+describe("milestone height floor in the stylesheet", () => {
+  // `.j-step` must be at least as tall as the stretch from the landing position to the reading line, or a milestone that is
+  // clicked (or opened by its #address, before any script has run) is not the current one. The CSS cannot import the maths, so check it here.
+  const stacked = css.match(/\.j-step:not\(:last-child\)\s*\{\s*min-height:\s*calc\(\s*([0-9.]+)vh\s*-\s*([0-9.]+)rem\s*\)/);
+  const wide = css.match(/min-height:\s*max\(\s*min\(\s*58vh,\s*30rem\s*\),\s*calc\(\s*([0-9.]+)vh\s*-\s*([0-9.]+)rem\s*\)\s*\)/);
+  const floor = (m: RegExpMatchArray, vh: number) => (Number(m[1]) / 100) * vh - Number(m[2]) * 16;
+
+  it("is there, and uses the script's reading-line fraction", () => {
+    expect(stacked, "stacked layout rule").toBeTruthy();
+    expect(wide, "wide layout rule").toBeTruthy();
+    expect(Number(stacked![1]) / 100).toBe(MARK);
+    expect(Number(wide![1]) / 100).toBe(MARK);
+  });
+  it("covers the stretch from the landing position to the reading line on every screen height (stacked layout)", () => {
+    // Sticky bars: header (64) + the year pill (44) + a gap (8) = 116 on phones; tablets have more, which needs less room.
+    for (const height of [480, 568, 640, 667, 720, 812, 915, 1024, 1138, 1180, 1194, 1366]) {
+      const inset = 116;
+      const mark = readingLine(inset, height);
+      const stretch = mark - landingOffset(inset, mark);
+      expect(floor(stacked!, height), `${height}px tall`).toBeGreaterThanOrEqual(stretch + 6);
+    }
+  });
+  it("covers it in the wide layout too, including very tall screens", () => {
+    for (const height of [620, 720, 800, 900, 1080, 1200, 1366, 1440, 2160]) {
+      const inset = 72; // only the header: the years sit beside the text, not above it
+      const mark = readingLine(inset, height);
+      const stretch = mark - landingOffset(inset, mark);
+      const have = Math.max(Math.min(0.58 * height, 30 * 16), floor(wide!, height));
+      expect(have, `${height}px tall`).toBeGreaterThanOrEqual(stretch + 6);
+    }
   });
 });

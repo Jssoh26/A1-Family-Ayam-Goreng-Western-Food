@@ -197,33 +197,61 @@ test.describe("Smooth scrolling and layout", () => {
 
 type Counter = { __frames: number };
 
-/** The infinite CSS animations running right now, and whether their element is on (or just beside) the screen. */
+/** The infinite CSS animations running right now, and whether their element (or the scope that switches it) is on, or just beside, the screen. */
 const runningLoops = (page: Page) =>
   page.evaluate(() => {
     const margin = 160; // the observers that pause loops look a little beyond the screen, so allow for that
+    const nearScreen = (r: DOMRect) => r.bottom > -margin && r.top < window.innerHeight + margin && r.right > -margin && r.left < window.innerWidth + margin;
     return document.getAnimations().flatMap((a) => {
       const effect = a.effect as KeyframeEffect | null;
       const target = effect?.target;
       if (!effect || !target || effect.getTiming().iterations !== Infinity || a.playState !== "running") return [];
-      const r = target.getBoundingClientRect();
-      const near = r.bottom > -margin && r.top < window.innerHeight + margin && r.right > -margin && r.left < window.innerWidth + margin;
+      // A loop is switched on and off by the observer on its LoopScope (a whole block of decoration, such as the hero), so judge it
+      // by that as well: a sparkle can sit a few pixels above the screen while the hero it belongs to is still in view, and then it
+      // is right for it to keep going.
+      const scope = target.closest("[data-loop]");
+      const near = nearScreen(target.getBoundingClientRect()) || (scope !== null && nearScreen(scope.getBoundingClientRect()));
       return [{ name: (a as CSSAnimation).animationName, near }];
     });
   });
+
+/** Starts recording, on every frame, the lowest opacity among the menu cards that are on screen (read it with lowestCardOpacity). Call once per test. */
+const watchCards = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __low: number };
+    w.__low = 1;
+    const tick = () => {
+      for (const li of document.querySelectorAll<HTMLElement>("main ul > li.reveal")) {
+        const r = li.getBoundingClientRect();
+        if (r.height > 0 && r.top < window.innerHeight && r.bottom > 0) w.__low = Math.min(w.__low, Number(getComputedStyle(li).opacity));
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+const lowestCardOpacity = (page: Page) => page.evaluate(() => (window as unknown as { __low: number }).__low);
 
 test.describe("Safeguards", () => {
   test("looping decoration only runs while it is on screen", async ({ page }) => {
     for (const path of ["/", "/contact", "/our-story"]) {
       await page.goto(path);
-      await page.locator("html.js-reveal").waitFor({ state: "attached" }); // the page has woken up
+      // The page streams in behind a loading spinner: wait until it is shown, and has stopped growing, so that "half way down" really is far from the top.
+      await page.locator("main h1").first().waitFor({ state: "visible" });
+      let height = -1;
+      await expect.poll(async () => {
+        const h = await page.evaluate(() => document.documentElement.scrollHeight);
+        const same = h === height;
+        height = h;
+        return same;
+      }, { intervals: [300], timeout: 10000, message: `${path} stopped growing` }).toBe(true);
       const max = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      if (path === "/") expect(max, "the home page is long enough to scroll far from its hero").toBeGreaterThan(2000);
       for (const part of [0, 0.25, 0.5, 0.75, 1]) {
         await jumpTo(page, Math.round(max * part));
-        await page.waitForTimeout(450); // let the observers that start and stop the loops report
-        const loops = await runningLoops(page);
-        expect(loops.filter((l) => !l.near), `${path} at ${part * 100}% of the page`).toEqual([]);
+        // The observers that start and stop the loops report on the next frame or so: give them a moment, not one fixed instant.
+        await expect.poll(async () => (await runningLoops(page)).filter((l) => !l.near), { timeout: 3000, message: `${path} at ${part * 100}% of the page` }).toEqual([]);
         // Not vacuous: the home page's hero really does loop while you are looking at it.
-        if (path === "/" && part === 0) expect(loops.length).toBeGreaterThan(0);
+        if (path === "/" && part === 0) await expect.poll(async () => (await runningLoops(page)).length, { message: "the hero loops while it is on screen" }).toBeGreaterThan(0);
       }
     }
   });
@@ -337,30 +365,60 @@ test.describe("Safeguards", () => {
     await expect(block).toHaveCSS("opacity", "1");
   });
 
+  test("a block that ends up in the last few pixels of the first screen is shown, not held back until the reader scrolls", async ({ page }) => {
+    // The scroll observer leaves the bottom 8 % of the screen for later, so on its own it would never show a block that starts there until the
+    // reader scrolled (seen on the Reviews page at 1440x900: the footer began 21 px above the bottom edge). A block can land there after it was
+    // armed, because the layout above it changed (a picture, a font or an embed arriving, or the page being revealed from behind its loading
+    // spinner). Do that on purpose: take a block that is waiting below the screen and move it up so that it starts 4 % of the screen above the bottom edge.
+    await page.goto("/our-story");
+    await page.locator("html.js-reveal").waitFor({ state: "attached" });
+    await expect.poll(() => page.evaluate(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('main .reveal.is-armed:not(.is-visible):not([data-reveal="stagger"]):not([data-reveal="mask"])')]
+        .find((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().top > window.innerHeight * 1.3);
+      el?.setAttribute("data-test-block", "");
+      return Boolean(el);
+    })).toBe(true);
+    const block = page.locator("[data-test-block]");
+    await expect(block).toHaveCSS("opacity", "0"); // waiting out of sight, as it should while it is below the screen
+    const where = await block.evaluate((el) => {
+      const vh = window.innerHeight;
+      el.style.marginTop = `${vh * 0.96 - el.getBoundingClientRect().top}px`; // negative: it moves up
+      const top = el.getBoundingClientRect().top;
+      return { top, vh };
+    });
+    expect(where.top, "the block now starts in the last 8 % of the screen").toBeGreaterThanOrEqual(where.vh * 0.92);
+    expect(where.top).toBeLessThan(where.vh);
+    await expect(block).toHaveClass(/is-visible/); // shown without the reader having to scroll
+    await expect(block).toHaveCSS("opacity", "1");
+  });
+
   test("switching the menu category brings the new cards in instead of swapping them silently", async ({ page }) => {
     await page.goto("/menu");
     await page.locator("html.js-reveal").waitFor({ state: "attached" });
     await expect(page.getByRole("tab").nth(1)).toBeVisible();
     await page.waitForTimeout(2500); // past the moment the page "arrives", when everything on screen is simply shown
-    await page.evaluate(() => {
-      const w = window as unknown as { __low: number };
-      w.__low = 1;
-      const tick = () => {
-        for (const li of document.querySelectorAll<HTMLElement>("main ul > li.reveal")) {
-          const r = li.getBoundingClientRect();
-          if (r.height > 0 && r.top < window.innerHeight && r.bottom > 0) w.__low = Math.min(w.__low, Number(getComputedStyle(li).opacity));
-        }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
+    await watchCards(page);
     await page.getByRole("tab").nth(1).click(); // the first real category
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __low: number }).__low), { timeout: 4000 }).toBeLessThan(0.9);
+    await expect.poll(() => lowestCardOpacity(page), { timeout: 4000 }).toBeLessThan(0.9);
     // ...and everything on screen ends fully shown.
     await expect.poll(() => page.evaluate(() =>
       Math.min(...[...document.querySelectorAll<HTMLElement>("main ul > li.reveal")]
         .filter((li) => { const r = li.getBoundingClientRect(); return r.height > 0 && r.top < window.innerHeight && r.bottom > 0; })
         .map((li) => Number(getComputedStyle(li).opacity))))).toBe(1);
+  });
+
+  test("typing in the menu search shows the results at once, with no entrance", async ({ page }) => {
+    await page.goto("/menu");
+    await page.locator("html.js-reveal").waitFor({ state: "attached" });
+    const search = page.locator("#menu-search");
+    await expect(search).toBeVisible();
+    await page.waitForTimeout(2500);
+    await search.fill("ayam"); // narrows the list...
+    await page.waitForTimeout(700);
+    await watchCards(page);
+    await search.fill(""); // ...and clearing it brings the other dishes back (new cards are mounted)
+    await page.waitForTimeout(1500);
+    expect(await lowestCardOpacity(page)).toBeGreaterThan(0.99);
   });
 
   test("on a desktop the cursor accent follows the mouse and the real cursor is never hidden", async ({ page }) => {
@@ -498,4 +556,67 @@ test.describe("Journey timeline: keyboard, languages, tablets and landscape phon
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     });
   });
+});
+
+/** Bottom edge (px from the top of the screen) of everything sticky that can cover the top of the page: the header, and the row of years when it runs above the text. */
+const barsBottom = (page: Page) =>
+  page.evaluate(() => {
+    const header = document.querySelector("header[data-theme]")!.getBoundingClientRect().bottom;
+    const aside = document.querySelector(".j-aside")!;
+    const box = aside.getBoundingClientRect();
+    const along = getComputedStyle(aside).position === "sticky" && box.width > window.innerWidth * 0.5; // along the top, not down the side
+    return Math.max(header, along ? box.bottom : 0);
+  });
+
+test.describe("Journey timeline: a clicked or opened year is the current one on tall screens", () => {
+  // On these screens the milestones are shorter than the stretch from just under the sticky bars to the reading line, so the next
+  // milestone is already past the line when the clicked one is put at the top. The clicked year must still be the highlighted one,
+  // and so must the year in an address such as /our-story#journey-2012 (opened in a new tab, before any script has run).
+  const SCREENS = [
+    { name: "a tall phone", viewport: { width: 412, height: 915 } },
+    { name: "a small tablet held upright", viewport: { width: 768, height: 1024 } },
+    { name: "a large tablet held upright", viewport: { width: 1024, height: 1366 } },
+  ];
+  for (const screen of SCREENS) {
+    test.describe(`${screen.name} (${screen.viewport.width}×${screen.viewport.height})`, () => {
+      test.use({ viewport: screen.viewport, hasTouch: true });
+
+      test("clicking each year makes it the current one, forwards and then backwards", async ({ page }) => {
+        const t = await openTimeline(page, "/our-story");
+        const nav = page.getByRole("navigation", { name: /journey timeline/i });
+        const links = nav.getByRole("link");
+        const n = await links.count();
+        expect(n).toBe(t.length);
+        const order = [...Array(n).keys(), ...[...Array(n).keys()].reverse()];
+        for (const i of order) {
+          await links.nth(i).click();
+          await settled(page);
+          await expect.poll(() => states(page), { message: `after clicking year ${i + 1} of ${n}` }).toEqual(expected(n, i));
+          await expect(nav.locator('[aria-current="step"]')).toHaveCount(1);
+          const title = await page.locator(".j-step").nth(i).locator(".j-title").boundingBox();
+          expect(title!.y, "its title is not under the sticky bars").toBeGreaterThanOrEqual((await barsBottom(page)) - 1);
+          expect(title!.y, "its title is on the screen, in the upper part").toBeLessThan(screen.viewport.height * 0.75);
+        }
+      });
+
+      test("opening a milestone's address lands on it, and it is the current one", async ({ page }) => {
+        await page.goto("/our-story");
+        await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
+        const links = page.getByRole("navigation", { name: /journey timeline/i }).getByRole("link");
+        const n = await links.count();
+        const hrefs = await links.evaluateAll((els) => els.map((a) => a.getAttribute("href")));
+        expect(hrefs.every((h) => h?.startsWith("#journey-"))).toBe(true);
+        for (const i of [0, 2]) {
+          await page.goto(`/our-story${hrefs[i]}`);
+          await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
+          // The page streams in behind a loading spinner; the jump to the address happens once the section is shown.
+          await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { message: "the page moved to the milestone" }).toBeGreaterThan(100);
+          await settled(page);
+          await expect.poll(() => states(page), { message: `after opening ${hrefs[i]}` }).toEqual(expected(n, i));
+          const title = await page.locator(".j-step").nth(i).locator(".j-title").boundingBox();
+          expect(title!.y, "its title is not under the sticky bars").toBeGreaterThanOrEqual((await barsBottom(page)) - 1);
+        }
+      });
+    });
+  }
 });

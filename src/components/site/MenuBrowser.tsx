@@ -25,6 +25,8 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
   const { t } = useI18n();
   const [query, setQuery] = useState(initialQuery);
   const [cat, setCat] = useState<string>(categories.some((c) => c.slug === initialCat) ? initialCat : "all");
+  // True right after a category tab was pressed: those cards enter with a stagger. Search results just appear (typing must feel instant).
+  const [entering, setEntering] = useState(false);
   const q = useDeferredValue(query.trim().toLowerCase());
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -74,7 +76,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
           id="menu-search"
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setEntering(false); }}
           placeholder={t.menu.searchPlaceholder}
           className="w-full rounded-full border border-line bg-white px-5 py-3 text-base shadow-sm focus:border-leaf focus:outline-none focus:ring-2 focus:ring-leaf/30"
           autoComplete="off"
@@ -88,6 +90,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
               aria-selected={cat === c.slug}
               onClick={() => {
                 setCat(c.slug);
+                setEntering(true);
                 if (c.slug !== "all") track("category_select", { categoryId: c.id });
               }}
               className={cx("shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-[background-color,color,box-shadow,scale] duration-(--dur-base) ease-(--ease-std) active:scale-95", cat === c.slug ? "bg-charcoal text-cream" : "bg-white text-ink ring-1 ring-line hover:ring-charcoal/40")}
@@ -104,7 +107,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
           <Mascot src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="88px" blink className="mx-auto mb-4 w-fit"
             imageClassName="size-[88px] rounded-full ring-4 ring-yolk/60" />
           <p className="font-display text-xl font-semibold">{fmt(t.menu.noMatch, { q: query })}</p>
-          <button className="mt-3 font-semibold text-leaf-deep underline" onClick={() => { setQuery(""); setCat("all"); }}>{t.menu.clear}</button>
+          <button className="mt-3 font-semibold text-leaf-deep underline" onClick={() => { setQuery(""); setCat("all"); setEntering(true); }}>{t.menu.clear}</button>
         </div>
       ) : (
         grouped.map(({ c, items: list, ranked }) => (
@@ -115,7 +118,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
             {c.description && <p className="mt-1 text-muted">{c.description}</p>}
             {ranked && <p className="mt-1 text-sm text-muted">{t.menu.rankedNote}</p>}
             <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((i, n) => <Reveal as="li" key={i.id} index={n} cols={3} enter><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
+              {list.map((i, n) => <Reveal as="li" key={i.id} index={n} cols={3} enter={entering}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
             </ul>
           </section>
         ))

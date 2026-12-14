@@ -44,10 +44,41 @@ export type MilestoneState = "past" | "active" | "upcoming";
 export const milestoneState = (index: number, active: number): MilestoneState => (index < active ? "past" : index === active ? "active" : "upcoming");
 
 /**
- * Where to scroll (document y) so milestone `anchorDocY` lands `above` px below the top of the viewport.
- * `above` should clear the sticky header (and the timeline's own sticky bar) and stay above the mark line so the
- * milestone counts as reached when the scroll ends.
+ * How far down the space below the sticky bars the reading line sits (0 = right under the bars, 1 = bottom of the screen).
+ * The CSS floor on a milestone's height in globals.css (`.j-step`, "40vh") is this same number: keep them in step
+ * (tests/unit/motion.test.ts checks it).
  */
-export function scrollTargetFor(anchorDocY: number, above: number, maxScroll: number): number {
-  return clamp(Math.round(anchorDocY - above), 0, Math.max(0, maxScroll));
+export const MARK = 0.4;
+
+/** Viewport y (px) of the reading line, for sticky bars covering the top `inset` px of a screen `height` px tall. */
+export function readingLine(inset: number, height: number): number {
+  return inset + MARK * Math.max(0, height - inset);
+}
+
+/**
+ * Viewport y (px) where a milestone is put when it is scrolled to: a little clear of the sticky bars, and always above the
+ * reading line, so that it counts as reached.
+ */
+export function landingOffset(inset: number, mark: number): number {
+  return Math.min(inset + 28, mark - 8);
+}
+
+/**
+ * Where to scroll (document y) so that milestone `index` is the one `activeMilestone` reports once the scroll ends.
+ *
+ * The milestone goes `above` px below the top of the screen (see `landingOffset`). A short milestone on a tall screen
+ * cannot always stay there: the next one would already be above the reading line and would count instead, so the
+ * clicked year would not be the highlighted one. Then it stops higher up the page, just far enough that the next
+ * milestone is `margin` px below the line. `anchors` are document y positions, ascending, like `activeMilestone`'s.
+ * When the page cannot scroll that far (`maxScroll`) the milestone simply lands as near as it can.
+ */
+export function landingScroll(anchors: readonly number[], index: number, above: number, mark: number, maxScroll: number, margin = 6): number {
+  const here = anchors[index];
+  if (here === undefined) return 0;
+  const next = anchors[index + 1];
+  const wanted = here - above;
+  const reached = here - mark + margin; // scrolled at least this far, the milestone is past the reading line
+  const notYet = next === undefined ? Infinity : next - mark - margin; // scrolled further than this, the next one is too
+  const y = reached <= notYet ? clamp(wanted, reached, notYet) : wanted; // no room for both (milestones almost touching): keep it simple
+  return clamp(Math.round(y), 0, Math.max(0, maxScroll));
 }

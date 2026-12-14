@@ -10,8 +10,8 @@ export type RevealVariant = "up" | "fade" | "left" | "right" | "scale" | "mask" 
  * decides WHEN an element is hidden and WHEN it is revealed.
  *  - One IntersectionObserver for the whole page (not one per element); no scroll listeners.
  *  - An element is revealed once and then forgotten, so nothing replays or flickers.
- *  - Only content that is still to be scrolled to is ever hidden (`is-armed`, set per element). Anything already on screen,
- *    or above the screen, is left exactly as it is. A page-wide "hide everything" switch used to hide first-screen blocks that
+ *  - Only content that is still to be scrolled to is ever hidden (`is-armed`, set per element): blocks that start fully below
+ *    the screen. Anything that starts on the screen, or above it, is left exactly as it is. A page-wide "hide everything" switch used to hide first-screen blocks that
  *    had not been hydrated yet, so they vanished a moment after appearing and faded back in about half a second later
  *    (measured on the Contact page: visible at 0 ms, hidden from 40 ms, back from 520 ms). Contact details and the form
  *    must never wait for an entrance.
@@ -19,11 +19,16 @@ export type RevealVariant = "up" | "fade" | "left" | "right" | "scale" | "mask" 
  *  - A page streams in behind a loading spinner, so a block can be armed while it is still held back and then be shown on the
  *    first screen. While the document is still arriving (the reader has not scrolled; its load event is not over, or ended less
  *    than 1.5 s ago) such a block is shown at once.
+ *  - The scroll observer waits until 8 % of the screen is covered, which suits content being scrolled to. On its own it would leave a
+ *    block that starts in the last few pixels of the first screen hidden until the reader scrolls (measured before the arrival
+ *    observer below existed: on the Reviews page at 1440x900 the footer began 21 px above the bottom edge and stayed hidden). So
+ *    until the reader first scrolls, a second observer with no margin shows any armed block that overlaps the screen at all.
  *  - `enter`: content the reader has just asked for (the menu's category tabs) is mounted on screen after the page has arrived,
  *    so it is hidden for a moment and enters, staggered, like content scrolled into view.
  *  - With prefers-reduced-motion nothing is ever hidden.
  */
-let observer: IntersectionObserver | null = null;
+let observer: IntersectionObserver | null = null; // the scroll observer
+let arrivalObserver: IntersectionObserver | null = null; // see getArrivalObserver
 
 const ARRIVAL_GRACE_MS = 1500;
 /** True while the document is still arriving and the reader has not scrolled: what shows up now was meant to be there from the start. */
@@ -53,12 +58,35 @@ function getObserver(): IntersectionObserver {
         if (arrived && e.isIntersecting) atOnce.push(e.target);
         else e.target.classList.add("is-visible");
         observer?.unobserve(e.target);
+        arrivalObserver?.unobserve(e.target);
       }
       showAtOnce(atOnce);
     },
     { rootMargin: "0px 0px -8% 0px" },
   );
   return observer;
+}
+
+/** Until the reader first scrolls: shows an armed block as soon as any part of it is on the screen (see the header comment). */
+function getArrivalObserver(): IntersectionObserver {
+  arrivalObserver ??= new IntersectionObserver((entries) => {
+    if (window.scrollY >= 8) { // the reader has taken over: the scroll observer does the rest
+      arrivalObserver?.disconnect();
+      arrivalObserver = null;
+      return;
+    }
+    const arrived = arriving();
+    const atOnce: Element[] = [];
+    for (const e of entries) {
+      if (!e.isIntersecting || e.target.classList.contains("is-visible")) continue;
+      if (arrived) atOnce.push(e.target);
+      else e.target.classList.add("is-visible"); // later than the arrival: its normal entrance
+      observer?.unobserve(e.target);
+      arrivalObserver?.unobserve(e.target);
+    }
+    showAtOnce(atOnce);
+  });
+  return arrivalObserver;
 }
 
 /** Everything mounted in one React commit is measured together, then changed together (no read-write-read thrashing). */
@@ -77,12 +105,15 @@ function flush() {
   const measured = batch.map(({ el, enter }) => {
     const r = el.getBoundingClientRect();
     const displayed = el.getClientRects().length > 0; // false while the page's content is still held back behind the loading spinner
-    return { el, hide: !displayed || r.top >= vh * 0.92 || (enter && !arrived && r.bottom > 0) };
+    // Fully below the screen: wait for the scroll. Anything that starts on the screen (even in its last few pixels) was painted
+    // from the server's HTML and stays as it is; hiding it now would make it vanish.
+    return { el, hide: !displayed || r.top >= vh || (enter && !arrived && r.bottom > 0) };
   });
   for (const { el, hide } of measured) {
     if (!hide) continue;
     el.classList.add("is-armed");
     getObserver().observe(el);
+    if (window.scrollY < 8) getArrivalObserver().observe(el);
   }
 }
 
@@ -108,7 +139,10 @@ export function Reveal({ children, className = "", delay = 0, index = 0, cols, v
     const el = ref.current;
     if (!el) return;
     arm(el, enter);
-    return () => observer?.unobserve(el);
+    return () => {
+      observer?.unobserve(el);
+      arrivalObserver?.unobserve(el);
+    };
   }, []);
   const total = delay + (index ? staggerDelay(index, { cols }) : 0);
   const Component = Tag as React.ElementType; // a cast, not an annotation: an annotation would narrow back to the tag union

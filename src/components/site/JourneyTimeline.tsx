@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { activeMilestone, milestoneState, railProgress, scrollTargetFor, segmentFill } from "@/lib/journey-scroll";
+import { activeMilestone, landingOffset, landingScroll, milestoneState, railProgress, readingLine, segmentFill } from "@/lib/journey-scroll";
 import { sIndex } from "@/lib/motion";
 import type { TimelineEntry } from "@/lib/public-data";
 import { ExternalIcon } from "./Icons";
@@ -26,8 +26,6 @@ import { requestScrollUpdate, subscribeScroll } from "./scroll-engine";
  */
 export interface TimelineLabels { today: string; photoCredit: string; sourceLink: string; link: string; newTab: string; timelineNav: string }
 
-/** Where the reading line sits within the space below the sticky bars (0 = under the header, 1 = bottom of the screen). */
-const MARK = 0.4;
 /** Distance (px) from a milestone's top to the centre of its first line (the label and the marker are both 20px tall). Keep in step with `.j-step` in globals.css. */
 const ANCHOR = 10;
 /** The layout with the sticky stage. Keep in step with the media query in globals.css. */
@@ -88,7 +86,7 @@ export function JourneyTimeline({ entries, tone = "light", labels }: { entries: 
       width = window.innerWidth;
       dirty = false;
     };
-    const markLine = () => inset + MARK * (window.innerHeight - inset);
+    const markLine = () => readingLine(inset, window.innerHeight);
     const invalidate = () => { dirty = true; requestScrollUpdate(); };
 
     const read = () => {
@@ -117,10 +115,10 @@ export function JourneyTimeline({ entries, tone = "light", labels }: { entries: 
       measure();
       const docTop = window.scrollY + list.getBoundingClientRect().top;
       const mark = markLine();
-      // Land the milestone just below the sticky bars, and always above the reading line so it counts as reached.
-      const above = Math.min(inset + 28, mark - 8);
+      // Land the milestone just below the sticky bars, and make sure it is the one that counts as current when the scroll ends
+      // (a short milestone on a tall screen has to stop a little lower, or the next one would be current instead).
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      window.scrollTo({ top: scrollTargetFor(docTop + rel[index], above, max), behavior: reduced.matches ? "auto" : "smooth" });
+      window.scrollTo({ top: landingScroll(rel.map((r) => docTop + r), index, landingOffset(inset, mark), mark, max), behavior: reduced.matches ? "auto" : "smooth" });
     };
 
     root.dataset.live = ""; // from here on, past/active/upcoming styling applies (without JS everything stays plainly visible)

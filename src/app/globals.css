@@ -280,6 +280,10 @@ body {
 .j-steps { margin: 0; padding: 0; list-style: none; }
 .j-step { position: relative; display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); column-gap: 1rem; padding-bottom: 3.25rem; scroll-margin-top: 3.75rem; }
 .j-step:last-child { padding-bottom: 0; }
+/* A milestone is at least as tall as the stretch from where a landed milestone sits to the reading line (MARK and landingOffset in
+   src/lib/journey-scroll.ts: 40% of the screen below the sticky bars, less the clearance and a margin). So on a tall screen, when a year is
+   clicked or an address such as #journey-2019 is opened, that milestone is the current one and not the next. The last has nothing after it. */
+.j-step:not(:last-child) { min-height: calc(40vh - 3.8rem); }
 .j-bignum { display: none; margin: 0; }
 .j-cell { position: relative; }
 .j-mark {
@@ -381,7 +385,9 @@ body {
   .j-panel[data-photo] { justify-content: flex-end; }
   .j-panel[data-photo] .j-year, .j-panel[data-photo] .j-date { position: relative; color: var(--color-cream); }
 
-  .j-step { display: block; min-height: min(58vh, 30rem); padding-bottom: 2.5rem; scroll-margin-top: 0; }
+  /* Room for the sticky stage to show each milestone, and never less than the reading-line stretch described above (this is what
+     matters on a very tall screen, such as a large tablet held upright). */
+  .j-step, .j-step:not(:last-child) { display: block; min-height: max(min(58vh, 30rem), calc(40vh - 2.7rem)); padding-bottom: 2.5rem; scroll-margin-top: 0; }
   .j-step:last-child { padding-bottom: 0; }
   .j-bignum, .j-cell { display: none; }
   .j-title { font-size: clamp(2rem, 3vw, 2.5rem); }
