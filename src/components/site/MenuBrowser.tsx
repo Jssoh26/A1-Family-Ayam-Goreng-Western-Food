@@ -1,5 +1,6 @@
 "use client";
 import { Reveal } from "./Reveal";
+import { sIndex } from "@/lib/motion";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
@@ -88,7 +89,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
                 setCat(c.slug);
                 if (c.slug !== "all") track("category_select", { categoryId: c.id });
               }}
-              className={cx("shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition", cat === c.slug ? "bg-charcoal text-cream" : "bg-white text-ink ring-1 ring-line hover:ring-charcoal/40")}
+              className={cx("shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-(--dur-base) ease-(--ease-std) active:scale-95", cat === c.slug ? "bg-charcoal text-cream" : "bg-white text-ink ring-1 ring-line hover:ring-charcoal/40")}
             >
               {c.name}
             </button>
@@ -104,14 +105,14 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
         </div>
       ) : (
         grouped.map(({ c, items: list, ranked }) => (
-          <section key={c.slug} className="mt-10" aria-labelledby={`cat-${c.slug}`}>
+          <section key={`${cat}:${c.slug}`} className="mt-10" aria-labelledby={`cat-${c.slug}`}>
             <h2 id={`cat-${c.slug}`} className="font-display text-2xl font-bold text-charcoal sm:text-3xl">
               {c.name} {c.nameZh && <span className="ml-2 text-lg font-normal text-muted" lang="zh">{c.nameZh}</span>}
             </h2>
             {c.description && <p className="mt-1 text-muted">{c.description}</p>}
             {ranked && <p className="mt-1 text-sm text-muted">{t.menu.rankedNote}</p>}
             <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((i, n) => <Reveal as="li" key={i.id} delay={(n % 3) * 70}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
+              {list.map((i, n) => <Reveal as="li" key={i.id} index={n} cols={3}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
             </ul>
           </section>
         ))
@@ -152,7 +153,7 @@ export function MenuCardLink({ item, children }: { item: PublicMenuItem; childre
   const { href } = useI18n();
   return (
     <Link href={href(`/menu/${item.slug}`)} data-cursor="card" onClick={() => track("item_click", { menuItemId: item.id })}
-      className={cx("group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]", !item.isAvailable && "opacity-70")}>
+      className={cx("card-lift group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)]", !item.isAvailable && "opacity-70")}>
       {children}
     </Link>
   );
@@ -164,16 +165,16 @@ export function MenuCard({ item, rank }: { item: PublicMenuItem; rank?: number }
     <MenuCardLink item={item}>
       <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-3">
+        <div data-s style={sIndex(1)} className="flex items-start justify-between gap-3">
           <h3 className="font-display text-lg font-bold leading-snug text-charcoal">
             {item.name}
             {item.nameZh && <span className="mt-0.5 block text-sm font-normal text-muted" lang="zh">{item.nameZh}</span>}
           </h3>
           <PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} />
         </div>
-        {item.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{item.description}</p>}
+        {item.description && <p data-s style={sIndex(2)} className="mt-2 line-clamp-2 text-sm text-muted">{item.description}</p>}
         <OutletPriceNotes notes={item.outletNotes} className="mt-2" />
-        <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
+        <div data-s style={sIndex(3)} className="mt-auto flex flex-wrap gap-1.5 pt-3">
           {!item.isAvailable && <span className="rounded-full bg-charcoal px-2.5 py-0.5 text-xs font-semibold text-cream">{t.menu.unavailable}</span>}
           {rank && <span className="rounded-full bg-chili px-2.5 py-0.5 text-xs font-semibold text-white">{fmt(t.menu.mostViewed, { n: rank })}</span>}
           {item.isFeatured && <span className="rounded-full bg-leaf/12 px-2.5 py-0.5 text-xs font-semibold text-leaf-deep">{t.menu.chefPick}</span>}

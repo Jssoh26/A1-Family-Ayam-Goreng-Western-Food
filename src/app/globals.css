@@ -33,17 +33,11 @@
   --shadow-card: 0 1px 2px rgb(29 26 22 / 0.06), 0 8px 24px -12px rgb(29 26 22 / 0.18);
   --shadow-lift: 0 2px 4px rgb(29 26 22 / 0.08), 0 18px 40px -16px rgb(29 26 22 / 0.35);
 
-  --animate-rise: rise var(--dur-reveal) var(--ease-brand) both;
-  --animate-fade: fade var(--dur-slow) var(--ease-std) both;
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(var(--dist-md)); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
 }
+
+/* Plain keyframes (not inside @theme, where Tailwind would drop any that no utility class uses). */
+@keyframes rise { from { opacity: 0; transform: translateY(var(--dist-md)); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* =========================================================
    Motion design system. ONE set of numbers for the whole public site
@@ -138,24 +132,73 @@ body {
   transition-delay: calc(var(--d, 0ms) + 120ms + min(calc(var(--s, 0) * var(--stagger)), var(--stagger-max)));
 }
 /* A picture that settles into its frame (a slight zoom-out) as its parent is revealed. Keep it on a wrapper, not on an element with a hover zoom. */
-.js-reveal .reveal [data-settle], .js-reveal .reveal [data-board-img] { transform: scale(1.07); }
-.js-reveal .reveal.is-visible [data-settle], .js-reveal .reveal.is-visible [data-board-img] {
+.js-reveal .reveal [data-settle] { transform: scale(1.07); }
+.js-reveal .reveal.is-visible [data-settle] {
   transform: none;
   transition: transform 1.4s var(--ease-brand) calc(var(--d, 0ms) + 80ms);
 }
 
 /* A picture revealed by a wipe from the top edge, for children of a reveal. Put it on an element that clips its own overflow. */
-.js-reveal .reveal [data-mask] { clip-path: inset(0 0 100% 0 round var(--radius-card)); }
+.js-reveal .reveal [data-mask] { clip-path: inset(0 0 100% 0 round var(--mask-r, var(--radius-card))); }
 .js-reveal .reveal.is-visible [data-mask] {
-  clip-path: inset(0 0 0 0 round var(--radius-card));
+  clip-path: inset(0 0 0 0 round var(--mask-r, var(--radius-card)));
   transition: clip-path 1000ms var(--ease-flow) calc(var(--d, 0ms) + 150ms);
 }
 
 /* Decorative float (components/site/Float.tsx): transform-only, paused while off screen. */
-@keyframes float-y { 0%, 100% { transform: translateY(0) rotate(-0.6deg); } 50% { transform: translateY(var(--float-dy, -10px)) rotate(0.6deg); } }
+@keyframes float-y { 0%, 100% { transform: translateY(0) rotate(-0.6deg) scale(1); } 50% { transform: translateY(var(--float-dy, -10px)) rotate(0.6deg) scale(var(--float-s, 1)); } }
 .float-loop { animation: float-y 6.5s ease-in-out infinite; animation-play-state: paused; }
 .float-loop[data-on] { animation-play-state: running; }
-.float-loop[data-amp="md"] { --float-dy: -16px; }
+.float-loop[data-amp="md"] { --float-dy: -16px; --float-s: 1.012; }
+
+/* Mascot (components/site/Mascot.tsx): float + breathing (above), a one-time "hello" tilt when it first scrolls into view,
+   a hover/press reaction on an inner wrapper (so it never fights the float), and an occasional blink drawn over the artwork. */
+@keyframes mascot-hello { 0%, 100% { rotate: 0deg; } 22% { rotate: -4deg; } 48% { rotate: 3.5deg; } 72% { rotate: -1.5deg; } }
+.mascot-hello[data-hello] { animation: mascot-hello 1.3s var(--ease-flow) var(--hello-delay, 250ms) 1 both; }
+.mascot-react { transition: transform var(--dur-base) var(--ease-brand); }
+@media (hover: hover) { .mascot:hover .mascot-react { transform: translateY(-4px) rotate(-2deg) scale(1.03); } }
+.mascot:active .mascot-react { transform: scale(0.97); transition-duration: var(--dur-fast); }
+@keyframes mascot-blink { 0%, 92.5% { opacity: 0; } 93.2%, 96.4% { opacity: 1; } 97.1%, 100% { opacity: 0; } }
+.mascot-blink { opacity: 0; }
+.mascot[data-on] .mascot-blink { animation: mascot-blink 7s linear -4s infinite; }
+
+/* ---------------------------------------------------------------------
+   Hero choreography (home page). Plain CSS keyframes, so it plays from the very first frame and needs no JavaScript.
+   The h1 is never hidden (it only settles upward by a few pixels), so the main heading, and the largest paint, are on screen at once.
+   Everything else follows in order: <p class="hero-item" style="--s:n">.
+   --------------------------------------------------------------------- */
+@keyframes settle-up { from { transform: translateY(var(--dist-sm)); } to { transform: none; } }
+@keyframes mascot-in { from { opacity: 0; transform: translateY(var(--dist-lg)) scale(0.92) rotate(-3deg); } to { opacity: 1; transform: none; } }
+.hero-title { animation: settle-up var(--dur-reveal) var(--ease-brand) both; }
+.hero-item { animation: rise var(--dur-reveal) var(--ease-brand) both; animation-delay: calc(120ms + min(calc(var(--s, 0) * var(--stagger)), var(--stagger-max))); }
+.hero-mascot { animation: mascot-in 1s var(--ease-brand) 150ms both; }
+/* Hovering or focusing a hero button makes the mascot hop a little. */
+@media (hover: hover) { #hero:has(.hero-cta:is(:hover, :focus-visible)) .mascot-react { transform: translateY(-8px) rotate(-2.5deg); } }
+
+/* Slow ambient loops (soft background drift, twinkling decorations). They only run while their LoopScope is on screen. */
+@keyframes drift-a { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-28px, 22px, 0); } }
+@keyframes drift-b { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(24px, 26px, 0); } }
+@keyframes twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.82) rotate(0deg); } 50% { opacity: 0.95; transform: scale(1) rotate(12deg); } }
+.hero-blob-a { animation: drift-a 24s var(--ease-flow) infinite alternate; }
+.hero-blob-b { animation: drift-b 28s var(--ease-flow) infinite alternate; }
+.twinkle { animation: twinkle var(--tw, 4.5s) ease-in-out var(--tw-d, 0s) infinite; }
+.motion-loop { animation-play-state: paused; }
+[data-loop][data-on] .motion-loop { animation-play-state: running; }
+
+/* ---------------------------------------------------------------------
+   Dish cards (menu list, home "most popular"): lift on hover, a soft light that follows the mouse (set by CursorFollower, mouse only),
+   and a light press. Hover effects only apply where there is a real hover (not on touch).
+   --------------------------------------------------------------------- */
+.card-lift { position: relative; transition: transform var(--dur-base) var(--ease-brand), box-shadow var(--dur-base) var(--ease-brand); }
+.card-lift::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--dur-base) var(--ease-std);
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgb(255 210 63 / 0.18), transparent 65%);
+}
+@media (hover: hover) {
+  .card-lift:hover { transform: translateY(var(--lift)); box-shadow: var(--shadow-lift); }
+  .card-lift:hover::after { opacity: 1; }
+}
+.card-lift:active { transform: translateY(-1px) scale(0.995); transition-duration: var(--dur-fast); }
 
 /* ---------------------------------------------------------------------
    Our Journey timeline (components/site/JourneyTimeline.tsx).
@@ -354,9 +397,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html[data-scroll-behavior="smooth"] { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
-  .reveal, .js-reveal .reveal, .js-reveal .reveal [data-s], .js-reveal .reveal [data-settle], .js-reveal .reveal [data-board-img] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  .reveal, .js-reveal .reveal, .js-reveal .reveal [data-s], .js-reveal .reveal [data-settle] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
   [data-parallax] { transform: none !important; }
-  .float-loop, .motion-loop { animation: none !important; }
+  .float-loop, .motion-loop, .mascot-blink, .mascot-hello { animation: none !important; }
 }
 
 /* Admin tables scroll horizontally on small screens instead of overflowing the page */

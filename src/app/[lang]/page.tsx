@@ -3,7 +3,9 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { FeaturedIn } from "@/components/site/FeaturedIn";
 import { HomeScrollUI } from "@/components/site/HomeScrollUI";
-import { Float } from "@/components/site/Float";
+import { HeroDecor } from "@/components/site/HeroDecor";
+import { LoopScope } from "@/components/site/LoopScope";
+import { Mascot } from "@/components/site/Mascot";
 import { FoodImage } from "@/components/site/FoodImage";
 import { GoogleReviewCard } from "@/components/site/GoogleReviews";
 import { OutletCard } from "@/components/site/OutletCard";
@@ -12,6 +14,7 @@ import { ArrowIcon, StarIcon } from "@/components/site/Icons";
 import { Parallax } from "@/components/site/Parallax";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
+import { sIndex } from "@/lib/motion";
 import { MenuBoardBanner } from "@/components/site/MenuBoardBanner";
 import { TrackedLink } from "@/components/site/Track";
 import { button } from "@/components/ui/styles";
@@ -112,39 +115,43 @@ export default async function HomePage({ params }: Props) {
 
       {/* ---------------- Hero ---------------- */}
       <section id="hero" className="screen-section relative isolate overflow-hidden bg-charcoal text-cream" aria-labelledby="hero-title">
-        {/* Background layers: plain brand colours only (no photograph). Kept as its own container so a parallax backdrop can be dropped in later. */}
-        <div aria-hidden data-hero-backdrop className="absolute inset-0 -z-20 overflow-hidden">
-          <div className="absolute -right-24 top-1/2 size-[34rem] -translate-y-1/2 rounded-full bg-yolk/10 blur-3xl" />
-          <div className="absolute -left-32 -top-24 size-[22rem] rounded-full bg-leaf/10 blur-3xl" />
-        </div>
+        {/* Background layers: plain brand colours only (no photograph). The two soft glows drift very slowly while the hero is on screen. */}
+        <LoopScope aria-hidden data-hero-backdrop className="absolute inset-0 -z-20 overflow-hidden">
+          <div className="absolute -right-24 top-1/2 size-[34rem] -translate-y-1/2">
+            <div className="hero-blob-a motion-loop size-full rounded-full bg-yolk/10 blur-3xl" />
+          </div>
+          <div className="absolute -left-32 -top-24 size-[22rem]">
+            <div className="hero-blob-b motion-loop size-full rounded-full bg-leaf/10 blur-3xl" />
+          </div>
+        </LoopScope>
+        {/* Ornaments at different parallax depths, behind the text and the mascot. */}
+        <LoopScope aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"><HeroDecor /></LoopScope>
         <div className="safe-x mx-auto grid max-w-6xl items-center gap-10 py-16 sm:py-24 md:grid-cols-[1.25fr_1fr] md:py-28">
-          <div className="animate-rise">
-            <p lang={hero?.eyebrow ? enLang("eyebrow") : undefined} className="text-xs font-bold uppercase tracking-[0.25em] text-yolk sm:text-sm">{hero?.eyebrow ?? brand?.supporting}</p>
-            <h1 id="hero-title" lang={hero?.headline ? enLang("headline") : undefined} className="mt-4 font-display text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+          <div>
+            <p style={sIndex(0)} lang={hero?.eyebrow ? enLang("eyebrow") : undefined} className="hero-item text-xs font-bold uppercase tracking-[0.25em] text-yolk sm:text-sm">{hero?.eyebrow ?? brand?.supporting}</p>
+            <h1 id="hero-title" lang={hero?.headline ? enLang("headline") : undefined} className="hero-title mt-4 font-display text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
               {hero?.headline ?? h.heroFallback}
             </h1>
-            {hero?.subheadline && <p lang={enLang("subheadline")} className="mt-6 max-w-xl text-lg leading-relaxed text-cream/85 sm:text-xl">{hero.subheadline}</p>}
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={href("/menu")} className={button("yolk", "lg")}>
+            {hero?.subheadline && <p style={sIndex(2)} lang={enLang("subheadline")} className="hero-item mt-6 max-w-xl text-lg leading-relaxed text-cream/85 sm:text-xl">{hero.subheadline}</p>}
+            <div style={sIndex(3)} className="hero-item mt-8 flex flex-wrap gap-3">
+              <Link href={href("/menu")} className={button("yolk", "lg", "hero-cta")}>
                 {primaryCta} <ArrowIcon />
               </Link>
-              <Link href={href("/our-story")} className={button("outline", "lg", "border-cream/70 text-cream hover:bg-cream hover:text-charcoal")}>
+              <Link href={href("/our-story")} className={button("outline", "lg", "hero-cta border-cream/70 text-cream hover:bg-cream hover:text-charcoal")}>
                 {secondaryCta}
               </Link>
             </div>
             {since && (
-              <p className="mt-8 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-cream/90">
+              <p style={sIndex(4)} className="hero-item mt-8 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-cream/90">
                 <span className="size-2 rounded-full bg-leaf" aria-hidden /> {fmt(t.common.registeredSince, { year: since })}
               </p>
             )}
           </div>
           <Parallax speed={-0.08} max={40} className="relative mx-auto w-64 sm:w-80 md:w-full md:max-w-md">
-            <div className="animate-fade">
+            <div className="hero-mascot">
               <div className="absolute -inset-6 -z-10 rounded-full bg-yolk/25 blur-3xl" aria-hidden />
-              <Float amplitude="md">
-                <Image src="/brand/a1-family-ayam-goreng-logo.png" alt={h.mascotAlt} width={400} height={400} priority sizes="(min-width: 768px) 448px, 320px"
-                  className="w-full rounded-[2rem] shadow-2xl ring-4 ring-yolk/40" />
-              </Float>
+              <Mascot src="/brand/a1-family-ayam-goreng-logo.png" alt={h.mascotAlt} width={400} height={400} priority sizes="(min-width: 768px) 448px, 320px"
+                imageClassName="w-full rounded-[2rem] shadow-2xl ring-4 ring-yolk/40" amplitude="md" blink helloDelay={1150} />
             </div>
           </Parallax>
         </div>
@@ -158,30 +165,39 @@ export default async function HomePage({ params }: Props) {
       {/* ---------------- Heritage strip ---------------- */}
       <section id="heritage" className="screen-section tile-bg overflow-x-clip py-16 sm:py-20" aria-labelledby="heritage-title">
         <div className="safe-x mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
-          <Reveal variant="left">
+          <div>
             <SectionHeading id="heritage-title" eyebrow={h.heritageEyebrow} title={years ? fmt(h.heritageTitleYears, { n: Math.floor(years / 5) * 5 }) : h.heritageTitle}>
               {fmt(h.heritageBody, { year: since ?? "2000" })}
             </SectionHeading>
-            <div className="mt-8 grid grid-cols-3 gap-3 text-center">
-            {[
-              { k: since ?? "2000", v: h.statRegistered },
-              { k: years !== null ? `${years}` : "—", v: h.statYears },
-              { k: `${heritage.media.length}`, v: h.statPress },
-            ].map((s) => (
-              <div key={s.v} className="rounded-2xl bg-paper px-2 py-5 shadow-[var(--shadow-card)]">
-                <p className="font-display text-2xl font-bold text-charcoal sm:text-4xl">{s.k}</p>
-                <p className="mt-1 text-[0.7rem] font-semibold uppercase tracking-wider text-muted sm:text-xs">{s.v}</p>
+            <Reveal variant="stagger" delay={160}>
+              <div className="mt-8 grid grid-cols-3 gap-3 text-center">
+                {[
+                  { k: since ?? "2000", v: h.statRegistered },
+                  { k: years !== null ? `${years}` : "—", v: h.statYears },
+                  { k: `${heritage.media.length}`, v: h.statPress },
+                ].map((s, i) => (
+                  <div key={s.v} data-s style={sIndex(i)} className="rounded-2xl bg-paper px-2 py-5 shadow-[var(--shadow-card)]">
+                    <p className="font-display text-2xl font-bold text-charcoal sm:text-4xl">{s.k}</p>
+                    <p className="mt-1 text-[0.7rem] font-semibold uppercase tracking-wider text-muted sm:text-xs">{s.v}</p>
+                  </div>
+                ))}
               </div>
-            ))}
-            </div>
-            <Link href={href("/our-story")} className={button("primary", "md", "mt-8")}>{h.readStory} <ArrowIcon /></Link>
-          </Reveal>
+              <div data-s style={sIndex(3)} className="mt-8">
+                <Link href={href("/our-story")} className={button("primary", "md")}>{h.readStory} <ArrowIcon /></Link>
+              </div>
+            </Reveal>
+          </div>
           <Reveal variant="right" delay={120} as="figure" className="relative">
             <div className="absolute -inset-3 -z-10 rotate-2 rounded-[1.75rem] bg-yolk/60" aria-hidden />
+            {/* The frame (with its shadow) arrives first; the photo inside is then wiped into view and settles. */}
             <div className="overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow-lift)] ring-1 ring-black/5">
-              <Parallax speed={0.06} max={18} className="scale-110">
-                <Image src="/brand/stall-front.jpg" alt={h.stallAlt} width={595} height={336} sizes="(min-width: 768px) 560px, 100vw" className="aspect-[16/10] w-full object-cover" />
-              </Parallax>
+              <div data-mask style={{ "--mask-r": "0px" } as React.CSSProperties}>
+                <div data-settle>
+                  <Parallax speed={0.06} max={18} className="scale-110">
+                    <Image src="/brand/stall-front.jpg" alt={h.stallAlt} width={595} height={336} sizes="(min-width: 768px) 560px, 100vw" className="aspect-[16/10] w-full object-cover" />
+                  </Parallax>
+                </div>
+              </div>
             </div>
             <figcaption className="mt-3 text-center text-sm text-muted">{h.stallCaption}</figcaption>
           </Reveal>
@@ -200,26 +216,26 @@ export default async function HomePage({ params }: Props) {
           {showcase.length ? (
             <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {showcase.map(({ item, rank, pick }, i) => (
-                <Reveal as="li" key={item.id} delay={i * 60}>
-                  <TrackedLink event="featured_click" data={{ menuItemId: item.id }} data-cursor="card" href={href(`/menu/${item.slug}`)} className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)] transition hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
+                <Reveal as="li" key={item.id} index={i} cols={3}>
+                  <TrackedLink event="featured_click" data={{ menuItemId: item.id }} data-cursor="card" href={href(`/menu/${item.slug}`)} className="card-lift group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)]">
                     <div className="relative">
                       <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
                       {rank !== null && (
-                        <span className="absolute left-3 top-3 rounded-full bg-chili px-3 py-1 text-sm font-bold text-white shadow" aria-label={fmt(h.rankLabel, { n: rank })}>
+                        <span data-s style={sIndex(1)} className="absolute left-3 top-3 rounded-full bg-chili px-3 py-1 text-sm font-bold text-white shadow" aria-label={fmt(h.rankLabel, { n: rank })}>
                           {fmt(h.rankBadge, { n: rank })}
                         </span>
                       )}
-                      {pick && <span className="absolute left-3 top-3 rounded-full bg-leaf-deep px-3 py-1 text-xs font-semibold text-white shadow">{t.menu.chefPick}</span>}
+                      {pick && <span data-s style={sIndex(1)} className="absolute left-3 top-3 rounded-full bg-leaf-deep px-3 py-1 text-xs font-semibold text-white shadow">{t.menu.chefPick}</span>}
                     </div>
                     <div className="flex flex-1 flex-col p-5">
-                      <div className="flex items-start justify-between gap-3">
+                      <div data-s style={sIndex(2)} className="flex items-start justify-between gap-3">
                         <div>
                           <p className="text-xs font-semibold uppercase tracking-wider text-chili">{item.categoryName}</p>
                           <h3 className="mt-1 font-display text-xl font-bold text-charcoal">{item.name}</h3>
                         </div>
                         <PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} />
                       </div>
-                      {item.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{item.description}</p>}
+                      {item.description && <p data-s style={sIndex(3)} className="mt-2 line-clamp-2 text-sm text-muted">{item.description}</p>}
                     </div>
                   </TrackedLink>
                 </Reveal>

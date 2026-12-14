@@ -17,7 +17,10 @@ export function FoodImage({ image, name, className, sizes = "(max-width: 640px) 
   if (image) {
     return (
       <div className={cx("relative overflow-hidden bg-cream-deep", className)}>
-        <Image src={mediaSrc(image.path)} alt={image.alt || name} fill sizes={sizes} priority={priority} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+        {/* The wrapper settles into place when its card is revealed (data-settle); the picture inside eases up on hover (inside a `group`). */}
+        <div data-settle className="absolute inset-0">
+          <Image src={mediaSrc(image.path)} alt={image.alt || name} fill sizes={sizes} priority={priority} className="object-cover transition-transform duration-(--dur-slow) ease-(--ease-brand) group-hover:scale-[1.05]" />
+        </div>
         {!image.isRealPhoto && (
           <span className="absolute bottom-2 left-2 rounded-full bg-charcoal/80 px-2 py-0.5 text-[0.65rem] font-semibold text-cream">{labels.illustration}</span>
         )}
