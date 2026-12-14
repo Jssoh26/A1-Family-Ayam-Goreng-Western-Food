@@ -58,7 +58,7 @@ function NavTree({ nav, path, expanded, user, logout, pinned, onPin, onNavigate 
                     hasActive ? "bg-white/10 text-yolk" : "text-cream/85 hover:bg-white/10 hover:text-cream")}>
                   <span className={cx("grid size-7 shrink-0 place-items-center rounded-lg transition-colors", hasActive && !expanded && "bg-yolk text-charcoal")}><NavGlyph name={g.icon} /></span>
                   <span className={cx("flex-1 whitespace-nowrap transition-opacity duration-150", expanded ? "opacity-100 delay-75" : "opacity-0")}>{g.title}</span>
-                  <ChevronIcon className={cx("size-4 shrink-0 transition-[transform,opacity] duration-200", expanded ? "opacity-70" : "opacity-0", isOpen && "rotate-180")} />
+                  <ChevronIcon className={cx("size-4 shrink-0 transition-[rotate,opacity] duration-200", expanded ? "opacity-70" : "opacity-0", isOpen && "rotate-180")} />
                 </button>
                 <div id={panelId} className={cx("grid transition-[grid-template-rows] duration-200 ease-out", isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
                   <ul className="min-h-0 overflow-hidden" inert={!isOpen || undefined}>

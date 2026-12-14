@@ -21,7 +21,7 @@ export function CopyCode({ code, promotionId }: { code: string; promotionId: str
           setCopied(false);
         }
       }}
-      className={cx("group flex w-full items-center justify-between gap-3 rounded-xl border-2 border-dashed px-4 py-3 font-mono text-lg font-bold tracking-widest text-charcoal transition-[border-color,background-color,transform] duration-(--dur-base) ease-(--ease-std) active:scale-[0.98]",
+      className={cx("group flex w-full items-center justify-between gap-3 rounded-xl border-2 border-dashed px-4 py-3 font-mono text-lg font-bold tracking-widest text-charcoal transition-[border-color,background-color,scale] duration-(--dur-base) ease-(--ease-std) active:scale-[0.98]",
         copied ? "border-leaf bg-leaf/10" : "border-charcoal/60 bg-white hover:border-leaf")}
       aria-label={fmt(t.promos.copyAria, { code })}
     >

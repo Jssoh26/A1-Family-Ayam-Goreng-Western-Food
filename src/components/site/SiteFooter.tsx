@@ -37,12 +37,12 @@ export async function SiteFooter() {
             {brand?.supporting && <p className="mt-1 text-sm uppercase tracking-[0.18em] text-yolk/80">{brand.supporting}</p>}
             <div className="mt-6 flex gap-3">
               {info.instagram && (
-                <TrackedLink event="social_click" href={info.instagram} className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 hover:bg-yolk hover:text-charcoal" aria-label={t.common.instagramAria}>
+                <TrackedLink event="social_click" href={info.instagram} className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 transition-[background-color,color,translate] duration-300 hover:-translate-y-0.5 hover:bg-yolk hover:text-charcoal" aria-label={t.common.instagramAria}>
                   <InstagramIcon />
                 </TrackedLink>
               )}
               {info.facebook && (
-                <TrackedLink event="social_click" href={info.facebook} className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 hover:bg-yolk hover:text-charcoal" aria-label={t.common.facebookAria}>
+                <TrackedLink event="social_click" href={info.facebook} className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 transition-[background-color,color,translate] duration-300 hover:-translate-y-0.5 hover:bg-yolk hover:text-charcoal" aria-label={t.common.facebookAria}>
                   <FacebookIcon />
                 </TrackedLink>
               )}
@@ -52,11 +52,11 @@ export async function SiteFooter() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-yolk">{t.footer.explore}</p>
             <ul className="mt-4 space-y-2.5 text-sm">
               {explore.map(([path, l]) => (
-                <li key={path}><Link className="hover:text-yolk" href={href(path)}>{l}</Link></li>
+                <li key={path}><Link className="transition-colors duration-200 hover:text-yolk" href={href(path)}>{l}</Link></li>
               ))}
               {info.grabfoodUrl && (
                 <li>
-                  <TrackedLink event="order_click" href={info.grabfoodUrl} className="inline-flex items-center gap-1.5 hover:text-yolk">
+                  <TrackedLink event="order_click" href={info.grabfoodUrl} className="inline-flex items-center gap-1.5 transition-colors duration-200 hover:text-yolk">
                     {t.footer.orderGrab}<ExternalIcon /><span className="sr-only"> {t.footer.grabNewTab}</span>
                   </TrackedLink>
                 </li>
@@ -66,9 +66,9 @@ export async function SiteFooter() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-yolk">{t.footer.information}</p>
             <ul className="mt-4 space-y-2.5 text-sm">
-              <li><Link className="hover:text-yolk" href={href("/notices")}>{t.footer.notices}</Link></li>
-              <li><Link className="hover:text-yolk" href={href("/privacy")}>{t.footer.privacy}</Link></li>
-              <li><Link className="hover:text-yolk" href={href("/terms")}>{t.footer.terms}</Link></li>
+              <li><Link className="transition-colors duration-200 hover:text-yolk" href={href("/notices")}>{t.footer.notices}</Link></li>
+              <li><Link className="transition-colors duration-200 hover:text-yolk" href={href("/privacy")}>{t.footer.privacy}</Link></li>
+              <li><Link className="transition-colors duration-200 hover:text-yolk" href={href("/terms")}>{t.footer.terms}</Link></li>
             </ul>
             <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-yolk">{t.lang.label}</p>
             <LanguageList className="mt-2 text-sm" linkClassName="inline-flex min-h-9 items-center underline-offset-4 hover:text-yolk hover:underline" activeClassName="font-semibold text-yolk" />

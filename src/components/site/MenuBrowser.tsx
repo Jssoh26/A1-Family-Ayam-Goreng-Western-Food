@@ -90,7 +90,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
                 setCat(c.slug);
                 if (c.slug !== "all") track("category_select", { categoryId: c.id });
               }}
-              className={cx("shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-(--dur-base) ease-(--ease-std) active:scale-95", cat === c.slug ? "bg-charcoal text-cream" : "bg-white text-ink ring-1 ring-line hover:ring-charcoal/40")}
+              className={cx("shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-[background-color,color,box-shadow,scale] duration-(--dur-base) ease-(--ease-std) active:scale-95", cat === c.slug ? "bg-charcoal text-cream" : "bg-white text-ink ring-1 ring-line hover:ring-charcoal/40")}
             >
               {c.name}
             </button>

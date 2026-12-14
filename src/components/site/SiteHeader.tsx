@@ -96,7 +96,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
       <div className="safe-x mx-auto flex h-16 max-w-7xl items-center gap-2 sm:h-[4.5rem] sm:gap-4">
         <Link href={href("/")} className="group flex min-w-0 shrink items-center gap-2.5 min-[400px]:gap-3" aria-label={t.common.homeAria}>
           <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={44} height={44} priority
-            className={cx("size-11 shrink-0 rounded-full ring-2 transition-[transform,--tw-ring-color] duration-300 max-[359px]:size-9 group-hover:rotate-[-6deg]", dark ? "ring-yolk/70" : "ring-yolk-deep")} />
+            className={cx("size-11 shrink-0 rounded-full ring-2 transition-[rotate,--tw-ring-color] duration-300 max-[359px]:size-9 group-hover:rotate-[-6deg]", dark ? "ring-yolk/70" : "ring-yolk-deep")} />
           {/* The full name. Two lines on phones (so it never shrinks to unreadable), one line from 640px. */}
           <span className="min-w-0 leading-tight sm:flex sm:items-baseline sm:gap-2.5">
             <span className="block whitespace-nowrap font-display text-lg font-bold tracking-tight max-[359px]:text-base">A1 Family</span>
@@ -137,13 +137,13 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
 
       {/* The menu panel (both states, all screen sizes). */}
       <div ref={panelRef} id="site-menu" role="region" aria-label={t.nav.panel} inert={!open || undefined}
-        className={cx("absolute inset-x-0 top-full origin-top border-t border-white/10 bg-charcoal shadow-2xl transition-[opacity,transform,visibility] duration-300",
+        className={cx("absolute inset-x-0 top-full origin-top border-t border-white/10 bg-charcoal shadow-2xl transition-[opacity,translate,visibility] duration-300",
           open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0")}>
         <div className="safe-x mx-auto max-h-[calc(100dvh-4rem)] max-w-7xl overflow-y-auto pt-3 pb-6 sm:pt-5 sm:pb-8">
           <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3 lg:gap-2">
             {nav.map((n, i) => (
               <li key={n.href} style={{ transitionDelay: open ? `${60 + i * 35}ms` : "0ms" }}
-                className={cx("transition-[opacity,transform] duration-300", open ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0")}>
+                className={cx("transition-[opacity,translate] duration-300", open ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0")}>
                 <Link href={n.href} onClick={() => close()} aria-current={isActive(n.base) ? "page" : undefined}
                   className={cx("group flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 transition-colors",
                     isActive(n.base) ? "bg-yolk text-charcoal" : "text-cream hover:bg-white/8")}>
@@ -163,8 +163,8 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
           {(instagram || facebook) && (
             <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-cream/70">
               <span>{t.common.followUs}</span>
-              {instagram && <a href={instagram} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-cream hover:bg-yolk hover:text-charcoal" aria-label={t.common.instagramAria}><InstagramIcon /></a>}
-              {facebook && <a href={facebook} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-cream hover:bg-yolk hover:text-charcoal" aria-label={t.common.facebookAria}><FacebookIcon /></a>}
+              {instagram && <a href={instagram} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-cream transition-[background-color,color,translate] duration-300 hover:-translate-y-0.5 hover:bg-yolk hover:text-charcoal" aria-label={t.common.instagramAria}><InstagramIcon /></a>}
+              {facebook && <a href={facebook} target="_blank" rel="noopener noreferrer" onClick={() => close()} className="inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-cream transition-[background-color,color,translate] duration-300 hover:-translate-y-0.5 hover:bg-yolk hover:text-charcoal" aria-label={t.common.facebookAria}><FacebookIcon /></a>}
             </div>
           )}
         </div>

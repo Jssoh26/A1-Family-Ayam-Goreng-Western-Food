@@ -188,7 +188,7 @@ export default async function HomePage({ params }: Props) {
             </Reveal>
           </div>
           <Reveal variant="right" delay={120} as="figure" className="relative">
-            <div className="absolute -inset-3 -z-10 rotate-2 rounded-[1.75rem] bg-yolk/60" aria-hidden />
+            <div data-deco style={{ "--deco-rot": "2deg" } as React.CSSProperties} className="absolute -inset-3 -z-10 rounded-[1.75rem] bg-yolk/60" aria-hidden />
             {/* The frame (with its shadow) arrives first; the photo inside is then wiped into view and settles. */}
             <div className="overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow-lift)] ring-1 ring-black/5">
               <div data-mask style={{ "--mask-r": "0px" } as React.CSSProperties}>
