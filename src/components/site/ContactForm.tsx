@@ -53,8 +53,8 @@ export function ContactForm({ token, outlets, turnstileSiteKey }: { token: strin
       </div>
       <div><label htmlFor="c-msg" className={label}>{c.message}</label><textarea id="c-msg" name="message" required minLength={10} maxLength={3000} rows={5} className={input} /></div>
       {turnstileSiteKey && <div className="cf-turnstile" data-sitekey={turnstileSiteKey} />}
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="consent" required className="mt-1 size-4 accent-leaf" />
+      <label className="flex items-start gap-3 text-sm pointer-coarse:py-3">
+        <input type="checkbox" name="consent" required className="mt-1 size-4 shrink-0 pointer-coarse:size-5 accent-leaf" />
         <span>{around(c.consent, "privacy")[0]}<Link href={href("/privacy")} className="underline">{c.privacy}</Link>{around(c.consent, "privacy")[1]}</span>
       </label>
       <FormMessage state={state} />

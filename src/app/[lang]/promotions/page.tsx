@@ -59,7 +59,8 @@ export default async function PromotionsPage({ params }: LangProps) {
                   <dt className="font-semibold text-muted">{m.combine}</dt><dd>{p.stackable ? m.canCombine : m.cannotCombine}</dd>
                 </dl>
                 <details className="rounded-xl bg-cream-deep/60 px-4 py-3 text-sm">
-                  <summary className="cursor-pointer font-semibold">{m.terms}</summary>
+                  {/* The click area is stretched over the box padding (negative margins cancel the padding), so the line is a 44px-tall target without moving anything. */}
+                  <summary className="-mx-4 -my-3 cursor-pointer px-4 py-3 font-semibold">{m.terms}</summary>
                   <div className="mt-2 space-y-1 text-muted">
                     {p.terms && <p className="whitespace-pre-line">{p.terms}</p>}
                     <p>{m.standardTerms}</p>

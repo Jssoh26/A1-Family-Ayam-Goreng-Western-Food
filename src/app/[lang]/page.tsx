@@ -193,7 +193,7 @@ export default async function HomePage({ params }: Props) {
             <SectionHeading id="featured-title" eyebrow={h.featuredEyebrow} title={h.popularTitle}>
               {popularIntro}
             </SectionHeading>
-            <Link href={href("/menu")} className="inline-flex items-center gap-2 font-semibold text-leaf-deep hover:underline">{h.fullMenu} <ArrowIcon /></Link>
+            <Link href={href("/menu")} className="inline-flex items-center gap-2 font-semibold text-leaf-deep hover:underline pointer-coarse:min-h-11">{h.fullMenu} <ArrowIcon /></Link>
           </div>
           {showcase.length ? (
             <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -240,7 +240,7 @@ export default async function HomePage({ params }: Props) {
           {showcase.length > 0 && (
             <MenuBoardBanner src="/brand/banners/a1-family-signature-dishes.webp" width={2000} height={483} alt={h.bannerAlt} caption={h.bannerCaption}
               scrollHint={t.common.scrollSideways} fullSizeLabel={t.common.viewFullSize} enlargeLabel={t.common.enlarge} closeLabel={t.common.closeImage} className="mt-12">
-              <Link href={href("/menu")} className="font-semibold text-cream underline-offset-4 hover:underline">{h.bannerCta} →</Link>
+              <Link href={href("/menu")} className="inline-flex items-center font-semibold text-cream underline-offset-4 hover:underline pointer-coarse:min-h-11">{h.bannerCta} →</Link>
             </MenuBoardBanner>
           )}
         </div>

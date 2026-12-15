@@ -145,7 +145,7 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
           const st = states[o.id] ?? o.initial;
           return (
             <button key={o.id} type="button" onClick={() => focus(o.id)} aria-pressed={active === o.id}
-              className={cx("inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition",
+              className={cx("inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition pointer-coarse:min-h-11",
                 active === o.id ? "bg-charcoal text-cream" : "bg-paper text-ink ring-1 ring-line hover:ring-charcoal/40")}>
               <span aria-hidden className={cx("flex size-5 items-center justify-center rounded-full text-[0.65rem] font-bold text-white")} style={{ background: STATE_STYLE[st].pin }}>{i + 1}</span>
               <span>{o.shortName}<span className={cx("font-normal", active === o.id ? "text-cream/80" : "text-muted")}> · {labels[st]}</span></span>
@@ -154,7 +154,7 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
         })}
         {outlets.length > 1 && (
           <button type="button" onClick={() => { if (map.current) { map.current.closePopup(); fitAll(map.current, outlets); } setActive(null); }}
-            className="rounded-full px-4 py-2 text-sm font-semibold text-leaf-deep hover:underline">
+            className="rounded-full px-4 py-2 text-sm font-semibold text-leaf-deep hover:underline pointer-coarse:min-h-11">
             {labels.showAll}
           </button>
         )}

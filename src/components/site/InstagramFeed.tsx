@@ -27,7 +27,7 @@ export function InstagramFeed({ data, l, locale, intro }: { data: PublicInstagra
       <span className="text-sm font-semibold text-muted">{l.follow}</span>
       {data.accounts.map((a) => (
         <TrackedLink key={a.username} event="social_click" href={a.url}
-          className="inline-flex items-center gap-2 rounded-full bg-charcoal px-5 py-2.5 text-sm font-semibold text-cream transition hover:bg-charcoal/90">
+          className="inline-flex items-center gap-2 rounded-full bg-charcoal px-5 py-2.5 pointer-coarse:py-3 text-sm font-semibold text-cream transition hover:bg-charcoal/90">
           <InstagramIcon className="size-4" /> @{a.username}<span className="sr-only"> ({l.newTab})</span>
         </TrackedLink>
       ))}

@@ -3,7 +3,7 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 const base =
   "btn group/btn inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[background,box-shadow,transform,scale,color] duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none select-none";
-const sizes = { sm: "h-9 px-4 text-sm", md: "h-11 px-5 text-[0.95rem]", lg: "h-13 px-7 text-base" } as const;
+const sizes = { sm: "h-9 pointer-coarse:h-11 px-4 text-sm", md: "h-11 px-5 text-[0.95rem]", lg: "h-13 px-7 text-base" } as const;
 const variants = {
   primary: "bg-charcoal text-cream hover:bg-ink shadow-[var(--shadow-card)]",
   yolk: "bg-yolk text-charcoal hover:bg-yolk-deep shadow-[var(--shadow-card)]",

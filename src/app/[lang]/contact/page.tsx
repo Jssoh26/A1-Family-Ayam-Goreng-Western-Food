@@ -30,10 +30,10 @@ export default async function ContactPage({ params }: LangProps) {
         <SectionHeading as="h1" eyebrow={c.eyebrow} title={c.title}>{c.intro}</SectionHeading>
         <Reveal variant="stagger">
         <ul className="mt-8 space-y-3">
-          {info.phone && <li data-s style={sIndex(0)}><TrackedLink event="call_click" href={`tel:${info.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2 font-semibold hover:underline"><PhoneIcon /> {info.phone}</TrackedLink></li>}
-          {info.email && <li data-s style={sIndex(1)}><TrackedLink event="contact_click" href={`mailto:${info.email}`} className="font-semibold hover:underline">{info.email}</TrackedLink></li>}
-          {info.instagram && <li data-s style={sIndex(2)}><TrackedLink event="social_click" href={info.instagram} className="inline-flex items-center gap-2 font-semibold hover:underline"><InstagramIcon /> Instagram</TrackedLink></li>}
-          {info.facebook && <li data-s style={sIndex(3)}><TrackedLink event="social_click" href={info.facebook} className="inline-flex items-center gap-2 font-semibold hover:underline"><FacebookIcon /> Facebook</TrackedLink></li>}
+          {info.phone && <li data-s style={sIndex(0)}><TrackedLink event="call_click" href={`tel:${info.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2 font-semibold hover:underline pointer-coarse:min-h-11"><PhoneIcon /> {info.phone}</TrackedLink></li>}
+          {info.email && <li data-s style={sIndex(1)}><TrackedLink event="contact_click" href={`mailto:${info.email}`} className="font-semibold hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">{info.email}</TrackedLink></li>}
+          {info.instagram && <li data-s style={sIndex(2)}><TrackedLink event="social_click" href={info.instagram} className="inline-flex items-center gap-2 font-semibold hover:underline pointer-coarse:min-h-11"><InstagramIcon /> Instagram</TrackedLink></li>}
+          {info.facebook && <li data-s style={sIndex(3)}><TrackedLink event="social_click" href={info.facebook} className="inline-flex items-center gap-2 font-semibold hover:underline pointer-coarse:min-h-11"><FacebookIcon /> Facebook</TrackedLink></li>}
         </ul>
         {outlets.length > 0 && (
           <div data-s style={sIndex(4)} className="mt-8 space-y-2 text-sm text-muted">

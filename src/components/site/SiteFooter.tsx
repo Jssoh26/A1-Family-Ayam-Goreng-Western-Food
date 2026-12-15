@@ -9,6 +9,13 @@ import { LanguageList } from "./LanguageSelector";
 import { Reveal } from "./Reveal";
 import { TrackedLink } from "./Track";
 
+/**
+ * Footer links are small text on a desktop. On a touch screen each one becomes a full-width row at least 44px tall, so a thumb can
+ * hit it. `pointer-coarse:` means touch screens only: with a mouse the footer looks exactly as before.
+ */
+const listLink = "transition-colors duration-200 hover:text-yolk pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center";
+const listGap = "mt-4 space-y-2.5 pointer-coarse:space-y-0 text-sm";
+
 export async function SiteFooter() {
   const { t, href, locale } = await getI18n();
   const [info, brand] = await Promise.all([getPublicBusinessInfo(), contentFor("brand", locale)]);
@@ -50,13 +57,13 @@ export async function SiteFooter() {
           </div>
           <nav aria-label={t.footer.label}>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-yolk">{t.footer.explore}</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
+            <ul className={listGap}>
               {explore.map(([path, l]) => (
-                <li key={path}><Link className="transition-colors duration-200 hover:text-yolk" href={href(path)}>{l}</Link></li>
+                <li key={path}><Link className={listLink} href={href(path)}>{l}</Link></li>
               ))}
               {info.grabfoodUrl && (
                 <li>
-                  <TrackedLink event="order_click" href={info.grabfoodUrl} className="inline-flex items-center gap-1.5 transition-colors duration-200 hover:text-yolk">
+                  <TrackedLink event="order_click" href={info.grabfoodUrl} className={`inline-flex items-center gap-1.5 ${listLink}`}>
                     {t.footer.orderGrab}<ExternalIcon /><span className="sr-only"> {t.footer.grabNewTab}</span>
                   </TrackedLink>
                 </li>
@@ -65,13 +72,13 @@ export async function SiteFooter() {
           </nav>
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-yolk">{t.footer.information}</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li><Link className="transition-colors duration-200 hover:text-yolk" href={href("/notices")}>{t.footer.notices}</Link></li>
-              <li><Link className="transition-colors duration-200 hover:text-yolk" href={href("/privacy")}>{t.footer.privacy}</Link></li>
-              <li><Link className="transition-colors duration-200 hover:text-yolk" href={href("/terms")}>{t.footer.terms}</Link></li>
+            <ul className={listGap}>
+              <li><Link className={listLink} href={href("/notices")}>{t.footer.notices}</Link></li>
+              <li><Link className={listLink} href={href("/privacy")}>{t.footer.privacy}</Link></li>
+              <li><Link className={listLink} href={href("/terms")}>{t.footer.terms}</Link></li>
             </ul>
             <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-yolk">{t.lang.label}</p>
-            <LanguageList className="mt-2 text-sm" linkClassName="inline-flex min-h-9 items-center underline-offset-4 hover:text-yolk hover:underline" activeClassName="font-semibold text-yolk" />
+            <LanguageList className="mt-2 text-sm" linkClassName="inline-flex min-h-9 items-center justify-center underline-offset-4 hover:text-yolk hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" activeClassName="font-semibold text-yolk" />
             <dl className="mt-6 space-y-1 text-xs text-cream/60">
               <div className="text-balance"><dt className="inline">{t.footer.registeredName} </dt><dd className="inline">{info.name}</dd></div>
               {info.uen && <div><dt className="inline">{t.footer.uen} </dt><dd className="inline">{info.uen}</dd></div>}

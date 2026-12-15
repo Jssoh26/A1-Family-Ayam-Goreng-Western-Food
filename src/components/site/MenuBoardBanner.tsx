@@ -43,7 +43,7 @@ export function MenuBoardBanner({ src, width, height, alt, caption, scrollHint, 
         <span>{caption} <span className="lg:hidden">{scrollHint}.</span></span>
         <span className="flex flex-wrap items-center gap-4">
           {children}
-          <a href={src} target="_blank" rel="noopener" className="font-semibold text-yolk underline-offset-4 hover:underline">{fullSizeLabel} ↗</a>
+          <a href={src} target="_blank" rel="noopener" className="inline-flex items-center font-semibold text-yolk underline-offset-4 hover:underline pointer-coarse:min-h-11">{fullSizeLabel} ↗</a>
         </span>
       </figcaption>
 
@@ -51,7 +51,7 @@ export function MenuBoardBanner({ src, width, height, alt, caption, scrollHint, 
         className="dialog-pop m-auto max-h-[92dvh] w-[min(96vw,1400px)] overflow-hidden rounded-2xl bg-[#363435] p-0 text-cream shadow-2xl backdrop:bg-black/70">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <p className="min-w-0 truncate text-sm text-cream/80">{caption}</p>
-          <button type="button" onClick={() => dialog.current?.close()} className="inline-flex h-10 shrink-0 items-center rounded-full bg-white/10 px-4 text-sm font-semibold hover:bg-white/20">{closeLabel}</button>
+          <button type="button" onClick={() => dialog.current?.close()} className="inline-flex h-10 pointer-coarse:h-11 shrink-0 items-center rounded-full bg-white/10 px-4 text-sm font-semibold hover:bg-white/20">{closeLabel}</button>
         </div>
         <div className="max-h-[calc(92dvh-4rem)] overflow-auto overscroll-contain" tabIndex={0}>
           <Image src={src} alt="" width={width} height={height} sizes="2000px" className="block h-auto w-[max(100%,1500px)] max-w-none" />

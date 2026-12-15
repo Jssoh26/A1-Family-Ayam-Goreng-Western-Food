@@ -48,7 +48,7 @@ export function HomeScrollUI({ items, label }: { items: { id: string; label: str
             const on = i.id === current;
             return (
               <li key={i.id}>
-                <a href={`#${i.id}`} aria-current={on ? "true" : undefined} className="group flex h-7 items-center justify-end gap-2.5 rounded-full pl-2">
+                <a href={`#${i.id}`} aria-current={on ? "true" : undefined} className="group flex h-7 pointer-coarse:h-11 items-center justify-end gap-2.5 rounded-full pl-2">
                   <span className={cx("rounded-full bg-charcoal px-2.5 py-1 text-xs font-semibold text-cream shadow transition duration-200",
                     "pointer-events-none translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100")}>{i.label}</span>
                   <span aria-hidden className={cx("block rounded-full ring-2 ring-white/80 transition-all duration-300", on ? "size-3.5 bg-yolk-deep" : "size-2.5 bg-charcoal/45 group-hover:bg-charcoal")} />

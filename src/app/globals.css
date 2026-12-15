@@ -346,6 +346,8 @@ body {
 .j-photo img { scale: calc(1.08 - 0.08 * var(--pk)); transform-origin: center; }
 .j-source { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.75rem; font-size: 0.875rem; font-weight: 600; color: var(--j-link); }
 .j-source:hover { text-decoration: underline; }
+/* A link on its own line has to be hit with a thumb: at least 44px tall on touch screens. */
+@media (pointer: coarse) { .j-source { min-height: 2.75rem; } }
 :lang(zh) .j-label, :lang(ta) .j-label { letter-spacing: 0.04em; }
 :lang(zh) .j-title, :lang(ta) .j-title { line-height: 1.35; }
 
@@ -465,6 +467,10 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
 /* Outlet map (Leaflet): pins, labels and popups in the site's style. */
 .a1-map { font: inherit; z-index: 0; }
 .a1-map .leaflet-control-attribution { font-size: 10px; background: rgb(255 253 247 / 0.85); }
+/* The zoom buttons are 30px by default; on touch screens they get a thumb-sized 44px (pinching still works as well). */
+@media (pointer: coarse) {
+  .a1-map.leaflet-container .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+}
 .a1-pin { background: none; border: 0; }
 .a1-pin svg { filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3)); }
 .a1-pin-label { background: var(--color-charcoal); color: var(--color-cream); border: 0; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 12px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); white-space: nowrap; }
@@ -494,11 +500,13 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
 :lang(zh) h1, :lang(zh) h2 { line-height: 1.25; }
 :lang(ta) body, :lang(ms) h1 { overflow-wrap: break-word; }
 
-/* Desktop cursor ring (components/site/CursorFollower.tsx). Hidden until a mouse moves; never on touch. */
+/* Desktop cursor accent (components/site/CursorFollower.tsx): a golden ring and a yolk-yellow dot, each with a thin dark edge so they read
+   on cream, white, photos and the dark hero alike. It sits on top of the normal cursor (never replaces it), ignores the pointer, and is
+   hidden until a mouse moves; never on touch or with reduced motion. */
 .cursor-ring { position: fixed; left: 0; top: 0; z-index: 90; width: 26px; height: 26px; border-radius: 9999px; pointer-events: none; opacity: 0;
-  border: 2px solid var(--color-charcoal); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85); transition: opacity .25s ease, background-color .2s ease, border-color .2s ease; }
+  border: 2px solid var(--color-yolk-deep); box-shadow: 0 0 0 1.5px rgb(29 26 22 / 0.85); transition: opacity .25s ease, background-color .2s ease, border-color .2s ease; }
 .cursor-ring[data-state="link"] { background-color: rgb(255 210 63 / 0.35); }
 .cursor-ring[data-state="card"] { background-color: rgb(255 210 63 / 0.22); border-color: var(--color-leaf-deep); }
 .cursor-dot { position: fixed; left: 0; top: 0; z-index: 91; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 9999px; pointer-events: none; opacity: 0;
-  background: var(--color-charcoal); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.9); transition: opacity .25s ease; }
+  background: var(--color-yolk); box-shadow: 0 0 0 1.5px rgb(29 26 22 / 0.95); transition: opacity .25s ease; }
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) { .cursor-ring, .cursor-dot { display: none; } }

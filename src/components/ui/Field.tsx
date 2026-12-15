@@ -52,7 +52,7 @@ export function Checkbox({ label, name, hint, className, ...rest }: Omit<Common,
   const id = rest.id ?? `f-${name}`;
   return (
     <div className={cx("flex items-start gap-3", className)}>
-      <input id={id} name={name} type="checkbox" className="mt-1 size-4 accent-leaf" {...rest} />
+      <input id={id} name={name} type="checkbox" className="mt-1 size-4 shrink-0 accent-leaf" {...rest} />
       <label htmlFor={id} className="text-sm">
         <span className="font-semibold text-ink">{label}</span>
         {hint && <span className="block text-xs text-muted">{hint}</span>}

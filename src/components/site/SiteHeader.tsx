@@ -89,7 +89,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
   const languages = (
     <>
       <span>{t.lang.label}</span>
-      <LanguageList linkClassName="inline-flex min-h-10 items-center rounded-full px-3 font-semibold text-cream hover:bg-white/10" activeClassName="bg-yolk text-charcoal hover:bg-yolk" />
+      <LanguageList linkClassName="inline-flex min-h-10 pointer-coarse:min-h-11 items-center rounded-full px-3 font-semibold text-cream hover:bg-white/10" activeClassName="bg-yolk text-charcoal hover:bg-yolk" />
     </>
   );
   // The panel is dark, so the bar is dark while it is open.
@@ -101,7 +101,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
         dark ? "bg-charcoal/95 text-cream shadow-[0_8px_30px_-12px_rgb(0_0_0/0.55)] backdrop-blur-md" : "bg-white text-charcoal shadow-[0_1px_0_0_rgb(29_26_22/0.08)]")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-yolk focus:px-3 focus:py-2 focus:text-charcoal">{t.common.skipToContent}</a>
       <div className="safe-x mx-auto flex h-16 max-w-7xl items-center gap-2 sm:h-[4.5rem] sm:gap-4">
-        <Link href={href("/")} className="group flex min-w-0 flex-1 items-center gap-2.5 sm:flex-none sm:gap-3" aria-label={t.common.homeAria}>
+        <Link href={href("/")} className="group flex min-h-11 min-w-0 flex-1 items-center gap-2.5 sm:flex-none sm:gap-3" aria-label={t.common.homeAria}>
           <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={44} height={44} priority
             className={cx("size-10 shrink-0 rounded-full ring-2 transition-[rotate,--tw-ring-color] duration-300 max-[359px]:size-9 sm:size-11 group-hover:rotate-[-6deg]", dark ? "ring-yolk/70" : "ring-yolk-deep")} />
           {/* The full name: one line in one style (font, weight, size, colour) at every width. Its size comes from the room the bar leaves it (see .brand-box). */}
@@ -116,7 +116,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
             {nav.map((n) => (
               <li key={n.href}>
                 <Link href={n.href} aria-current={isActive(n.base) ? "page" : undefined}
-                  className={cx("nav-link relative rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-300",
+                  className={cx("nav-link relative rounded-full px-3 py-2 pointer-coarse:py-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-300",
                     isActive(n.base) ? "bg-yolk text-charcoal"
                       : dark ? "text-cream/85 hover:bg-white/10 hover:text-cream" : "text-charcoal/80 hover:bg-charcoal/5 hover:text-charcoal")}>
                   {n.label}
