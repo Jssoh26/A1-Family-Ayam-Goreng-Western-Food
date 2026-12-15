@@ -175,8 +175,21 @@ describe("journey timeline stylesheet", () => {
     expect(step).toMatch(/--d:\s*0/);
     expect(step).toMatch(/--f:\s*1/);
   });
-  it("reduced motion forces those defaults, even over values already written by the script", () => {
-    expect(css).toMatch(/prefers-reduced-motion:\s*reduce\)\s*\{\s*\.j-step\s*\{\s*--p:\s*1\s*!important;\s*--d:\s*0\s*!important;\s*--f:\s*1\s*!important;/);
+  it("reduced motion cancels every slide, zoom and drift, but leaves the fades and the line following the scroll", () => {
+    const m = css.match(/@media \(prefers-reduced-motion: reduce\) \{\s*\.j-step \{([^}]*)\}\s*([^{]+)\{([^}]*)\}\s*\}/);
+    expect(m, "the reduced-motion block of the Journey").not.toBeNull();
+    const [, step, selectors, declarations] = m!;
+    expect(step).toMatch(/--d:\s*0\s*!important/); // the drift stays at 0, even over a value already written by the script
+    expect(step).not.toMatch(/--p|--f/); // the two numbers behind the fade and the line are not forced: the script keeps writing them
+    for (const sel of [".j-year", ".j-part", ".j-dot::before", ".j-photo img"]) expect(selectors, sel).toContain(sel);
+    expect(declarations).toMatch(/translate:\s*none/);
+    expect(declarations).toMatch(/scale:\s*none/);
+    expect(declarations).not.toMatch(/opacity|transform/); // the fades and the line fill are not switched off here
+  });
+  it("the script keeps following the scroll under reduced motion, without the drift", () => {
+    const src = readFileSync("src/components/site/JourneyTimeline.tsx", "utf8");
+    expect(src).not.toMatch(/if \(reduced\.matches\) return;/);
+    expect(src).toMatch(/const d = reduced\.matches \? null/);
   });
   it("uses no timers or transitions: every value follows the scroll position", () => {
     const block = css

@@ -555,3 +555,45 @@ Not run: Safari, Firefox and real phones. Chromium only, with device emulation. 
 3. The flat green plate behind the hero mascot is a design choice (it makes the yellow mascot stand out from the dark band). Say so if you would rather have the mascot on the plain band; it is one rule and one element.
 4. Decide whether the measured home page cost (content shown late in about 55 percent of fast desktop loads, against 33 percent before) is acceptable, or ask for a lighter home page. It was measured on a fast local connection only.
 5. Deploy only when ready: merging to `main` triggers Vercel. No SQL is needed for this work.
+
+## 2026-12-15: Logo to the top, menu tabs to their heading, a calmer reduced-motion Journey, and a guard for "same animations on every screen"
+
+Branch `claude/nav-menu-animation-parity`, one step beyond `e2fd99b`. Customer site only: no SQL, no dependency, no setting and no environment variable changed. **Status of the earlier entries:** the two entries above this one still say "not merged"; that work was released to `main` (fast-forward to `e2fd99b`) on 2026-12-15 on the owner's instruction and is live. This entry's work is **not** merged: `main` only moves on a fresh go-ahead.
+
+### What the owner reported, and what was found
+
+- **"Desktop animations are worse than mobile" (Our Journey, mascot, hero, no smooth scrolling, no cursor).** Audited with the production build in Chromium: with default settings a phone (390 × 844), two tablets (768 × 1024, 1024 × 768 touch), a 1366 × 768 laptop and a 1920 × 1080 desktop all run the **same** hero animations (`kb-bounce`, `kp-steam` ×3, `kp-flicker` ×4, `kp-jolt`, `kp-toss`, `float-y`), the same mascot float and one-off hello, the same smooth scrolling, and the same scrubbed Journey (milestones fading in part way, line filling part way, 1 to 2 milestones mid-arrival at a time). The desktop gets *more* (parallax, the cursor ring on a mouse, hover reactions). No code path switches an animation off for wide screens. With `prefers-reduced-motion: reduce` (Windows "Animation effects" off, macOS "Reduce motion" on, or the browser's rendering emulation) a desktop and a phone alike showed 0 running animations, no Journey values, no cursor ring and no smooth scrolling: exactly the owner's four complaints. **The most likely cause is therefore the owner's computer asking websites for reduced motion, which the site obeys. This could not be confirmed from here.** The report to the owner says how to check it and asks for a short screen recording if the setting is off.
+- **Logo click.** On the home page the logo was a link to the page it was already on, which Next.js does not scroll (measured: scrolled to 3000 px, click, still at 2608 px, the end of the page). From other pages it already landed at 0 in every one of 55 measured clicks.
+- **Menu tabs.** A tab filtered the list but did not scroll, so after choosing a category the reader could be left anywhere, and the bold heading could sit behind the two sticky bars.
+
+### What changed
+
+- **`src/lib/page-scroll.ts` (new):** `scrollTargetBelow` (pure) and `scrollPageTo` (smooth, or instant under reduced motion).
+- **`SiteHeader.tsx`:** the logo glides to the top on the language's home page (also from `#journey`, dropping the hash with `replaceState`, no history entry, no reload), closes an open menu panel, leaves modified clicks to the browser; elsewhere it is the ordinary link to `href("/")`. Hover (mouse) tilts and swells the badge and grows an underline under the name; press dips the logo; resting look unchanged.
+- **`MenuBrowser.tsx`:** pressing a tab (again too) slides the page so that category's heading sits 12 px under the sticky header plus the sticky search-and-tabs bar (measured live, not a fixed number); "All" goes to the first heading; the pressed tab is centred in its own sideways row; a `?cat=` address shows its tab in view without moving the page; typing in search never scrolls.
+- **Reduced motion, Our Journey (`JourneyTimeline.tsx`, `globals.css`):** it keeps following the scroll (fades and the filling line and markers) but nothing slides, zooms or drifts: `--p` and `--f` are still written, `--d` is not, and `translate: none; scale: none` apply to the years, text parts, marker fill and photos. Hero and mascot loops, the cursor ring and smooth scrolling stay off. The old rule forced the finished picture (everything shown, line full).
+- **Tests added or changed:** `tests/unit/page-scroll.test.ts` (new, 5); `tests/unit/motion.test.ts` (the reduced-motion stylesheet rule rewritten to the new contract, plus one test that the script no longer stops under reduced motion); `tests/e2e/logo-home.spec.ts` (new, 25); `tests/e2e/menu-tabs.spec.ts` (new, 14); `tests/e2e/parity.spec.ts` (new, 2: same hero loops, mascot, smooth scrolling and Journey on four device classes, and the same calm version under reduced motion); `tests/e2e/motion.spec.ts` ("Reduced motion" rewritten: instant scrolling and nothing waiting to be revealed; the Journey scrubbed with no movement at any position; the timeline's `openTimeline` helper now waits for the scroll reading under reduced motion too).
+
+### Verification (run in the build container: Chromium only, PostgreSQL 16 locally, production build)
+
+- Menu tabs, measured live on the local menu (All, Fried Chicken, Western Grill & Chops, Western Food with Rice / Spaghetti, Aglio Olio & Carbonara, Burgers, Side Dishes): on a 390 × 844 phone, an 844 × 390 landscape phone, a 768 × 1024 tablet, a 1366 × 768 laptop and a 1920 × 1080 desktop, every tab ends with its heading exactly 12 px below the bottom of the sticky bars (header 64 or 72 px, bars ending at 203 or 211 px), from the top of the page and from its very end; only that category is listed; the tab shows as selected and is in view in its row.
+- Logo: from the home page at four device classes, glides (there are stops on the way) to 0, no reload, no history entry; from `/#journey` lands at 0 with a clean address; from `/menu`, `/our-story`, `/zh/menu`, `/zh/our-story`, `/ms/menu`, `/ta/our-story` it lands on the same language's home at 0; Enter on the focused logo; a control-click opens a new tab; reduced motion jumps at once.
+- Parallels with earlier work: eslint and `tsc --noEmit` clean; Vitest 22 files, 238 tests; integration 5 files, 30 tests; `node scripts/check-sql.mjs` clean; production build; the whole browser suite (see the final report for the count and any failures).
+
+### Findings that are not caused by this work
+
+- Headless Chromium moves the page by itself when a control-click opens a new tab (with any link, not only the logo), so the new-tab test only asserts that the page was not sent to the top.
+- Instagram's own images are blocked by the build container's network (403) and the embed's height changes while it loads, so page heights on the home page vary between runs: tests that scroll a fixed distance clamp to the page end.
+
+### Not done, on purpose
+
+- **No "Animations on/off" switch on the site.** It would need strings in four languages (unreviewed translations are not published) and touches many files; the browser's own setting already does this job. Say so if you want one.
+- No change to the hero, the mascot or their loops (they were already identical on every screen), and no new dependency.
+- The menu's sticky bar still takes about half of a landscape phone's height (211 of 390 px); the heading clears it, but a calmer bar for short screens is a design change that was not asked for.
+- Safari, Firefox and real iPhones and Androids were not tested.
+
+### Owner actions
+
+1. **Check your computer's setting.** Windows 11: Settings, Accessibility, Visual effects, turn **Animation effects** on. Mac: System Settings, Accessibility, Display, turn **Reduce motion** off. Then reload the site. If it still looks still with the setting on, send a short screen recording of the page and the browser name, and say which computer.
+2. Look at the branch on a real iPhone, an Android phone and a tablet, and in Safari and Firefox, before relying on it.
+3. Deploy only when ready: merging to `main` triggers Vercel. No SQL is needed.

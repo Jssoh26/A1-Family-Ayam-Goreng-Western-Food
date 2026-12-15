@@ -45,10 +45,8 @@ async function settled(page: Page) {
 async function openTimeline(page: Page, path: string) {
   await page.goto(path);
   await page.locator(".j-root").waitFor({ state: "attached" });
-  // Under reduced motion the page deliberately never starts following the scroll (so it has no "live" mark to wait for);
-  // otherwise wait until the scroll engine has taken its first reading.
-  const still = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
-  if (!still) await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
+  // Wait until the scroll engine has taken its first reading (reduced motion too: it still follows the scroll, only without movement).
+  await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
   const t = await tops(page);
   expect(t.length).toBeGreaterThanOrEqual(2);
   return t;
@@ -231,7 +229,7 @@ test.describe("Journey timeline: phone", () => {
 
 test.describe("Reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
-  test("nothing is hidden or offset, the line is full, and scrolling is instant", async ({ page }) => {
+  test("scrolling is instant and nothing waits to be revealed", async ({ page }) => {
     await page.goto("/our-story");
     await page.locator(".j-root").waitFor({ state: "attached" });
     const behavior = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
@@ -239,22 +237,58 @@ test.describe("Reduced motion", () => {
     // Everything that would normally wait to be scrolled into view is already shown.
     const hidden = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".reveal")].filter((e) => getComputedStyle(e).opacity !== "1").length);
     expect(hidden).toBe(0);
-    const t = await tops(page);
-    await jumpTo(page, t[0] - 300); // the last milestone is far below the screen, and is still plainly there
-    await frames(page);
-    const seen = await look(page);
-    for (const m of seen) {
-      expect(m.year).toBe(1);
-      expect(m.text.every((o) => o === 1)).toBe(true);
+  });
+
+  /** How every part of the timeline is placed right now: a part that is never moved or scaled reports "none", which is the same as 0px / 1. */
+  const placement = (page: Page) =>
+    page.evaluate(() => {
+      const neutral = (s: CSSStyleDeclaration) => `${s.translate === "none" ? "0px" : s.translate}|${s.scale === "none" ? "1" : s.scale}`;
+      const parts = [...document.querySelectorAll<HTMLElement>(".j-year, .j-part")].map((e) => neutral(getComputedStyle(e)));
+      const dots = [...document.querySelectorAll<HTMLElement>(".j-dot")].map((e) => neutral(getComputedStyle(e, "::before")));
+      const photos = [...document.querySelectorAll<HTMLElement>(".j-photo img")].map((e) => neutral(getComputedStyle(e)));
+      const drift = [...document.querySelectorAll<HTMLElement>(".j-step")].filter((li) => li.style.getPropertyValue("--d") !== "").length;
+      return { moved: [...new Set([...parts, ...dots, ...photos])], drift };
+    });
+
+  test("the Journey still follows the scroll, but only by fading in and filling the line: nothing slides, zooms or drifts", async ({ page }) => {
+    const t = await openTimeline(page, "/our-story");
+    const last = t.length - 1;
+    // Far below the screen a milestone has not arrived; with its marker at the tip of the line it is fully shown. (It is scrubbed, not simply there.)
+    let seen = await putAt(page, last, 1);
+    expect(seen[last].p).toBe(0);
+    expect(seen[last].year).toBeLessThan(0.2);
+    expect(seen[last].fill).toBe(0);
+    seen = await putAt(page, last, 0.3);
+    expect(seen[last].year).toBe(1);
+    expect(seen[last].text.every((o) => o === 1)).toBe(true);
+    expect(seen[0].fill, "the line is full behind the reader").toBe(1);
+    // Down the page the fill and the fade only ever grow; back up the same way, the same position gives the same picture.
+    const fractions = [1.0, 0.9, 0.8, 0.7, 0.62, 0.5, 0.3];
+    const down: { p: number; year: number; fill: number }[] = [];
+    for (const f of fractions) {
+      const m = (await putAt(page, last - 1, f))[last - 1];
+      down.push({ p: m.p, year: m.year, fill: m.fill });
+      // The whole page, at every step, even half way through a fade: nothing is shifted, scaled or drifting.
+      const now = await placement(page);
+      expect(now.moved, `nothing moves at ${f}`).toEqual(["0px|1"]);
+      expect(now.drift, `no drift is written at ${f}`).toBe(0);
     }
-    // Neutral means no shift and no scaling (a part that is never scaled reports "none", which is the same thing as 1).
-    const transforms = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".j-year, .j-part")].map((e) => {
-      const s = getComputedStyle(e);
-      return `${s.translate === "none" ? "0px" : s.translate}|${s.scale === "none" ? "1" : s.scale}`;
-    }));
-    expect(new Set(transforms)).toEqual(new Set(["0px|1"]));
-    const fills = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".j-seg-fill")].map((e) => getComputedStyle(e).transform));
-    expect(fills.every((f) => f === "none" || f === "matrix(1, 0, 0, 1, 0, 0)")).toBe(true);
+    expect(down.some((m) => m.p > 0.05 && m.p < 0.95), "the fade passes through partial states").toBe(true);
+    expect(down.some((m) => m.fill > 0.05 && m.fill < 0.95), "the line passes through partial states").toBe(true);
+    for (let i = 1; i < down.length; i++) {
+      expect(down[i].p).toBeGreaterThanOrEqual(down[i - 1].p);
+      expect(down[i].fill).toBeGreaterThanOrEqual(down[i - 1].fill);
+    }
+    const up: { p: number; year: number; fill: number }[] = [];
+    for (const f of [...fractions].reverse()) {
+      const m = (await putAt(page, last - 1, f))[last - 1];
+      up.push({ p: m.p, year: m.year, fill: m.fill });
+    }
+    up.reverse();
+    down.forEach((m, i) => {
+      expect(up[i].p, `fade at ${fractions[i]}`).toBeCloseTo(m.p, 2);
+      expect(up[i].fill, `line at ${fractions[i]}`).toBeCloseTo(m.fill, 2);
+    });
   });
 });
 
@@ -333,20 +367,23 @@ const runningLoops = (page: Page) =>
     });
   });
 
-/** Starts recording, on every frame, the lowest opacity among the menu cards that are on screen (read it with lowestCardOpacity). Call once per test. */
-const watchCards = (page: Page) =>
-  page.evaluate(() => {
+/**
+ * Starts recording, on every frame, the lowest opacity among the menu cards that are on screen (read it with lowestCardOpacity). Call once per test.
+ * `line` is how far down the screen counts: 1 is all of it; 0.92 leaves out the last 8 %, where content being scrolled to waits for the next scroll.
+ */
+const watchCards = (page: Page, line = 1) =>
+  page.evaluate((line) => {
     const w = window as unknown as { __low: number };
     w.__low = 1;
     const tick = () => {
       for (const li of document.querySelectorAll<HTMLElement>("main ul > li.reveal")) {
         const r = li.getBoundingClientRect();
-        if (r.height > 0 && r.top < window.innerHeight && r.bottom > 0) w.__low = Math.min(w.__low, Number(getComputedStyle(li).opacity));
+        if (r.height > 0 && r.top < window.innerHeight * line && r.bottom > 0) w.__low = Math.min(w.__low, Number(getComputedStyle(li).opacity));
       }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  });
+  }, line);
 const lowestCardOpacity = (page: Page) => page.evaluate(() => (window as unknown as { __low: number }).__low);
 
 test.describe("Safeguards", () => {
@@ -515,13 +552,16 @@ test.describe("Safeguards", () => {
     await page.locator("html.js-reveal").waitFor({ state: "attached" });
     await expect(page.getByRole("tab").nth(1)).toBeVisible();
     await page.waitForTimeout(2500); // past the moment the page "arrives", when everything on screen is simply shown
-    await watchCards(page);
+    // Pressing a tab also glides the page to the category's heading (see menu-tabs.spec.ts), so a row of cards can end up resting in the
+    // last 8 % of the screen. Like any content being scrolled to, it waits there (Reveal.tsx: 8 % of the screen must be covered) and
+    // enters with the next scroll, so this test looks at the cards above that line: they must enter, and must end up fully shown.
+    await watchCards(page, 0.92);
     await page.getByRole("tab").nth(1).click(); // the first real category
     await expect.poll(() => lowestCardOpacity(page), { timeout: 4000 }).toBeLessThan(0.9);
-    // ...and everything on screen ends fully shown.
+    // ...and everything above that line ends fully shown.
     await expect.poll(() => page.evaluate(() =>
       Math.min(...[...document.querySelectorAll<HTMLElement>("main ul > li.reveal")]
-        .filter((li) => { const r = li.getBoundingClientRect(); return r.height > 0 && r.top < window.innerHeight && r.bottom > 0; })
+        .filter((li) => { const r = li.getBoundingClientRect(); return r.height > 0 && r.top < window.innerHeight * 0.92 && r.bottom > 0; })
         .map((li) => Number(getComputedStyle(li).opacity))))).toBe(1);
   });
 

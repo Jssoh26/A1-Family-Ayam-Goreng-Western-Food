@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { splitLocale } from "@/i18n/config";
 import { useI18n } from "@/i18n/client";
+import { scrollPageTo } from "@/lib/page-scroll";
 import { cx } from "../ui/styles";
 import { FacebookIcon, InstagramIcon } from "./Icons";
 import { LanguageList, LanguageMenu } from "./LanguageSelector";
@@ -54,6 +55,21 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
     if (returnFocus) buttonRef.current?.focus();
   }, []);
 
+  /**
+   * The logo always means "home, from the top". On another page the link navigates to this language's home page (`href("/")`, so
+   * "/zh" for Chinese) and Next.js opens it at the top. Already on the home page, a link to the same address would not scroll at all
+   * (Next.js keeps the position of a page that is still in view), so the click glides up instead, with no new history entry and
+   * without a leftover #section in the address. New-tab and new-window clicks are left to the browser.
+   */
+  const onLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    close();
+    if (path !== "/") return;
+    e.preventDefault();
+    if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    scrollPageTo(0);
+  };
+
   useEffect(() => {
     let dark = false; // mirrors `scrolled`; the two thresholds give the bar some hysteresis so it never flickers
     return subscribeScroll(() => {
@@ -101,12 +117,14 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
         dark ? "bg-charcoal/95 text-cream shadow-[0_8px_30px_-12px_rgb(0_0_0/0.55)] backdrop-blur-md" : "bg-white text-charcoal shadow-[0_1px_0_0_rgb(29_26_22/0.08)]")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-yolk focus:px-3 focus:py-2 focus:text-charcoal">{t.common.skipToContent}</a>
       <div className="safe-x mx-auto flex h-16 max-w-7xl items-center gap-2 sm:h-[4.5rem] sm:gap-4">
-        <Link href={href("/")} className="group flex min-h-11 min-w-0 flex-1 items-center gap-2.5 sm:flex-none sm:gap-3" aria-label={t.common.homeAria}>
+        {/* The resting look is unchanged. Hover (mouse) and keyboard focus: the badge tilts and swells a little and an underline grows under the name, like the links beside it. Press (touch or mouse): the whole logo dips slightly; the browser's grey tap flash is switched off because that dip is the feedback. */}
+        <Link href={href("/")} onClick={onLogoClick} aria-label={t.common.homeAria}
+          className="group flex min-h-11 min-w-0 flex-1 origin-left items-center gap-2.5 transition-[scale] duration-150 [-webkit-tap-highlight-color:transparent] active:scale-[0.97] sm:flex-none sm:gap-3">
           <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={44} height={44} priority
-            className={cx("size-10 shrink-0 rounded-full ring-2 transition-[rotate,--tw-ring-color] duration-300 max-[359px]:size-9 sm:size-11 group-hover:rotate-[-6deg]", dark ? "ring-yolk/70" : "ring-yolk-deep")} />
-          {/* The full name: one line in one style (font, weight, size, colour) at every width. Its size comes from the room the bar leaves it (see .brand-box). */}
+            className={cx("size-10 shrink-0 rounded-full ring-2 transition-[rotate,scale,--tw-ring-color] duration-300 max-[359px]:size-9 sm:size-11 group-hover:rotate-[-6deg] group-hover:scale-105", dark ? "ring-yolk/70" : "ring-yolk-deep")} />
+          {/* The full name: one line in one style (font, weight, size, colour) at every width. Its size comes from the room the bar leaves it (see .brand-box). The underline is a pseudo-element, so it never changes the name's size or position. */}
           <span className="brand-box">
-            <span className="brand-name font-display font-bold tracking-tight">A1 Family Ayam Goreng &amp; Western Food</span>
+            <span className="brand-name relative font-display font-bold tracking-tight after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-current after:transition-[scale] after:duration-300 group-hover:after:scale-x-100 group-focus-visible:after:scale-x-100">A1 Family Ayam Goreng &amp; Western Food</span>
           </span>
         </Link>
 

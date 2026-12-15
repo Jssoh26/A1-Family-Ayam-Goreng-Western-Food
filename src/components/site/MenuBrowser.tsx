@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/messages";
 import type { PublicCategory, PublicMenuItem } from "@/lib/public-data";
 import { formatSGD } from "@/lib/money";
+import { prefersReducedMotion, scrollPageTo, scrollTargetBelow } from "@/lib/page-scroll";
 import { cx } from "../ui/styles";
 import { track } from "./analytics";
 import { FoodImage } from "./FoodImage";
@@ -29,10 +30,31 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
   const [entering, setEntering] = useState(false);
   const q = useDeferredValue(query.trim().toLowerCase());
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const barRef = useRef<HTMLDivElement>(null); // the sticky search-and-tabs bar
+  const tabsRef = useRef<HTMLDivElement>(null); // its row of category tabs (scrolls sideways on narrow screens)
+  const listRef = useRef<HTMLDivElement>(null); // the dishes below it
+  // Set by every press on a category tab (the same tab again included): the effect below then scrolls to that category's heading.
+  // The first render, a ?cat= address and typing in the search box never set it, so the page is never scrolled unasked.
+  const [jump, setJump] = useState<{ slug: string; n: number } | null>(null);
 
   useEffect(() => {
     track("menu_impression");
   }, []);
+  // A page opened with ?cat=burgers has that tab pre-selected: bring it into view in its row (the page itself stays where it is).
+  useEffect(() => { centreSelectedTab(tabsRef.current, false); }, []);
+  // After a press on a tab, once the list below has been rebuilt for that category: slide the page so that the category's bold heading
+  // sits just under the bars stuck to the top of the screen (the site header and this bar), and keep the pressed tab in view.
+  useEffect(() => {
+    if (!jump) return;
+    const frame = requestAnimationFrame(() => {
+      const bar = barRef.current, list = listRef.current;
+      if (!bar || !list) return;
+      const target = (jump.slug === "all" ? null : document.getElementById(`cat-${jump.slug}`)) ?? list.querySelector("h2") ?? list;
+      scrollPageTo(scrollTargetBelow(target.getBoundingClientRect().top, window.scrollY, stuckBottom(bar)));
+      centreSelectedTab(tabsRef.current, true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jump]);
   // Keep the filters in the address (?cat=…&q=…) so they survive a language switch, reloads and shared links.
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -70,7 +92,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
 
   return (
     <div>
-      <div className="sticky top-16 z-30 -mx-4 border-b border-line bg-cream/95 px-4 pb-3 pt-4 backdrop-blur sm:top-18 sm:mx-0 sm:rounded-b-2xl">
+      <div ref={barRef} className="sticky top-16 z-30 -mx-4 border-b border-line bg-cream/95 px-4 pb-3 pt-4 backdrop-blur sm:top-18 sm:mx-0 sm:rounded-b-2xl">
         <label htmlFor="menu-search" className="sr-only">{t.menu.searchLabel}</label>
         <input
           id="menu-search"
@@ -82,7 +104,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
           autoComplete="off"
           enterKeyHint="search"
         />
-        <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label={t.menu.categories}>
+        <div ref={tabsRef} className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label={t.menu.categories}>
           {[{ slug: "all", name: t.menu.all, id: "all" }, ...categories].map((c) => (
             <button
               key={c.slug}
@@ -91,6 +113,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
               onClick={() => {
                 setCat(c.slug);
                 setEntering(true);
+                setJump((j) => ({ slug: c.slug, n: (j?.n ?? 0) + 1 }));
                 if (c.slug !== "all") track("category_select", { categoryId: c.id });
               }}
               className={cx("shrink-0 rounded-full px-4 py-2 text-sm font-semibold pointer-coarse:min-h-11 transition-[background-color,color,box-shadow,scale] duration-(--dur-base) ease-(--ease-std) active:scale-95", cat === c.slug ? "bg-charcoal text-cream" : "bg-white text-ink ring-1 ring-line hover:ring-charcoal/40")}
@@ -102,29 +125,51 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
       </div>
 
       <p className="sr-only" aria-live="polite">{fmt(t.menu.shown, { n: filtered.length })}</p>
-      {grouped.length === 0 ? (
-        <div className="py-16 text-center">
-          <Mascot src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="88px" blink className="mx-auto mb-4 w-fit"
-            imageClassName="size-[88px] rounded-full ring-4 ring-yolk/60" />
-          <p className="font-display text-xl font-semibold">{fmt(t.menu.noMatch, { q: query })}</p>
-          <button className="mt-3 font-semibold text-leaf-deep underline" onClick={() => { setQuery(""); setCat("all"); setEntering(true); }}>{t.menu.clear}</button>
-        </div>
-      ) : (
-        grouped.map(({ c, items: list, ranked }) => (
-          <section key={`${cat}:${c.slug}`} className="mt-10" aria-labelledby={`cat-${c.slug}`}>
-            <h2 id={`cat-${c.slug}`} className="font-display text-2xl font-bold text-charcoal sm:text-3xl">
-              {c.name} {c.nameZh && <span className="ml-2 text-lg font-normal text-muted" lang="zh">{c.nameZh}</span>}
-            </h2>
-            {c.description && <p className="mt-1 text-muted">{c.description}</p>}
-            {ranked && <p className="mt-1 text-sm text-muted">{t.menu.rankedNote}</p>}
-            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((i, n) => <Reveal as="li" key={i.id} index={n} cols={3} enter={entering}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
-            </ul>
-          </section>
-        ))
-      )}
+      <div ref={listRef}>
+        {grouped.length === 0 ? (
+          <div className="py-16 text-center">
+            <Mascot src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="88px" blink className="mx-auto mb-4 w-fit"
+              imageClassName="size-[88px] rounded-full ring-4 ring-yolk/60" />
+            <p className="font-display text-xl font-semibold">{fmt(t.menu.noMatch, { q: query })}</p>
+            <button className="mt-3 font-semibold text-leaf-deep underline" onClick={() => { setQuery(""); setCat("all"); setEntering(true); }}>{t.menu.clear}</button>
+          </div>
+        ) : (
+          grouped.map(({ c, items: list, ranked }) => (
+            <section key={`${cat}:${c.slug}`} className="mt-10" aria-labelledby={`cat-${c.slug}`}>
+              <h2 id={`cat-${c.slug}`} className="font-display text-2xl font-bold text-charcoal sm:text-3xl">
+                {c.name} {c.nameZh && <span className="ml-2 text-lg font-normal text-muted" lang="zh">{c.nameZh}</span>}
+              </h2>
+              {c.description && <p className="mt-1 text-muted">{c.description}</p>}
+              {ranked && <p className="mt-1 text-sm text-muted">{t.menu.rankedNote}</p>}
+              <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {list.map((i, n) => <Reveal as="li" key={i.id} index={n} cols={3} enter={entering}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
+              </ul>
+            </section>
+          ))
+        )}
+      </div>
     </div>
   );
+}
+
+/**
+ * The bottom edge (px from the top of the screen) of everything stuck to the top while the list is read: the site header plus the
+ * search-and-tabs bar, whose own `top` (set in its classes) is the header's height. Measured, so it follows the real sizes (a taller
+ * bar on touch screens, a bigger header from the `sm` breakpoint, a translated label that wraps) instead of a fixed number.
+ * If the bar were not sticky, only the header's clearance (the page's scroll padding) counts.
+ */
+function stuckBottom(bar: HTMLElement): number {
+  const style = getComputedStyle(bar);
+  const stuck = style.position === "sticky" ? (parseFloat(style.top) || 0) + bar.offsetHeight : 0;
+  return Math.max(stuck, parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+}
+
+/** Scrolls the row of tabs sideways (the row only, never the page) so the selected tab is in the middle of it, or as near as the row allows. */
+function centreSelectedTab(row: HTMLElement | null, animate: boolean) {
+  const tab = row?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+  if (!row || !tab) return;
+  const left = row.scrollLeft + (tab.getBoundingClientRect().left - row.getBoundingClientRect().left) - (row.clientWidth - tab.offsetWidth) / 2;
+  row.scrollTo({ left: Math.max(0, left), behavior: animate && !prefersReducedMotion() ? "smooth" : "instant" });
 }
 
 export interface PriceLabels { askAtStall: string; priceConfirming: string }

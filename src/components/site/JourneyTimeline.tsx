@@ -18,7 +18,11 @@ import { requestScrollUpdate, subscribeScroll } from "./scroll-engine";
  * is right after a fast scroll, a resize or an opened #journey-2019 address. The page is never pinned and scrolling is never taken over.
  *
  * Measuring is cached (positions are recomputed only when the layout changes: resize, fonts, images, language), so a scroll frame
- * costs one layout read. Before JavaScript runs, and with reduced motion, nothing is written and everything stays plainly visible.
+ * costs one layout read. Before JavaScript runs nothing is written and everything stays plainly visible.
+ *
+ * Reduced motion keeps the same scrubbing but only the calm part of it: the numbers that drive fades and the gold line and markers
+ * filling are still written (--p, --f), the one that drives the sideways drift is not (--d), and globals.css cancels every slide, zoom
+ * and drift. So the line still fills as far as the reader has scrolled and the text still fades in, but nothing moves.
  */
 export interface TimelineLabels { today: string; photoCredit: string; sourceLink: string; link: string; newTab: string }
 
@@ -80,7 +84,6 @@ export function JourneyTimeline({ entries, tone = "light", labels }: { entries: 
     };
 
     const read = () => {
-      if (reduced.matches) return;
       // The first reading arms every milestone, even while the section is far below the screen, so that milestones are already
       // waiting (not yet arrived) by the time the reader scrolls near them. After that, nothing runs while it is off screen.
       if (started && !onScreen) return;
@@ -90,14 +93,14 @@ export function JourneyTimeline({ entries, tone = "light", labels }: { entries: 
       const height = window.innerHeight;
       const anchors = rel.map((r) => top + r);
       const p = anchors.map((a) => appear(a, height));
-      const d = anchors.map((a) => drift(a, height));
+      const d = reduced.matches ? null : anchors.map((a) => drift(a, height)); // the drift is movement: not for visitors who asked for less of it
       const f = gapFills([...anchors, top + length], headLine(height));
       return () => {
         root.dataset.live = ""; // the end-to-end tests wait for this
         for (let i = 0; i < steps.length; i++) {
           const li = steps[i];
           if (changed(p[i], lastP[i])) { lastP[i] = p[i]; li.style.setProperty("--p", p[i].toFixed(3)); }
-          if (changed(d[i], lastD[i])) { lastD[i] = d[i]; li.style.setProperty("--d", d[i].toFixed(3)); }
+          if (d && changed(d[i], lastD[i])) { lastD[i] = d[i]; li.style.setProperty("--d", d[i].toFixed(3)); }
           const el = fills[i];
           if (el && changed(f[i] ?? 0, lastF[i])) { lastF[i] = f[i] ?? 0; el.style.setProperty("--f", (f[i] ?? 0).toFixed(4)); }
         }
@@ -109,7 +112,8 @@ export function JourneyTimeline({ entries, tone = "light", labels }: { entries: 
     const ro = new ResizeObserver(invalidate); // text wrapping, images and web fonts all change positions
     ro.observe(list);
     document.fonts?.ready.then(invalidate);
-    const onMotionPreference = () => { if (reduced.matches) clear(); else { started = false; invalidate(); } };
+    // The setting can change while the page is open: start again from nothing, so a stale drift is never left behind.
+    const onMotionPreference = () => { clear(); started = false; invalidate(); };
     reduced.addEventListener("change", onMotionPreference);
     const stop = subscribeScroll(read);
     return () => {

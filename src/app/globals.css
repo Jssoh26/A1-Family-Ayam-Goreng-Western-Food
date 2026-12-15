@@ -372,9 +372,12 @@ body {
 /* Touch screens and small windows get no parallax drift (it is only a nicety), the arrival itself stays. */
 @media (hover: none), (pointer: coarse) { .j-step { --j-drift: 0px; } }
 
-/* Reduced motion: the whole timeline is simply there, with the line full (this also beats anything already written inline). */
+/* Reduced motion: the timeline still follows the scroll (the text fades in, the markers and the gold line fill as far as the reader has scrolled),
+   but nothing slides, grows or drifts. The fades and the line are the calm part: a line that fills exactly as far as you have scrolled is a progress
+   bar, not an animation of its own. The drift number is also kept at 0 here (this beats anything already written inline). */
 @media (prefers-reduced-motion: reduce) {
-  .j-step { --p: 1 !important; --d: 0 !important; --f: 1 !important; }
+  .j-step { --d: 0 !important; }
+  .j-year, .j-part, .j-dot::before, .j-photo img { translate: none; scale: none; }
 }
 
 /* ---------------------------------------------------------------------
