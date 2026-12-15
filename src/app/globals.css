@@ -396,6 +396,16 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
 .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 .safe-x { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
 
+/* The header's brand name: ONE line in ONE style at every width. Below 640px it takes the width the bar leaves it and sizes itself to fit
+   (container query units, so nothing here has to know how wide the other buttons are); from 640px it is a fixed size.
+   The first font-size is the fallback for a browser without those units. */
+.brand-box { flex: 1 1 0; min-width: 0; container-type: inline-size; overflow-x: clip; }
+.brand-name { display: block; white-space: nowrap; line-height: 1.25; font-size: 0.6875rem; font-size: clamp(0.5rem, 5.1cqi, 1.125rem); }
+@media (min-width: 640px) {
+  .brand-box { flex: none; container-type: normal; overflow-x: visible; }
+  .brand-name { font-size: 1.125rem; }
+}
+
 /* Reduced motion: no travelling, no looping, no smooth scrolling. Everything is simply there (and still gets its colour changes). */
 @media (prefers-reduced-motion: reduce) {
   html[data-scroll-behavior="smooth"] { scroll-behavior: auto; }

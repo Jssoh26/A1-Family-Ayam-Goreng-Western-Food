@@ -85,6 +85,13 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
   }, [open, close]);
 
   const isActive = (base: string) => path === base || path.startsWith(base + "/");
+  /** The language links with their label: shown at the top of the panel on portrait phones, at the bottom everywhere else. */
+  const languages = (
+    <>
+      <span>{t.lang.label}</span>
+      <LanguageList linkClassName="inline-flex min-h-10 items-center rounded-full px-3 font-semibold text-cream hover:bg-white/10" activeClassName="bg-yolk text-charcoal hover:bg-yolk" />
+    </>
+  );
   // The panel is dark, so the bar is dark while it is open.
   const dark = scrolled || open;
 
@@ -94,13 +101,12 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
         dark ? "bg-charcoal/95 text-cream shadow-[0_8px_30px_-12px_rgb(0_0_0/0.55)] backdrop-blur-md" : "bg-white text-charcoal shadow-[0_1px_0_0_rgb(29_26_22/0.08)]")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-yolk focus:px-3 focus:py-2 focus:text-charcoal">{t.common.skipToContent}</a>
       <div className="safe-x mx-auto flex h-16 max-w-7xl items-center gap-2 sm:h-[4.5rem] sm:gap-4">
-        <Link href={href("/")} className="group flex min-w-0 shrink items-center gap-2.5 min-[400px]:gap-3" aria-label={t.common.homeAria}>
+        <Link href={href("/")} className="group flex min-w-0 flex-1 items-center gap-2.5 sm:flex-none sm:gap-3" aria-label={t.common.homeAria}>
           <Image src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={44} height={44} priority
-            className={cx("size-11 shrink-0 rounded-full ring-2 transition-[rotate,--tw-ring-color] duration-300 max-[359px]:size-9 group-hover:rotate-[-6deg]", dark ? "ring-yolk/70" : "ring-yolk-deep")} />
-          {/* The full name. Two lines on phones (so it never shrinks to unreadable), one line from 640px. */}
-          <span className="min-w-0 leading-tight sm:flex sm:items-baseline sm:gap-2.5">
-            <span className="block whitespace-nowrap font-display text-lg font-bold tracking-tight max-[359px]:text-base">A1 Family</span>
-            <span lang="ms" className="block whitespace-nowrap text-[0.62rem] font-semibold max-[359px]:text-[0.58rem] min-[400px]:text-[0.75rem] sm:text-sm">Ayam Goreng &amp; Western Food</span>
+            className={cx("size-10 shrink-0 rounded-full ring-2 transition-[rotate,--tw-ring-color] duration-300 max-[359px]:size-9 sm:size-11 group-hover:rotate-[-6deg]", dark ? "ring-yolk/70" : "ring-yolk-deep")} />
+          {/* The full name: one line in one style (font, weight, size, colour) at every width. Its size comes from the room the bar leaves it (see .brand-box). */}
+          <span className="brand-box">
+            <span className="brand-name font-display font-bold tracking-tight">A1 Family Ayam Goreng &amp; Western Food</span>
           </span>
         </Link>
 
@@ -120,7 +126,8 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
           </ul>
         </nav>
 
-        <LanguageMenu light={!dark} className="ml-auto shrink-0 xl:ml-2" />
+        {/* Portrait phones give the whole bar to the name: there the language list is in the menu panel instead. */}
+        <LanguageMenu light={!dark} className="ml-auto shrink-0 max-[480px]:hidden xl:ml-2" />
         <button ref={buttonRef} type="button"
           className={cx("inline-flex size-11 shrink-0 items-center justify-center rounded-full ring-1 transition-colors duration-300",
             open ? "bg-yolk text-charcoal ring-yolk hover:bg-yolk"
@@ -141,6 +148,10 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
         className={cx("absolute inset-x-0 top-full origin-top border-t border-white/10 bg-charcoal shadow-2xl transition-[opacity,translate,visibility] duration-300",
           open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0")}>
         <div className="safe-x mx-auto max-h-[calc(100dvh-4rem)] max-w-7xl overflow-y-auto pt-3 pb-6 sm:pt-5 sm:pb-8">
+          {/* Portrait phones (under 480px): the bar has no room for the language button, so the list is the first thing in the panel
+              (at the bottom it could sit under the analytics notice on a short screen). From 480px the button is in the bar and the list is at the bottom.
+              The "/" separators are hidden here: the row wraps on a narrow screen and a separator must not start a line. */}
+          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 pb-3 text-sm text-cream/70 min-[480px]:hidden [&_li>span]:hidden">{languages}</div>
           <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3 lg:gap-2">
             {nav.map((n, i) => (
               <li key={n.href} style={{ transitionDelay: open ? `${60 + i * 35}ms` : "0ms" }}
@@ -157,10 +168,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
               </li>
             ))}
           </ul>
-          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 pt-5 text-sm text-cream/70">
-            <span>{t.lang.label}</span>
-            <LanguageList linkClassName="inline-flex min-h-10 items-center rounded-full px-3 font-semibold text-cream hover:bg-white/10" activeClassName="bg-yolk text-charcoal hover:bg-yolk" />
-          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 pt-5 text-sm text-cream/70 max-[480px]:hidden">{languages}</div>
           {(instagram || facebook) && (
             <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-cream/70">
               <span>{t.common.followUs}</span>
