@@ -3,9 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { FeaturedIn } from "@/components/site/FeaturedIn";
 import { HomeScrollUI } from "@/components/site/HomeScrollUI";
-import { HeroDecor } from "@/components/site/HeroDecor";
-import { LoopScope } from "@/components/site/LoopScope";
-import { Mascot } from "@/components/site/Mascot";
+import { HeroStage } from "@/components/site/HeroKitchen";
 import { FoodImage } from "@/components/site/FoodImage";
 import { GoogleReviewCard } from "@/components/site/GoogleReviews";
 import { OutletCard } from "@/components/site/OutletCard";
@@ -115,19 +113,9 @@ export default async function HomePage({ params }: Props) {
 
       {/* ---------------- Hero ---------------- */}
       <section id="hero" className="screen-section relative isolate overflow-hidden bg-charcoal text-cream" aria-labelledby="hero-title">
-        {/* Background layers: plain brand colours only (no photograph). The two soft glows drift very slowly while the hero is on screen. */}
-        <LoopScope aria-hidden data-hero-backdrop className="absolute inset-0 -z-20 overflow-hidden">
-          <div className="absolute -right-24 top-1/2 size-[34rem] -translate-y-1/2">
-            <div className="hero-blob-a motion-loop size-full rounded-full bg-yolk/10 blur-3xl" />
-          </div>
-          <div className="absolute -left-32 -top-24 size-[22rem]">
-            <div className="hero-blob-b motion-loop size-full rounded-full bg-leaf/10 blur-3xl" />
-          </div>
-        </LoopScope>
-        {/* Ornaments at different parallax depths, behind the text and the mascot. */}
-        <LoopScope aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"><HeroDecor /></LoopScope>
-        <div className="safe-x mx-auto grid max-w-6xl items-center gap-10 py-16 sm:py-24 md:grid-cols-[1.25fr_1fr] md:py-28">
-          <div>
+        {/* Plain brand colour behind the text; the picture on the right (mascot and the kitchen beside it) is HeroStage. On narrow screens it comes first. */}
+        <div className="safe-x mx-auto grid max-w-6xl items-center gap-8 py-8 sm:gap-10 sm:py-24 md:grid-cols-[1.25fr_1fr] md:py-28 lg:items-start">
+          <div className="order-2 md:order-none">
             <p style={sIndex(0)} lang={hero?.eyebrow ? enLang("eyebrow") : undefined} className="hero-item text-xs font-bold uppercase tracking-[0.25em] text-yolk sm:text-sm">{hero?.eyebrow ?? brand?.supporting}</p>
             <h1 id="hero-title" lang={hero?.headline ? enLang("headline") : undefined} className="hero-title mt-4 font-display text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
               {hero?.headline ?? h.heroFallback}
@@ -147,13 +135,7 @@ export default async function HomePage({ params }: Props) {
               </p>
             )}
           </div>
-          <Parallax speed={-0.08} max={40} className="relative mx-auto w-64 sm:w-80 md:w-full md:max-w-md">
-            <div className="hero-mascot">
-              <div className="absolute -inset-6 -z-10 rounded-full bg-yolk/25 blur-3xl" aria-hidden />
-              <Mascot src="/brand/a1-family-ayam-goreng-logo.png" alt={h.mascotAlt} width={400} height={400} priority sizes="(min-width: 768px) 448px, 320px"
-                imageClassName="w-full rounded-[2rem] shadow-2xl ring-4 ring-yolk/40" amplitude="md" blink helloDelay={1150} />
-            </div>
-          </Parallax>
+          <div className="order-1 md:order-none"><HeroStage alt={h.mascotAlt} /></div>
         </div>
         {brand && (
           <div className="border-t border-white/10 bg-black/30">

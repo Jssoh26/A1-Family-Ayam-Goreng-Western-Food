@@ -85,7 +85,7 @@ export const en = {
     heroFallback: "Some flavours never grow old.",
     exploreMenu: "Explore Our Menu",
     ourStory: "Our Story",
-    mascotAlt: "A1 Family mascot: a cheerful yellow chick in a chef's hat with the A1 Family Ayam Goreng & Western Food lettering around it",
+    mascotAlt: "A1 Family mascot: a cheerful yellow chick in a chef's hat, waving and holding a tray with a burger and fries",
     sectionsAria: "Jump to a section on this page",
     sections: { hero: "Welcome", heritage: "Our heritage", dishes: "Popular dishes", journey: "Our journey", reviews: "Reviews", visit: "Find us" },
     heritageEyebrow: "Our heritage",

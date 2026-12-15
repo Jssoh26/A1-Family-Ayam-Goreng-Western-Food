@@ -90,7 +90,7 @@ export const zh: DeepPartial<Messages> = {
     heroFallback: "有些味道，永远不会老。",
     exploreMenu: "浏览菜单",
     ourStory: "我们的故事",
-    mascotAlt: "A1 Family 吉祥物：戴着厨师帽的黄色小鸡，周围环绕着 A1 Family Ayam Goreng & Western Food 字样",
+    mascotAlt: "A1 Family 吉祥物：戴着厨师帽的黄色小鸡，一边挥手，一边端着放有汉堡和薯条的托盘",
     sectionsAria: "跳转到本页的某个部分",
     sections: { hero: "欢迎", heritage: "我们的传承", dishes: "人气菜式", journey: "我们的历程", reviews: "评价", visit: "找到我们" },
     heritageEyebrow: "我们的传承",

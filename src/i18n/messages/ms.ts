@@ -90,7 +90,7 @@ export const ms: DeepPartial<Messages> = {
     heroFallback: "Ada rasa yang tak pernah lapuk.",
     exploreMenu: "Terokai Menu Kami",
     ourStory: "Kisah Kami",
-    mascotAlt: "Maskot A1 Family: anak ayam kuning yang ceria memakai topi chef, dengan tulisan A1 Family Ayam Goreng & Western Food di sekelilingnya",
+    mascotAlt: "Maskot A1 Family: anak ayam kuning yang ceria memakai topi chef, melambai sambil memegang dulang berisi burger dan kentang goreng",
     sectionsAria: "Lompat ke bahagian dalam halaman ini",
     sections: { hero: "Selamat datang", heritage: "Warisan kami", dishes: "Hidangan popular", journey: "Perjalanan kami", reviews: "Ulasan", visit: "Cari kami" },
     heritageEyebrow: "Warisan kami",
