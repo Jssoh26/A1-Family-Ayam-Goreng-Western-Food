@@ -40,6 +40,37 @@ The logo's white lettering needs its dark background, so the logo is a round dar
 
 **Not changed:** the genuine photos of the stall (`stall-front.jpg`, `menu-board-*.jpg`, and the hero video made from them) show the real signboard as photographed.
 
+## Mascot poses (transparent)
+
+The original mascot is the round badge: a chef-hatted chick with a **white oval on its tummy and a big green "A1" over it**. The supplied copy is kept as `assets/source/mascot/original_mascot.jpg` (supplied image 47) and is the reference for how every mascot picture must look. Anywhere the mascot appears, the oval and the "A1" must be there.
+
+**Supplied with the "Website Refinement" brief (15 Dec 2026).** One sheet of sticker poses was used; the rest were not needed.
+
+| Supplied | What it shows | Used? |
+|---|---|---|
+| Sticker sheet 43 (`assets/source/mascot/mascot-stickers-bag-tray-wink-run.jpg`) | Four poses: with a bag and thumbs-up, **waving with a tray of burger and fries**, winking head with a Singapore flag, running | **Yes**: the waving pose with the tray is the home-page hero mascot (it is the one that shows burgers and Western food) |
+| Sheets 42 and 46 (the same picture twice) | Chef with a spatula in a white "A1" apron, thumbs-up, peeking head, running | No. The apron covers the tummy, so the white circle could not be shown |
+| Sheet 44 (30 small poses) and sheet 45 (16 cooking poses) | Small stickers, many in aprons | No. Too small to enlarge without going soft, and most hide the tummy |
+
+The unused sheets are not copied into the repository (nothing on the site uses them). Ask for them again if a page needs another pose.
+
+**Not supplied.** The brief also mentioned GIFs of cooking and burgers, and a file called `original_mascot.jpg`. No GIF, burger photograph or cooking clip arrived, and image 47 is the badge described as `original_mascot.jpg`. Nothing was invented to stand in for them: see `docs/MOTION.md` for what the hero uses instead.
+
+| File | Size | What it is |
+|---|---|---|
+| `public/brand/mascot/a1-family-mascot-serving.webp` | 910 × 1000, real alpha channel, ~95 KB | The waving pose, cut out of its sticker sheet, with the tummy circle and "A1" added. Declared in `src/lib/mascot-assets.ts` with its size so the page can reserve the space |
+
+**How the pose was made** (`node scripts/build-mascot.mjs`, needs `sharp`, which comes with Next.js; add `MASCOT_DEBUG_DIR=<folder>` to also write check pictures on magenta, cream, charcoal and white):
+
+1. **Cut out from the outside in.** The sticker's off-white paper is removed by a flood fill that starts at the picture's border and stops at the black outline. Because it can only reach what is outside the outline, white that belongs to the drawing (the chef's hat, the eye highlights, the tray's rim) is kept. Nothing is removed by colour alone. A small gap under the tray, which the sticker's white border had filled in, is cleared too.
+2. **Edge rebuilt, not just cut.** The sticker's white die-cut border and the grey pixels around the outline are replaced by the outline's own near-black with a true alpha ramp, so there is no white or grey halo on any background. A two-pixel grey speck of JPEG noise on one toe was found and removed this way.
+3. **Tummy added.** The sticker poses had no circle. The white oval, the green "A1" and their black outlines are lifted by colour from the official logo (the same drawing as `original_mascot.jpg`) and placed on the belly. The pose keeps its own yellow body; only the oval and letters come from the logo.
+4. **Scaled to 2×** (the sticker is only about 450 px wide) with a light sharpen, and written as WebP at quality 90 with a full-quality alpha channel.
+
+**Checks** (`tests/unit/mascot-assets.test.ts`, run by `npm test`): the pose is the size the page declares; the outer frame, and the corners of the round badge and icon, are fully see-through; no light pixel hugs the see-through area (a white halo would fail it; the test was tried against a deliberately haloed copy); the white hat is kept; and every mascot picture the site uses (this pose, the round badge, the 400 px logo, the app icon and the Apple touch icon) has the white oval, the green letters and the yellow body on its tummy.
+
+**Existing mascot files, audited.** The round badge, the logo, `icon.png` and `apple-icon.png` already carry the tummy circle and "A1" (measured: white 13–15%, green about 31% of the tummy area in each). `apple-icon.png` and the 400 px logo are opaque on purpose: iOS and social-preview cards do not support transparency. `favicon.ico` is generated from the same artwork.
+
 ## Dish photos
 
 **Web copies.** The printed name band was cropped off each photo, because the dish name is shown as text on the website (and translated there). The result was saved as WebP under `public/brand/menu/` with a descriptive name, e.g. `a1-family-chicken-burger.webp`. Next.js then serves AVIF/WebP at the right size for each screen.
