@@ -2,6 +2,8 @@
 
 **Status (Dec 2026):** the home-page hero no longer shows this loop. The owner asked for the mascot hero back (the A1 Family chick beside the headline, no stall photograph behind it), so `HeroReel.tsx` was removed and the files under `public/brand/hero/` are no longer used by any page. They are kept, with the generator in `scripts/hero-reel/`, in case the owner wants the loop back. The rest of this page describes how the loop was built.
 
+**The hero today** is the simple mascot beside a burger that builds itself and a sizzling pan, all drawn as inline vector art (`src/components/site/HeroKitchen.tsx`). It is described, with its tests, in `docs/MOTION.md` under "Hero (home page)".
+
 The loop was a 12-second, muted, seamless video shown next to the headline (the component was `src/components/site/HeroReel.tsx`; see git history before the "Public navbar" commit).
 
 ## What it is made from

@@ -6,6 +6,8 @@ This covers the **customer-facing pages only**. The admin keeps its own calmer i
 
 Branch: `claude/motion-design-system`. No database change, no new environment variable, **no new dependency**.
 
+**Refinement round (the second pass on this branch).** After the first motion pass the owner supplied reference pictures and a new brief. Four things changed: *Our Journey* was rebuilt to match the references (below); the navbar's brand name became one line in one style at every width (`.brand-box`, `tests/e2e/header.spec.ts`); the mascot assets were corrected so every use carries the white tummy circle with the green A1, with a new transparent serving pose (`docs/ASSETS.md`, "Mascot poses"); and the home hero was rebuilt around that mascot (section "Hero (home page)" below). The cursor accent got the brand colours, and small tap targets were enlarged on touch screens.
+
 ## Rules every effect follows
 
 1. **A reason.** Each effect shows where something came from, what changed, or what can be pressed. Nothing moves just to move.
@@ -19,7 +21,7 @@ Branch: `claude/motion-design-system`. No database change, no new environment va
 9. **Touch and small screens get less.** Parallax is off below 768 px and on touch devices; the cursor accent is for a mouse only; hover effects exist only where there is real hover.
 10. **Decoration never takes clicks or keyboard focus.** Decorative layers are `aria-hidden` and `pointer-events: none`; the native cursor is never hidden.
 11. **Text is revealed as whole blocks**, never split into words or letters (Chinese has no spaces, Tamil forms clusters, and the hero headline is edited in the admin).
-12. **Illustrations are illustrations.** The mascot is the owner's existing artwork, animated, not redrawn. The decorative sparkles, chilli and leaf are simple flat shapes. None of them is a photograph, none is presented as one, and none replaces a real photo (the menu board banner is always the real photo).
+12. **Illustrations are illustrations.** The mascot is the owner's artwork (the badge, and the serving pose cut from the sticker sheet the owner supplied), animated simply and never glittering. The hero's burger and pan are original hand-drawn vector cartoons. None of them is a photograph, none is presented as one, and none replaces a real photo (the menu board banner is always the real photo).
 
 ## Tokens
 
@@ -53,10 +55,10 @@ A block is hidden only after the script has *armed* it (`.is-armed`, set per ele
 | `data-deco` + `--deco-rot` | A decorative shape that settles into its tilt. |
 | `data-stars` | Review stars that fill in one by one. |
 | `SectionHeading` | Eyebrow, title and intro reveal as whole blocks. |
-| `Parallax` (`speed`, `max`) | Moves a layer by `speed` × its distance from the middle of the screen, never more than `max` px. Off for reduced motion, touch and under 768 px. Used for the hero mascot and four hero ornaments, the stall photo, the menu board picture, the menu board banner and the Our Story photo. Speeds are 0.04 to 0.2, so nothing drifts out of place. |
-| `Mascot` | The existing logo artwork with a float and gentle breathing (CSS, only while on screen), a one-time "hello" tilt the first time it is mostly in view, a hover tilt and press squish on an inner wrapper (so it never fights the float), and an optional blink: flat eyelids drawn over the same artwork every few seconds. The eye positions are constants in `Mascot.tsx` and belong to the artwork: update them if the logo is ever redrawn. Used on the hero, contact page, 404 pages, the menu page intro, the menu "no match" state and the timeline stage. |
-| `LoopScope` + `.motion-loop` | Wraps slow ambient loops (background drift, twinkling ornaments). They are paused until the wrapper is on screen. |
-| `HeroDecor` | Four flat SVG ornaments (sparkle ×2, chilli, leaf) at different parallax speeds behind the hero. |
+| `Parallax` (`speed`, `max`) | Moves a layer by `speed` × its distance from the middle of the screen, never more than `max` px. Off for reduced motion, touch and under 768 px. Used for the hero picture (mascot, plate, burger and pan drift together as one unit, so they never move against each other), the stall photo, the menu board picture, the menu board banner and the Our Story photo. Speeds are 0.04 to 0.2, so nothing drifts out of place. |
+| `Mascot` | The existing logo artwork with a float and gentle breathing (CSS, only while on screen), a one-time "hello" tilt the first time it is mostly in view, a hover tilt and press squish on an inner wrapper (so it never fights the float), and an optional blink: flat eyelids drawn over the same artwork every few seconds. The eye positions are constants in `Mascot.tsx` and belong to the artwork: update them if the logo is ever redrawn. Used on the hero (the transparent serving pose, no blink: the blink overlay is drawn for the badge artwork only), the contact page, 404 pages, the menu page intro and the menu "no match" state. |
+| `LoopScope` + `.motion-loop` | Wraps loops that run for ever (the hero's flames, steam, chicken toss and burger bounce). They are paused until the wrapper is on screen. The pause rule is `.motion-loop.motion-loop` on purpose (see "Adding a new animation"). |
+| `HeroKitchen` | The hero picture: the mascot, a flat plate behind it, a burger that builds itself and a pan with a tossed piece of chicken. Its own section below. |
 | Hero choreography | `.hero-title` (the headline only settles up a few pixels, so it is never hidden), `.hero-item` for the rest in order, `.hero-mascot` for the mascot entrance. Plain CSS keyframes: they run from the first frame and need no JavaScript. Hovering or focusing a hero button makes the mascot hop. |
 | `.card-lift` | Dish cards lift on hover (real hover only), a soft light follows the mouse inside the card, and a press squeezes it slightly. Photos zoom a little on hover. |
 | `.nav-link` | Underline that grows from the left. A pseudo-element, so link size and position never change (the navbar's dimensions are unchanged). |
@@ -66,53 +68,59 @@ A block is hidden only after the script has *armed* it (`.is-armed`, set per ele
 | Buttons | Shared `.btn`: rises 2 px on hover (public pages), squeezes on press. |
 | Form feedback | `.msg-in` slides messages in; `SuccessCheck` draws a tick when the contact form is sent; the voucher-copy pill turns green and shows a tick; a focused field turns its label brand green. |
 | `OutletMap` | Pins drop in once when the map first scrolls into view; the chosen pin grows; the matching outlet card is highlighted. Opening-hours indicators are untouched. |
-| `CursorFollower` | Desktop only: a small dot plus a trailing ring that grows over links, more over dish cards, shrinks over text fields. Ignores pointer events, never hides the native cursor, stops its frame loop once the ring has caught up. |
+| `CursorFollower` | Desktop only (a mouse: `(hover: hover) and (pointer: fine)`, and not reduced motion): a yolk-yellow dot plus a trailing golden ring, each with a thin dark edge so they read on cream, white, photos and the dark hero. The ring grows over links and buttons (yellow tint), more over dish cards (green edge) and shrinks over text fields, where the dot hides so the text cursor is the only marker. Ignores pointer events, never hides the native cursor, never touches selection, focus or keyboard, uses passive listeners, and stops its frame loop once the ring has caught up. Hidden by CSS on touch screens and for reduced motion. Tests: `tests/unit/cursor.test.ts`, and one browser test in `motion.spec.ts`. |
 | `JourneyTimeline` | The scroll-driven timeline (next section). |
 | `HomeScrollUI` | The home page's progress line and section dots, on the shared scroll engine. |
 | `HashScroll` | Makes an address that ends in a `#section` (a shared link such as `/#visit` or `/our-story#journey-2019`) land on that section. Pages stream in behind a loading spinner and the browser makes its single attempt to jump while the section is still hidden, so on the live site before this fix the jump often failed and the visitor stayed at the top (it landed in 8 to 11 of 16 attempts on desktop and 2 to 4 of 16 on a throttled phone, across test runs; with `HashScroll` 16 of 16 on both). It runs once per full page load, only if the browser did not get there itself, waits for the section to be shown (a `ResizeObserver`, no polling), and gives up the moment the reader scrolls, touches or presses a key (or after 8 seconds). |
 
 ## Our Journey timeline
 
-Used on the home page (dark band) and the Our Story page. It shows whichever milestones an admin has published (2000, 2012, 2019 and Today at the moment); the count is not fixed and nothing about the history is written in code.
+Used on the home page (dark band) and the Our Story page (light), by the same component (`JourneyTimeline`, tone `dark` or `light`). It shows whichever milestones an admin has published (2000, 2012, 2019 and Today at the moment); the count is not fixed and nothing about the history is written in code. The disclaimer under it ("Historical references describe the business at the time of writing; they are not a record of continuous operation at any one location.") is unchanged.
 
-**Active milestone.** On every scroll frame the component measures where each milestone's marker is and compares it with a reading line 40 % of the way down the space under the sticky bars. The active milestone is the last one whose marker has reached the line (`activeMilestone` in `src/lib/journey-scroll.ts`). It is computed from the real position every time (no timers, no "scrolled past" flags), so it is right when scrolling fast or slowly, backwards, after a resize, after images or fonts load, and after opening the page at a `#journey-2012` address.
+**What it looks like.** It was rebuilt to match the two reference pictures the owner supplied (the dark home band and the cream Our Story page). A vertical gold line with one marker (a dot) per milestone. From 768 px the milestones alternate: the big gold year on one side of the line, the label, title and text on the other, flipping every row. Below 768 px the year sits above its text beside a line on the left. The big year is decoration (`aria-hidden`); the label ("2000", "Today") says the same in text. The earlier design's patterned "checker" panel, sticky stage, pill of years and rail are gone, and so are the year-jump links (they belonged to that design; the string `story.timelineNav` was removed from all four languages).
 
-**Progress line.** `railProgress` turns the same measurements into a 0 → 1 fill that reaches milestone *i* exactly when its marker reaches the line and fills smoothly in between; `segmentFill` splits it into one segment per gap. The fill is drawn with `scaleY`, so it costs no layout.
+**How the scroll effect works.** The timeline is *scrubbed* by the real scroll position, not triggered by it. On every scroll frame the shared scroll engine calls the component, which measures where each marker is on the screen and writes three numbers on each milestone. The arithmetic is in `src/lib/journey-scroll.ts` (pure functions of numbers, unit-tested); the look is in `globals.css` ("Our Journey timeline").
 
-**States.** Each milestone is `past`, `active` or `upcoming` (`data-state`):
+| Number | Range | Meaning |
+|---|---|---|
+| `--p` | 0 … 1 | How far the milestone has arrived: 0 while its marker is at or below 96 % of the screen height, 1 once the marker has reached the tip of the line (62 % down the screen), smooth in between (`appear`). |
+| `--d` | −1 … 1 | Where the milestone is relative to the tip of the line: a small parallax on the big year (`drift`). Off on touch screens. |
+| `--f` | 0 … 1 | How much of the line below a marker is filled (`gapFills`): the tip of the fill is exactly the tip of the line. |
 
-- active: darker gold label, slightly larger, filled marker with a single ripple, full-strength text;
-- past: ticked marker, filled line segment, text at 90 %;
-- upcoming: quieter (text at 74 %, label recoloured, never faded with opacity) but always readable: all text keeps at least 4.5 : 1 contrast on both backgrounds (measured, see below).
+The CSS turns them into the effect: the year rises, grows and fades in slightly ahead of its text; the label, title, photo, text and source link then arrive part by part from the same scroll position; the marker's ring fills with yolk; the gold line draws down to the tip. Nothing uses a timer, a transition or a "has been seen" flag, so the page plays backwards when you scroll up, and it is right after a fast scroll, a resize, a font or image arriving, or opening an address like `/our-story#journey-2019`. The page is never pinned and scrolling is never taken over.
 
-**Layouts.** One markup, three presentations:
+**Cost.** Marker positions are measured once and cached (measured again only when the layout changes: resize, fonts, images, language). A scroll frame costs one layout read and a few custom-property writes, and only for values that changed by more than 0.002. The first reading arms every milestone, even from far below, so they are waiting (not yet arrived) when the reader scrolls near; after that nothing runs while the section is more than 200 px off screen.
 
-- *Phones*: a small sticky pill of years (it slides to the current year) above a vertical timeline whose line fills as you read.
-- *Tablets* (from 768 px): the same, with a column of large years beside the line.
-- *Wide* (≥ 1024 px wide **and** ≥ 620 px tall): the years become a rail beside a sticky stage that changes with the milestone while the text scrolls past on the right.
+**Without JavaScript, and with reduced motion**, nothing is written and the CSS defaults apply: every milestone fully shown, in place, with the line full. `prefers-reduced-motion` forces those defaults even over values the script already wrote.
 
-The sticky part never takes more than a small share of the screen (the pill below wide; a 30 rem stage on wide screens), and there are no long sticky sections or scroll traps. A phone held sideways uses the pill layout.
+**Accessibility.** An ordered list with one `<li>` per milestone (an id such as `journey-2012`, so addresses with a `#` work), real headings and real text, in order, in every layout. Source links open in a new tab and say so (screen-reader text). Text contrast, computed from the colour values in the stylesheet (not measured in a rendered page): on the light page, the gold year and label 5.05 : 1 (large text; 3 : 1 is needed), body text 11.15 : 1, captions 5.48 : 1, source links 6.22 : 1; on the dark band, the year 6.75 : 1, label and links 12.00 : 1, body text 11.29 : 1, captions 7.75 : 1.
 
-**Years are links.** Each year is a real `#journey-…` link: it works without JavaScript, can be opened in a new tab, and from the keyboard (Enter). A plain click scrolls smoothly so the milestone lands just below the sticky bars and is the current one when the scroll ends. The current year has `aria-current="step"`.
+**No photos exist for the milestones**, so the layout is typographic. If an admin attaches a photo to a milestone it appears in the text column (with its caption and credit) and settles in as the milestone arrives. No stall or menu board photo is ever attached to a year automatically.
 
-**Landing on a year, on tall screens.** The year is current once its marker is above the reading line, and the *next* year is current once its marker is. If the next milestone is closer to this one than the gap between the landing position and the reading line, the next year would win and the wrong one would be highlighted (found by testing, in this branch before release: 66 of 168 landings on phones and tablets from 412 to 1024 px wide, clicked or opened by address). Two things prevent it:
+**Tests.** `tests/unit/motion.test.ts` covers the scroll maths (smooth start and landing, reversible, no jumps, a screen of no height, the fill's tip on the tip of the line) and the stylesheet (no leftover sticky/checker design, defaults to "everything arrived", reduced motion forces the defaults, no timers or transitions). `tests/e2e/motion.spec.ts` ("Journey timeline: …") checks, in Chromium: four milestones in order with their years; later ones wait below and one is fully shown once the line has reached it; parts ease in and un-arrive going back up; the line fills and empties; no sticky stage or patterned panel; opening a milestone's address lands on it clear of the header; scrolling stays natural; alternating sides at desktop and tablet sizes and the stacked layout on phones, never overlapping; no sideways scrolling on phones; reduced motion; Chinese, Malay and Tamil at 320 px.
 
-- every milestone has a minimum height in `globals.css` (`.j-step:not(:last-child)`), worked out from the reading-line fraction, so a milestone that is landed on always leaves the next one below the line. It is plain CSS, so it also covers a `#journey-…` address opened directly, before any script has run;
-- for a click, `landingScroll` (`src/lib/journey-scroll.ts`) also checks the real positions and, if it must, stops a little lower than the usual landing spot.
+## Hero (home page)
 
-**Visible effect:** on phones from about 390 × 844 upwards and on tablets held upright, a milestone is now at least about 40 % of the screen tall, so there is more empty space under a short milestone than before. Measured on Our Story: at 412 × 915 the three milestones are 305 px tall instead of 205 to 263 px (the page is 186 px longer); at 768 × 1024, 349 px instead of 224 to 260 px (337 px longer); at 820 × 1180, 411 px (551 px longer). Phones of 375 × 667 and smaller are unchanged, and so are laptop screens (on a 1024 × 1366 tablet the wide layout grows by 23 px per milestone). This is the price of making the landing reliable; nothing else about the layout changed.
+The hero is two columns from 768 px: the text on the left, the picture on the right. On phones the picture comes first, then the text (the order in the page source stays text-first, so screen readers and keyboard users meet the heading first). On wide screens (1024 px and up) the text is aligned to the top so a taller picture never pushes the buttons down the first screen.
 
-`tests/unit/motion.test.ts` reads the two CSS rules and fails if the floor ever stops covering the reading-line distance (checked from 480 to 1366 px tall stacked and 620 to 2160 px tall wide), and a 400-case property test checks that the clicked milestone is current and the next one is not.
+**The picture (`src/components/site/HeroKitchen.tsx`).** One box with a fixed 100 : 108 proportion (`.hero-stage`), so the space is reserved before the mascot loads (no layout shift) and everything inside is placed in percentages. It is capped to fit the first screen on wide, short windows. Inside it:
 
-**No photos exist for the milestones**, so the stage is typographic (the year and its date label). If an admin attaches a photo to a milestone, the stage shows it with a wipe and the list shows the same photo in its text column (with its caption and credit). No stall or menu board photo is ever attached to a year automatically.
+- the **mascot**: the transparent serving pose (`public/brand/mascot/a1-family-mascot-serving.webp`, 910 × 1000, real alpha, with the white tummy circle and the green A1). It is the only image file in the hero. It is loaded with `priority` (a preload link), at its real proportions, with no frame, ring, shadow or filter, and it has a description for screen readers (rewritten for the new pose in all four languages). It enters with a subtle rise and settle, floats very gently and tilts once, like a hello. No sparkles, glow or blur, anywhere.
+- a flat deep-green **plate** behind it (`.hero-disc`, one flat colour) so the yellow mascot stands out from the dark band. It is a design choice, not part of the artwork: remove that one rule and element if the owner prefers the mascot on the plain band.
+- a **burger** that builds itself: six layers (bottom bun, patty, cheese, lettuce, tomato, top bun) drop in one after another as the page arrives (`kb-drop`, finite, plain CSS), then the whole burger gives a small bounce now and then (`kb-bounce`).
+- a **pan on a flame** (`.kitchen-pan`): four flickering flames, three wisps of steam, a pan that gives a small jolt, and a piece of chicken that is tossed up and caught (`kp-flicker`, `kp-steam`, `kp-jolt`, `kp-toss`).
 
-**Mascot.** The badge on the stage nods at each new milestone and waves at the last one ("Today"); skipped under reduced motion.
+The burger and the pan are **original hand-drawn vector cartoons** written as inline SVG: flat colours and dark outlines, no raster files, nothing to download, sharp at every size, and nothing that can break like a missing image. They are `aria-hidden`, cannot be focused, have `pointer-events: none`, and are not photographs and are not presented as such.
 
-**Accessibility.** The stage is decoration (`aria-hidden`); every milestone's text is in the page, in order, in every layout. Past / active / upcoming styling applies only once the script has run, so without it everything is plainly visible.
+**Rules.** Only `transform` and `opacity` animate (a unit test fails otherwise). The burger's build runs once, from the first frame, in plain CSS: no script has to be ready, and it plays again each time the home page is opened, also when the visitor comes back to it from another page (the page streams in behind the loading spinner each time; a browser test covers that). The loops (flames, steam, toss, jolt, bounce) are `.motion-loop` inside one `LoopScope`, so they run only while the hero is on screen. Visitors who prefer reduced motion get the finished picture standing still: the global reduced-motion block removes the loops and lets the one-time animations end instantly.
+
+**Not done, on purpose.** No GIF or video: none was supplied (the brief mentioned cooking GIFs, but the files that arrived were the reference pictures and the mascot images only), and a GIF would also be heavier, blurry on big screens, and could not honour reduced motion. The moving food is vector art instead. No photographs or AI-generated pictures of food are used as if they were the stall's real dishes.
+
+**Tests.** `tests/unit/hero.test.ts` (the stylesheet: transform and opacity only, no glow or blur, the burger is finite and the rest loops only through `.motion-loop`, reduced motion; the markup: inline SVG only, `aria-hidden`, nothing sparkly, the real mascot at its real size, loops inside a `LoopScope`, the text-first/picture-first order, the top alignment on wide screens). `tests/e2e/hero.spec.ts`, in Chromium on the production build: the mascot and every hero picture really load, with the right proportions and no frame or filter; the drawn food is hidden from assistive technology, unfocusable and not clickable; the layout at 12 widths from 320 to 1920 px (no sideways scrolling, the picture inside the screen, fixed proportions, picture above the text on narrow screens and beside it on wide ones, buttons uncovered and at least 44 px tall) and on a wide, short screen; the burger really builds (starts out of sight and above its place, lands exactly in place, with in-between frames) on load and again after going to another page and back; the loops run on screen, the chicken really travels, and the loops stop when scrolled away; reduced motion; and layout shift under 0.05 on a phone and a desktop while the hero loads.
 
 ## Reduced motion
 
-`@media (prefers-reduced-motion: reduce)` in `globals.css` ends all travelling and looping: animations run once, instantly; transitions are instant; smooth scrolling is turned off; `Reveal` marks everything visible; `Parallax` and the cursor accent switch off. The timeline still tracks the reader, because that is information, not decoration.
+`@media (prefers-reduced-motion: reduce)` in `globals.css` ends all travelling and looping: animations run once, instantly; transitions are instant; smooth scrolling is turned off; `Reveal` marks everything visible; `Parallax` and the cursor accent switch off. The Journey timeline shows every milestone in place with the line full, and the hero shows its finished picture standing still.
 
 ## Measured results
 
@@ -122,15 +130,15 @@ Everything below was run in the build container: Linux, a production build (`nex
 
 | Check | Result |
 |---|---|
-| `eslint src tests` | no problems |
+| `eslint .` | no problems |
 | `tsc --noEmit` | no errors |
-| Unit tests (Vitest) | 17 files, 195 tests passed (30 of them in `tests/unit/motion.test.ts`) |
+| Unit tests (Vitest) | 21 files, 232 tests passed (26 in `tests/unit/motion.test.ts`, 12 in `hero.test.ts`, 9 in `cursor.test.ts`, 17 in `mascot-assets.test.ts`, 3 in `brand-name.test.ts`) |
 | `node scripts/check-sql.mjs` | 427 statements, no schema errors |
 | Integration tests (PostgreSQL 16, as `a1_app`) | 5 files, 30 tests passed |
-| End-to-end tests (Playwright, Chromium) | 81 passed in 1.9 minutes; 48 of them are the motion tests in `tests/e2e/motion.spec.ts` |
+| End-to-end tests (Playwright, Chromium) | 194 passed in 3.8 minutes: `motion.spec.ts` 51, `responsive.spec.ts` 53, `header.spec.ts` 34, `hero.spec.ts` 23, `security.spec.ts` 19, `public.spec.ts` 8, `admin-flow.spec.ts` 6 |
 | `next build` | succeeded, no warnings, 51 static pages |
 
-The motion tests check: the timeline following the scroll forwards and backwards on both pages; exactly one current year; clicked years and `#journey-…` addresses landing clear of the sticky bars (phones, tablets, a phone held sideways and three tall screens); keyboard use; Chinese, Malay and Tamil at 320 px; no sideways scrolling at five widths; reduced motion (nothing hidden, instant scrolling); no loops running off screen and no animation frames while the page is still; the hero headline and the contact details being there at once; a streamed page's first screen appearing whole on a slow phone; blocks further down waiting out of sight; a block in the last pixels of the first screen being shown; menu category switches animating and menu search results not; the cursor accent never hiding the real cursor; the menu button's cross; JavaScript off; and touch phones having neither a cursor accent nor parallax.
+The motion tests check: the timeline having its four milestones in order, scrubbed by the real scroll position (later ones waiting below, the one the reader is on fully shown, parts arriving one after another and un-arriving going back up, the gold line filling to its tip and emptying again), having no sticky stage, pill, rail or patterned panel, landing clear of the header from a `#journey-…` address, never pinning or taking over the scroll, and laid out correctly at wide, tablet, phone and 320 px widths (years alternating sides on wide screens and never touching the text; the year above its text on phones) and in Chinese, Malay and Tamil; keyboard use; no sideways scrolling at five widths; reduced motion (nothing hidden, instant scrolling); no loops running off screen and no animation frames while the page is still; the hero headline and the contact details being there at once; a streamed page's first screen appearing whole on a slow phone; blocks further down waiting out of sight; a block in the last pixels of the first screen being shown; menu category switches animating and menu search results not; the cursor accent never hiding the real cursor; the menu button's cross; JavaScript off; and touch phones having neither a cursor accent nor parallax. `tests/e2e/hero.spec.ts` (23 tests) covers the hero, `tests/e2e/header.spec.ts` (34) the one-line brand name, and `tests/e2e/responsive.spec.ts` (53) the screens listed under "Screens, touch and accessibility" below.
 
 ### Behaviour, measured with probe scripts on the production build
 
@@ -139,31 +147,54 @@ The motion tests check: the timeline following the scroll forwards and backwards
 | First screen of a page still fading 160 ms after it appears (10 loads each) | Contact: 1 of 10 on desktop, 7 of 10 on a slow phone. Menu: 5 and 8 of 10 | 0 of 10 in all six cases (Contact, Our Story, Menu; desktop and slow phone), counting every block that touches the first screen, bottom strip included |
 | A block left hidden in the bottom 8 % of the first screen (7 screen sizes × 6 pages × 2 loads = 84 loads) | not measured | 0 of 84 (1 of 84 before the arrival observer: Reviews at 1440 × 900) |
 | Opening `/#journey` lands on the section (16 loads each) | desktop 8 of 16, slow phone 3 of 16 in the final run (8 to 11 and 2 to 4 across runs) | 16 of 16 on both |
-| A clicked year, or an opened `#journey-…` address, makes that year the current one: every year forwards then backwards, plus every address, at 14 screen sizes from 320 × 568 to 1440 × 900 (tablets upright and sideways, a phone sideways) | not measured on main (it has an older timeline) | 0 of 336 wrong on Our Story and Home (66 of 168 wrong on each before the landing rule) |
-| The same, on a slow phone (Our Story, 6 sizes) | | 0 of 72 wrong |
-| The same, Chinese and Tamil Our Story (5 sizes) | | 0 of 120 wrong |
-| Navbar height, logo and name width, clipping, overflow and colours at the top and when scrolled (4 languages × 6 widths = 24) | | 24 of 24 identical to main: 64 px high at 320 and 375 px, 72 px from 768 px; logo and name 180, 197 and 351 px wide |
-| 10 device profiles (iPhone SE, 13 and 14 Pro Max; iPhone 13 sideways; iPad Mini upright and sideways; Galaxy S9+; Pixel 7 upright and sideways; Galaxy Tab S4) × 6 pages = 60 loads | | no sideways scrolling anywhere; header 64 or 72 px as designed; no cursor accent and no parallax on any touch profile; the third year clicked on Our Story landed clear of the bars and became the current one on all 10 |
-| Text contrast in the timeline (every state, light and dark background, desktop and phone) | | at least 5.05 : 1 on every state (lowest: the source links and the active label on the light page; the "upcoming" body text is 5.14 : 1 on the light page and 6.72 : 1 on the dark band) |
+| Opening a milestone's address (`/our-story#journey-2019`, `/#journey-2012`) lands on that milestone with its text fully shown and clear of the sticky bars | | checked by `tests/e2e/motion.spec.ts` on both pages at 1280 × 800 with the `#journey-2019` address (one address on one screen size: the first timeline's year buttons, and the 336-landing sweep over 14 screen sizes that belonged to them, no longer exist) |
+| Text contrast in the timeline, **computed from the colour values in the stylesheet** (not measured in a rendered page) | | light page: gold year and label 5.05 : 1 (large text, 3 : 1 needed), title 16.40, body 11.15, captions 5.48, source links 6.22. Dark band: year 6.75, label and links 12.00, body 11.29, captions 7.75 |
 
 The one console message the device sweep reported (9 of the 10 profiles, home page only) is "Permissions policy violation: unload is not allowed in this document", written by Instagram's own embed scripts (`static.cdninstagram.com`). Nothing in this code listens for `unload`, and the same three Instagram scripts produce it on main (5 or 13 messages per load on either build, depending on how the embed happens to load).
 
-### Speed, this branch against main
+### Screens, touch and accessibility (refinement round)
 
-Final build, desktop at 1280 px; "slow phone" is a Pixel 7 emulation with the CPU four times slower. Single page loads unless a count is given; first-paint times were measured by alternating the two builds.
+Production build, Chromium, phones and tablets emulated (screen size, pixel ratio, touch). "Touch screens" below means `@media (pointer: coarse)` (Tailwind: `pointer-coarse:`); a mouse gets exactly the sizes it had before.
+
+| What | Result |
+|---|---|
+| Device sweep: 15 emulated device profiles × 12 pages = 180 page loads | 0 sideways scrolling, 0 console or page errors and 0 failed requests from this site, 0 broken pictures, 0 failed loads |
+| Controls a finger has to hit, found under 44 × 44 px by that sweep and by the probes after it | the outlet buttons and "Show both outlets" (36 px), the menu category buttons (36), the promotions' question rows (20), the contact consent checkbox (13 × 16), the home link (36 to 40), the header links on a sideways iPad Pro (34), the footer's link lists (18 tall), the footer's "中文" and "தமிழ்" links (28 and 31 wide), "Full menu", "See the full menu" and "View full size" (20 to 24), the timeline's source links (21), Instagram and Facebook on the Contact page (24), the Instagram follow buttons (40), the map's zoom buttons (30), the home page's side dots (28). All now at least 44 px on touch screens |
+| `tests/e2e/responsive.spec.ts` | 53 of 53 pass: 9 pages (home, menu, Our Story, outlets, promotions, reviews, contact, privacy, Tamil home) on a 320 × 658 phone, a 390 × 844 iPhone, a 412 × 915 Android phone, a tablet upright and sideways, and 4 pages on a 1366 × 768 laptop and a 1920 × 1080 desktop: no sideways scrolling, nothing logged or failed by this site, no broken picture, and (touch screens) every button, field, menu link, footer link, stand-alone link and zoom button at least 44 × 44 px |
+| Stand-alone links on a 390 × 844 phone, 10 pages: every link that is not words inside a sentence and is under 44 px either way | none. The links still under 44 px are all words inside a sentence (for example "Privacy Policy" in the consent notice, "Contact page" in the terms) and the map's OneMap and Singapore Land Authority credit, which is third-party attribution |
+| Keyboard: Tab through the home page at 1280 × 800 | the first stop is "Skip to content", the order follows the page, 30 of 30 stops show a visible focus outline or ring and none lacks one; the Menu page also starts at the skip link |
+| What the home page downloads on a phone | 9 image requests: the mascot 33 KB (AVIF, sized to the screen), the menu board banner 76 KB (the file is 2000 px wide and is never enlarged), everything else 21 KB or less; the picture inside the closed "view full size" box is not downloaded until it is opened. The Menu page: 28 image requests, mostly 4 to 5 KB (AVIF) |
+| Text contrast, computed from the stylesheet colours (not measured in a rendered page) | hero headline 16.40 : 1, hero paragraph 10.84, button text on yolk 12.00, eyebrow 12.00; the timeline's values are above |
+
+### Speed, final build against main
+
+Final build (after the refinement round), served next to main (`1cac250`, built the same way) and measured in alternation. Desktop is Chromium at 1280 × 800; "slow phone" is a Pixel 7 emulation with the CPU four times slower. Single page loads unless a count is given. Times are from a software-rendered sandbox: good for comparing the two builds, poor as absolute numbers.
 
 | | main | This branch |
 |---|---|---|
-| JavaScript loaded per page (decoded), six pages | 501 to 681 KB (154 to 208 KB gzipped) | 506 to 690 KB (156 to 211 KB gzipped): **+5 to +9 KB, +2 to +3 KB gzipped**, and one extra file on four of the six pages |
-| Animation frames scheduled while a page sits still (2 s) | 0 | 0 on all six pages, desktop and phone |
-| Layout shift (CLS; 0.1 or less counts as good) | 0 everywhere except Reviews on desktop 0.0754 and the home page on a phone 0.1538 | Reviews on desktop 0.0754 (identical, pre-existing); Contact on desktop 0.0005 (0 on main in this run); home page on a phone 0.0513. Both home page values are Instagram's embed growing and pushing the footer (one shift here, three on main in this run), so that difference is the embed's timing, not this work |
-| First contentful paint, median of 8 loads, desktop | Home 180, Menu 144, Contact 120, Our Story 132 ms | 168, 144, 128, 132 ms |
-| Desktop home page only, 16 alternating loads: first contentful paint, and when the main heading is first visible (medians) | 164 ms and 101 ms | 180 ms and 122 ms |
-| Home page HTML | 167,895 bytes (29,369 gzipped) | 177,939 bytes (31,366 gzipped) |
-| First contentful paint, median of 6 loads, slow phone | Home 236, Menu 216, Contact 228, Our Story 248 ms | 248, 220, 240, 236 ms |
-| Slow frames (over 50 ms) during a scripted scroll through the whole page, 5 alternating runs | Menu on a slow phone: 0 in every run. Home on desktop: 1 to 4 per run (median 2) | Menu on a slow phone: 0 in every run. Home on desktop: 1 to 4 per run (median 3). Worst frame about 67 ms on both |
+| JavaScript loaded per page (decoded), six pages | 501 to 681 KB (154 to 208 KB gzipped) | 506 to 687 KB (156 to 210 KB gzipped): **+5 to +7 KB, +2 to +3 KB gzipped** |
+| Home page, desktop: what is downloaded before the reader scrolls | 465 KB: HTML 29, JavaScript 170, CSS 19 (2 files), fonts 155, 7 pictures 79 | 486 KB: HTML 33, JavaScript 172, CSS 23 (3 files), fonts 155, 7 pictures 90 (the mascot is 20 KB) |
+| Home page, slow phone: the same | 440 KB, 7 pictures 53 KB | 459 KB, 6 pictures 62 KB (the mascot is 24 KB) |
+| Home page HTML | 167,881 bytes (29,362 gzipped) | 192,472 bytes (33,716 gzipped). The hero's drawn food is about 7.6 KB of it; the page carries its markup twice (once as HTML, once in the data the page streams with it) |
+| Animation frames scheduled while a page sits still (2 s) | 0 | 0 on all six pages, desktop and slow phone |
+| Layout shift (CLS; 0.1 or less is good) while a page loads, six pages | desktop: 0, except Reviews 0.0754 and Contact 0.0005; slow phone: 0 on all six | desktop: 0, except Contact 0.0005 (Reviews 0 in this run and 0.0754 in an earlier one: on a short page the footer jumps into view when the spinner is replaced, which main does too); slow phone: 0 on all six |
+| Layout shift after scrolling through the whole page, home on a slow phone | 0.0513 (one push) | 0.1538 (three pushes of 0.0513). Each push is the footer being moved down about 9 seconds in, when Instagram's own embed grows; how many pushes happen varies from run to run on both builds (an earlier run was the other way round: one here, three on main). Nothing in this code moves the footer |
+| First contentful paint, median of 8 alternating loads, desktop | Home 152, Menu 132, Contact 96, Our Story 112 ms | 128, 136, 96, 112 ms |
+| First contentful paint, median of 6 alternating loads, slow phone | Home 224, Menu 224, Contact 196, Our Story 236 ms | 224, 216, 216, 224 ms |
+| Opening `/#journey` lands on the section (16 loads each) | desktop 10 of 16, slow phone 2 of 16 | 16 of 16 on both |
+| Slow frames (over 50 ms) in one scripted scroll through the whole page | Home: 3 of 218 on desktop, 1 of 272 on a slow phone; every other page 0 | Home: 0 of 228 on desktop, 4 of 272 on a slow phone; every other page 0 |
 
-Reading the table: on the other pages and on the slow phone, first-paint differences are within about 12 ms either way, which is the noise of this sandbox. **The desktop home page is the one place this branch looks slower, and it is a small real cost rather than noise**: with 16 alternating loads the first paint is 16 ms later at the median (180 against 164 ms) and the main heading is visible 21 ms later (122 against 101 ms); a run of 8 loads showed the heading 54 ms later (160 against 106) and the first paint 12 ms earlier, and an earlier build had shown the first paint 48 ms later. Roughly 20 ms is the best estimate; the home page carries 10 KB more HTML (the hero decorations, the timeline stage and wrappers) and a little more script. The slow frames on the desktop home page exist on main too and are rendering work (style, layout and paint), not script: across the five runs script was 59 ms of 780 ms of slow frames on this branch and 44 ms of 599 ms on main. One earlier single run showed 10 slow frames on the Menu page on a slow phone; it did not repeat in five alternating runs (0 and 0), so it was treated as noise. Not measured: real devices, real networks, battery, Lighthouse scores.
+**When the page's content appears (the one cost found).** Every page streams in behind the loading spinner, and the content replaces the spinner as soon as React's reveal code runs. That code waits up to 300 ms if the browser has already painted the spinner, to avoid a flash, so the main heading appears either at about 130 ms (the content was ready before the first paint) or at about 410 ms (a paint came first). This is React's own behaviour (the late case is a 295 ms timer inside React's `$RC` function, found by logging timers) and it is the same on main. It is a race between the browser painting and the browser finishing the page's inline scripts, so a bigger page loses it more often. Measured with 40 alternating loads each on desktop:
+
+| Page | content revealed late (over 250 ms): main | this branch | the usual case |
+|---|---|---|---|
+| Home | 13 of 40 (33 %) | 22 of 40 (55 %) | main 138 ms, this branch 128 ms (median) |
+| Contact | 9 of 40 (23 %) | 12 of 40 (30 %) | 110 and 109 ms |
+| Menu | 16 of 40 (40 %) | 14 of 40 (35 %) | 128 and 138 ms |
+
+So the home page, which carries the hero's drawn food and the rebuilt timeline (+25 KB of HTML), is revealed late about 20 percentage points more often on a fast local connection; the other pages are unchanged. That moves the home page's largest contentful paint (the main heading, on both builds): median of 8 desktop loads 160 ms on main (140 to 272) against 436 ms on this branch (five loads at 120 to 180 ms, three at 436 to 456 ms); median of 6 slow-phone loads 472 ms on main (424 to 648) against 628 ms (308 to 700). On a real network the content usually arrives after the first paint on both builds, so the gap between them should be smaller there; this was not measured. Making it go away would need a smaller home page (less markup and less streamed data), or dropping the loading spinner, which would change how every page opens: neither was done.
+
+Not measured: real devices, real networks, battery, Lighthouse scores.
 
 ## Decisions and things deliberately not done
 
@@ -174,14 +205,20 @@ Reading the table: on the other pages and on the slow phone, first-paint differe
 - **No counters.** Only three genuine numbers appear on the site (2000, 26 years, press mentions) and a year must never count up.
 - **No animated dividers or page-transition wrapper.** They would change the design, double up with `Reveal` and put the largest paint at risk.
 - **No sliding pill under the menu category tabs**, to avoid any chance of an invisible selected tab.
-- **No new mascot poses.** No image-generation tool was available, so the artwork was animated rather than redrawn; the blink is drawn over it from measured eye positions.
+- **No generated mascot art.** The serving pose is cut out of the sticker sheet the owner supplied (see `docs/ASSETS.md`), not invented. The blink overlay is drawn from measured eye positions of the badge artwork, so it is not used on the serving pose.
+- **No GIF or video in the hero** (see "Hero (home page)").
+- **No year-jump navigation on the timeline.** The references show none, and it belonged to the sticky-stage design that was removed.
 - **No stall or menu board photo is used as a milestone photo.**
+- **Bigger tap targets on touch screens only.** The 44-pixel minimum is applied with Tailwind's `pointer-coarse:` variant (a screen whose main pointer is a finger), so a mouse user sees exactly the layout they had before. Stand-alone links and buttons were enlarged; a link written inside a sentence keeps the size of its text (the same exemption WCAG 2.5.8 gives), because stretching it would break the line.
+- **The custom cursor accent is brand-coloured but stays a ring.** It is yolk with a thin dark edge so it can be seen on cream and on charcoal, and it grows (never shrinks) over links and dish cards. It is not drawn at all on touch screens, with reduced motion, or without a mouse.
 
 ## Known limitations
 
 - **Tested in Chromium only** (desktop and mobile emulation). Safari and Firefox, and real iOS and Android devices, were not tested. Scroll behaviour on iOS is native, which is why the design avoids scroll-linked tricks on touch.
-- **The new Chinese, Malay and Tamil wording** for the timeline navigation label (`story.timelineNav`) is an unreviewed draft: have fluent speakers check it.
+- **The Chinese, Malay and Tamil wording** of the hero mascot's description (`home.hero.mascotAlt`, rewritten for the new pose) is an unreviewed draft: have fluent speakers check it.
 - **There is no page-transition animation.** When a page opens (a full load or a link click inside the site) its first screen simply appears; only content further down animates in as it is scrolled to. Landing on a `/#section` address still fades in the blocks of the section it lands on, exactly as before this work (not changed).
+- **Caused by this work, measured, not fixed:** the home page's content appears late (after about 400 ms instead of about 130 ms) in 55 percent of desktop loads on a fast local connection, against 33 percent on `main`. It is React's own 295 ms reveal timer winning a race that a bigger home page loses a little more often; see "Speed, final build against main" above. Real networks were not measured.
+- **Small links that are not ours:** the "OneMap © contributors | Singapore Land Authority" credit in the corner of the outlet map is a third-party credit that OneMap requires (see the comment in `OutletMap.tsx`) and keeps its small size; the zoom buttons beside it were enlarged to 44 pixels on touch screens.
 - **Pre-existing, not caused by this work:** while a page streams in behind `[lang]/loading.tsx`, its content is held in a hidden wrapper that a script reveals; with JavaScript switched off the visitor sees only the spinner. The motion layer itself never hides anything without JavaScript.
 - **Pre-existing, third party:** Instagram's own embed grows a little after it loads (640 → 683 px in testing), which can push the footer once. The same shift was measured on the live `main` build. Its loading placeholder used to pulse for ever if Instagram could not load; it now pulses five times and rests.
 - **Pre-existing:** on a very short page (for example Reviews with few reviews) the footer moves into view when the loading spinner is replaced, a layout shift of about 0.075 at first paint. The same value was measured on `main`.
@@ -192,11 +229,11 @@ Reading the table: on the other pages and on the slow phone, first-paint differe
 2. Use the tokens (`var(--dur-*)`, `var(--ease-*)`, `--dist-*`), never ad-hoc numbers.
 3. Prefer a `Reveal` variant or an existing `data-*` hook before writing new CSS.
 4. Animate `transform` and `opacity` only. **In Tailwind v4, `translate-*`, `scale-*` and `rotate-*` utilities set the separate `translate`, `scale` and `rotate` properties**, so a hand-written `transition-[...]` list must name those, not `transform` (a mistake of this kind made some transitions snap during development and was fixed).
-5. Loops need `LoopScope`/`.motion-loop` (paused until on screen) or a finite iteration count.
+5. Loops need `LoopScope`/`.motion-loop` (paused until on screen) or a finite iteration count. The pause rule is written `.motion-loop.motion-loop` on purpose: a loop sets `animation` as a shorthand, which resets the play state to "running", so a single-class pause rule loses to any loop that comes later in the stylesheet (found by `tests/e2e/hero.spec.ts`: the hero's flames kept running off screen until the class was doubled).
 6. Decoration: `aria-hidden`, `pointer-events: none`.
 7. Add it to the reduced-motion block if it is not already neutralised by the catch-all rule.
 8. Add a check to `tests/e2e/motion.spec.ts` when there is behaviour to protect.
 
 ## Files
 
-`src/lib/motion.ts`, `src/lib/journey-scroll.ts`, `src/components/site/{scroll-engine.ts, Reveal.tsx, Parallax.tsx, SectionHeading.tsx, Mascot.tsx, LoopScope.tsx, HeroDecor.tsx, JourneyTimeline.tsx, CursorFollower.tsx, HomeScrollUI.tsx, HashScroll.tsx}`, `src/components/ui/SuccessCheck.tsx`, `src/app/globals.css` (tokens and every motion rule), `tests/unit/motion.test.ts`, `tests/e2e/motion.spec.ts`.
+`src/lib/motion.ts`, `src/lib/journey-scroll.ts`, `src/lib/mascot-assets.ts`, `src/components/site/{scroll-engine.ts, Reveal.tsx, Parallax.tsx, SectionHeading.tsx, Mascot.tsx, LoopScope.tsx, HeroKitchen.tsx, JourneyTimeline.tsx, CursorFollower.tsx, HomeScrollUI.tsx, HashScroll.tsx}`, `src/components/ui/SuccessCheck.tsx`, `src/app/globals.css` (tokens and every motion rule), `scripts/build-mascot.mjs`, `tests/unit/{motion, hero, cursor, mascot-assets, brand-name}.test.ts`, `tests/e2e/{motion, hero, header, responsive}.spec.ts`.

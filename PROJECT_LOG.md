@@ -485,3 +485,73 @@ No Lenis or other scroll library (it fights the Leaflet map and dialogs and brea
 1. Have fluent speakers check the new Chinese, Malay and Tamil wording for the timeline navigation label (`story.timelineNav`); it is an unreviewed draft.
 2. Check on a real iPhone and Android phone (and in Safari and Firefox) before relying on this: only Chromium was available, with device emulation.
 3. Deploy only when ready: merging to `main` triggers Vercel. No SQL is needed for this work.
+
+
+
+
+## 2026-12-15: Website refinement: Our Journey to the reference look, one-line brand name, mascot pictures, hero kitchen, cursor, touch targets
+
+Code, pictures and docs only. No database migration, no new environment variable, **no new dependency**. Production was not touched: this is still branch `claude/motion-design-system`, not merged. It continues the motion work above, so the two would go live together. Details and the rules for adding to it: `docs/MOTION.md` (Journey, Hero, cursor, measured results) and `docs/ASSETS.md` ("Mascot poses").
+
+### What changed (customer site only)
+
+- **Our Journey** (`9ae2228`), home page and Our Story: rebuilt to the two reference pictures the owner supplied (the dark home band and the cream Our Story page). From 768 px the milestones alternate, a big gold year on one side of a gold line with a dot per milestone and the text on the other; on phones the year sits above its text beside a line on the left. The patterned "stage", the pill, the rail and the year-jump buttons of the first version are gone (the references have none). It still shows whichever milestones an admin has published (2000, 2012, 2019 and Today now); no history is written in code, and the disclaimer under it is unchanged.
+- **How the scroll effect works:** the timeline is scrubbed by the real scroll position, not triggered by it. On every scroll frame the shared scroll engine measures where each marker is on the screen and writes three numbers on each milestone: how far it has arrived (`--p`), a small drift of its year (`--d`, off on touch) and how much of the line below it is filled (`--f`, the tip of the fill is exactly the tip of the line). CSS turns those into the effect. So it plays backwards when you scroll up, and it is right after a fast scroll, a resize, or opening `/our-story#journey-2019`. Nothing is pinned, scrolling is never taken over, and without JavaScript or with reduced motion every milestone is simply shown in place.
+- **Brand name** (`12ef29e`): "A1 Family Ayam Goreng & Western Food" is one line in one font, weight, size and colour at every width from 320 px, aligned with the navigation (its size is the room the bar leaves it: `.brand-box`). On portrait phones under 480 px the header's language button moved into the top of the menu panel to make that room. At 320 px the name is small (about 9.7 px).
+- **Mascot pictures** (`3f1f2b5`): the mascot has a white oval on its tummy with a green "A1", and every mascot picture the site uses now shows it. The existing badge, logo and icons already did (audited, not changed). The new hero pose (the waving pose with the tray of burger and fries, from the sticker sheet the owner supplied) had no circle, so the oval and letters were added from the official logo, and its background was removed properly: cut from the outside in, edge rebuilt so there is no white or grey halo on any background, real alpha channel. Originals are kept in `assets/source/mascot/`; rebuild with `node scripts/build-mascot.mjs`.
+- **Hero** (`3c179f8`): the simple mascot (no glitter, glow or sparkles) beside two original hand-drawn vector cartoons: a burger that builds itself layer by layer as the page loads, then bounces now and then, and a pan on a flame with steam and a piece of chicken tossed up and caught. Plain CSS, transform and opacity only, inline SVG (nothing to download), a fixed shape so nothing moves while it loads, loops that run only while the hero is on screen, and the finished picture standing still for visitors who prefer reduced motion. On phones the picture comes first, then the text.
+- **Custom cursor** (the last commits of this round): restyled to a golden ring with a yolk-yellow dot, each with a thin dark edge so both can be seen on cream and on charcoal (checked in screenshots of the real site: on the dark hero, on a cream section, over a link and over a dish card). The ring grows over links and buttons, more over dish cards, and shrinks over text fields. Mouse only; the real cursor is never hidden; the two shapes ignore pointer events, so selection, forms and keyboard use are untouched; gone on touch screens and with reduced motion.
+- **Smooth scrolling:** nothing new was needed; the native CSS smooth scrolling from the first motion pass (jumps only, room under the sticky header, no library) is still there and covered by the existing tests.
+- **Touch targets** (the last commits of this round): on touch screens only (`pointer-coarse:`), everything a finger has to hit is at least 44 px each way. Mouse users see no change. Shared button size `sm`, outlet buttons, menu category buttons, the promotions' question rows, the consent checkbox, the home link, header and menu-panel links, the footer link lists and language links, the stand-alone links ("Full menu", "See the full menu", "View full size", the timeline's source links, Instagram and Facebook on Contact), the Instagram follow buttons, the menu board's close button, the side dots and the map's zoom buttons. Links that are words inside a sentence are left at text size.
+
+### Bugs found by testing and fixed
+
+- **The hero's loops kept running off screen** (10 of 11 still running after scrolling away). A loop sets `animation` as a shorthand, which resets the play state to "running", so the single-class pause rule lost to any loop later in the stylesheet. The rule is now written `.motion-loop.motion-loop`; a unit test and a browser test guard it. Found by the new hero tests.
+- **The hero's buttons could end up under the first-visit consent banner.** A taller picture centred the text column 22 px lower at 1280 × 720. Wide screens now align the text to the top (`lg:items-start`); the buttons sit at the same height at every width from 1280 px.
+- **Touch targets under 44 px** across the site (listed in `docs/MOTION.md`, "Screens, touch and accessibility"), first by a sweep of 15 device profiles and then, after `tests/e2e/responsive.spec.ts` was written, by that test: the footer's link lists were 18 px tall, "中文" and "தமிழ்" were 28 and 31 px wide, and the map's zoom buttons were 30 px. The contact form's consent checkbox was squashed to 13 px wide by its flex row (`shrink-0`).
+- Not a bug but worth knowing: a first "broken pictures" count of 38 in the sweep was a false alarm. They were lazy pictures inside the closed full-size dialog that the browser had (correctly) not downloaded; the test now counts only pictures that finished loading with no pixels.
+
+### Verification (run in the build container: Chromium only, PostgreSQL 16 locally, production build)
+
+| Check | Result |
+|---|---|
+| `eslint .` and `tsc --noEmit` | clean |
+| Unit tests (Vitest) | 21 files, 232 tests passed (new: hero 12, cursor 9, mascot pictures 17; Journey and brand-name tests rewritten or added) |
+| `node scripts/check-sql.mjs` | 427 statements, no schema errors |
+| Integration tests (local PostgreSQL 16) | 5 files, 30 tests passed |
+| End-to-end tests (Playwright, Chromium) | 194 passed in 3.8 min: the existing admin, public and security tests, the motion tests (51), the one-line brand name (34), the hero (23) and the new screens test (53) |
+| `next build` | passed, no warnings, 51 static pages |
+| Device sweep: 15 emulated devices × 12 pages = 180 loads | 0 sideways scrolling, 0 errors or failed requests from this site, 0 broken pictures |
+| `tests/e2e/responsive.spec.ts`: 320, 390, 412 phones, tablet upright and sideways, 1366 laptop, 1920 desktop | 53 of 53; every touch control at least 44 × 44 px |
+| Keyboard, home page | first stop is "Skip to content"; 30 of 30 stops show a visible focus ring |
+| Download size of the home page before scrolling (live site `1cac250` against this branch, same build and server setup) | desktop 465 → 486 KB (+21 KB: HTML +4 KB gzipped, JavaScript +2 KB, one more CSS file +4 KB, pictures +11 KB of which the mascot is 20 KB); slow phone 440 → 459 KB; fonts identical. JavaScript on six pages: +5 to +7 KB (+2 to +3 KB gzipped) |
+| First paint, median of alternating loads (main → branch) | desktop (8 loads): Home 152 → 128 ms, Menu 132 → 136, Contact 96 → 96, Our Story 112 → 112; slow phone (6 loads): Home 224 → 224, Menu 224 → 216, Contact 196 → 216, Our Story 236 → 224: no meaningful difference |
+| Animation frames while a page sits still for 2 s | 0 on all six pages, desktop and slow phone, both builds |
+| Opening `/#journey` (16 loads each) | 16 of 16 on desktop and on a slow phone (`main`: 10 of 16 and 2 of 16) |
+| Slow frames (over 50 ms) in one scripted scroll down the home page | desktop 0 of 228 (`main` 3 of 218); slow phone 4 of 272 (`main` 1 of 272); the other pages 0 |
+| Layout shift at load | 0 on every page on a slow phone; desktop 0 except Contact 0.0005 (`main` the same). Reviews showed 0.075 on `main` in the final run and on this branch in an earlier run: it is the short-page footer shift that exists on `main`, not new |
+| Layout shift after scrolling the home page on a slow phone | this run 0.154 on the branch against 0.051 on `main`; all of it is Instagram's own embed growing and pushing the footer (three pushes of 0.051 against one). It flipped the other way in an earlier run, so it varies by run and is not from this code |
+| **The one cost found: the home page's content shows late more often** | the page content appears after about 400 ms instead of about 130 ms in 22 of 40 desktop loads (55 percent) against 13 of 40 (33 percent) on `main`; Contact 12 of 40 against 9 of 40, Menu 14 of 40 against 16 of 40 (no real difference). The home page's largest paint (its main heading) has a median of 436 ms against 160 ms on desktop (8 loads) and 628 ms against 472 ms on a slow phone (6 loads). Cause: React's own 295 ms reveal timer winning a race that the bigger home page (+25 KB of HTML: the hero food and the rebuilt timeline) loses a little more often. **Not fixed**; real networks were not measured (`docs/MOTION.md`, "Speed, final build against main") |
+
+Not run: Safari, Firefox and real phones. Chromium only, with device emulation. How each number was measured: `docs/MOTION.md`, "Measured results".
+
+### Findings that are not caused by this work (so nobody goes looking for them)
+
+- Instagram's own embed: its pictures come from `scontent-*.cdninstagram.com`, which the build container's network blocks (403), so the sweep logs those failures from a third party; they are not counted as this site's. The embed also grows after it loads, which can push the footer once, and it writes the "unload is not allowed" console message. Same on `main`.
+- On the first visit the analytics-consent banner (fixed to the bottom of the screen) covers the bottom of the first screen. Same on `main`.
+- The map's OneMap and Singapore Land Authority credit links stay small on touch screens. They are the map provider's required attribution and are left as they are.
+- React's streaming reveal (the script that swaps the loading spinner for the page) waits about 295 ms whenever the browser has already painted the spinner, so on `main` a third of desktop home loads already show content late. This work makes it happen in more home page loads (last row of the verification table above); it did not create it.
+
+### Not done, on purpose
+
+- **No GIF, video or photograph of cooking in the hero.** The brief mentioned cooking GIFs and burger pictures, but none arrived (the files were the two Journey references and the mascot pictures). The food in the hero is original vector art, not presented as a photograph of any real dish. Send real clips or photos if they exist.
+- No AI-generated food photographs; no new mascot poses were drawn (the pose is cut out of the owner's own sticker sheet); no scroll library, no scroll-snap; no year-jump navigation on the timeline.
+- **The home page's late reveal was not fixed.** It would need a smaller home page (less markup and less streamed data) or dropping the loading spinner, which would change how every page opens. The cost is measured and written above so it can be decided on.
+
+### Owner actions
+
+1. Look at the branch on a real iPhone and Android phone, and in Safari and Firefox, before relying on it: only Chromium with device emulation was available.
+2. Have fluent speakers check the rewritten Chinese, Malay and Tamil description of the hero mascot (`home.hero.mascotAlt`); it is an unreviewed draft. (The timeline navigation label named in the previous entry no longer exists: it went with the year-jump links.)
+3. The flat green plate behind the hero mascot is a design choice (it makes the yellow mascot stand out from the dark band). Say so if you would rather have the mascot on the plain band; it is one rule and one element.
+4. Decide whether the measured home page cost (content shown late in about 55 percent of fast desktop loads, against 33 percent before) is acceptable, or ask for a lighter home page. It was measured on a fast local connection only.
+5. Deploy only when ready: merging to `main` triggers Vercel. No SQL is needed for this work.
