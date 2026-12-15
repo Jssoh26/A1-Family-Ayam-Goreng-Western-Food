@@ -9,11 +9,27 @@ const PAGES = [
   { name: "Our Story page", path: "/our-story" },
 ];
 
-const states = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".j-step")].map((li) => li.dataset.state));
 /** Document-y of each milestone's top. */
 const tops = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".j-step")].map((li) => li.getBoundingClientRect().top + window.scrollY));
 const jumpTo = (page: Page, y: number) => page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
-const expected = (n: number, active: number) => Array.from({ length: n }, (_, i) => (i < active ? "past" : i === active ? "active" : "upcoming"));
+/** Two animation frames: the shared scroll engine has had its turn after a jump. */
+const frames = (page: Page) => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+/** What the scroll has done to each milestone: how far it has arrived (--p), and how visible its year and its text really are. */
+const look = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".j-step")].map((li) => ({
+    p: parseFloat(li.style.getPropertyValue("--p") || "1"),
+    year: +getComputedStyle(li.querySelector(".j-year")!).opacity,
+    text: [...li.querySelectorAll<HTMLElement>(".j-part")].map((e) => +getComputedStyle(e).opacity),
+    fill: parseFloat(li.querySelector<HTMLElement>(".j-seg-fill")!.style.getPropertyValue("--f") || "1"),
+  })));
+/** Scrolls so that milestone `i` sits `fraction` of the way down the screen, and waits for the page to react. */
+async function putAt(page: Page, i: number, fraction: number) {
+  const t = await tops(page);
+  const vh = page.viewportSize()!.height;
+  await jumpTo(page, t[i] - fraction * vh);
+  await frames(page);
+  return look(page);
+}
 
 /** Waits until a smooth scroll has finished (the position stops changing). */
 async function settled(page: Page) {
@@ -28,8 +44,11 @@ async function settled(page: Page) {
 
 async function openTimeline(page: Page, path: string) {
   await page.goto(path);
-  await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
-  // Scroll the first milestone into the reading area so the engine is running, then wait for the first state.
+  await page.locator(".j-root").waitFor({ state: "attached" });
+  // Under reduced motion the page deliberately never starts following the scroll (so it has no "live" mark to wait for);
+  // otherwise wait until the scroll engine has taken its first reading.
+  const still = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (!still) await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
   const t = await tops(page);
   expect(t.length).toBeGreaterThanOrEqual(2);
   return t;
@@ -37,106 +56,205 @@ async function openTimeline(page: Page, path: string) {
 
 for (const p of PAGES) {
   test.describe(`Journey timeline: ${p.name}`, () => {
-    test("the active milestone follows the scroll position forwards and then backwards", async ({ page }) => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test("all four milestones are there, in order, each with its big year", async ({ page }) => {
+      await page.goto(p.path);
+      await expect(page.locator(".j-step").first()).toBeAttached();
+      const years = await page.locator(".j-year").allTextContents();
+      expect(years).toEqual(["2000", "2012", "2019", "Today"]);
+      const titles = await page.locator(".j-title").allTextContents();
+      expect(titles).toHaveLength(4);
+      expect(titles.every((s) => s.trim().length > 0)).toBe(true);
+      // The big year is decoration (the label says the same date); the labels and titles are what assistive technology reads.
+      expect(await page.locator(".j-year").evaluateAll((els) => els.every((e) => e.getAttribute("aria-hidden") === "true"))).toBe(true);
+      expect((await page.locator(".j-label").allTextContents()).every((s) => s.trim().length > 0)).toBe(true);
+    });
+
+    test("is scrubbed by the scroll position: later milestones wait below, and a milestone is fully shown once the line has reached it", async ({ page }) => {
       const t = await openTimeline(page, p.path);
       const n = t.length;
-      // Put each milestone 200px below the top of the screen: that is above the reading line, and the next one is far below it.
-      for (let i = 0; i < n; i++) {
-        await jumpTo(page, t[i] - 200);
-        await expect.poll(() => states(page)).toEqual(expected(n, i));
+      let seen = await putAt(page, 0, 0.3);
+      expect(seen[0].year).toBe(1);
+      expect(seen[0].text.every((o) => o === 1)).toBe(true);
+      expect(seen[n - 1].p, "the last milestone has not arrived yet").toBeLessThan(0.05);
+      expect(seen[n - 1].year).toBeLessThan(0.2);
+      for (let i = 1; i < n; i++) {
+        seen = await putAt(page, i, 0.3);
+        for (let j = 0; j <= i; j++) {
+          expect(seen[j].year, `milestone ${j + 1} while reading ${i + 1}: year`).toBe(1);
+          expect(seen[j].text.every((o) => o === 1), `milestone ${j + 1} while reading ${i + 1}: text`).toBe(true);
+        }
       }
-      for (let i = n - 2; i >= 0; i--) {
-        await jumpTo(page, t[i] - 200);
-        await expect.poll(() => states(page)).toEqual(expected(n, i));
-      }
     });
 
-    test("exactly one year in the navigation is the current step", async ({ page }) => {
+    test("a milestone eases in part by part, and un-arrives when scrolling back up (the same position always looks the same)", async ({ page }) => {
       const t = await openTimeline(page, p.path);
-      await jumpTo(page, t[1] - 200);
-      const nav = page.getByRole("navigation", { name: /journey timeline/i });
-      await expect(nav.locator('[aria-current="step"]')).toHaveCount(1);
-      await expect(nav.locator('[aria-current="step"]')).toHaveText(/2012/);
+      const last = t.length - 1;
+      // Scroll down so the last milestone's marker moves from below the screen to the tip of the line, then back up the same way.
+      const fractions = [1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.5];
+      const down: number[] = [];
+      for (const f of fractions) down.push((await putAt(page, last, f))[last].p);
+      const up: number[] = [];
+      for (const f of [...fractions].reverse()) up.push((await putAt(page, last, f))[last].p);
+      up.reverse();
+      expect(down[0]).toBe(0);
+      expect(down[down.length - 1]).toBe(1);
+      for (let i = 1; i < down.length; i++) expect(down[i], `still arriving at step ${i}`).toBeGreaterThanOrEqual(down[i - 1]);
+      expect(down.some((v) => v > 0.05 && v < 0.95), "it passes through partial states (it is not a switch)").toBe(true);
+      down.forEach((v, i) => expect(up[i], `the same position looks the same going back up (${fractions[i]})`).toBeCloseTo(v, 2));
+      // Half way in, the year is already showing but the text is following behind it.
+      const mid = (await putAt(page, last, 0.8))[last];
+      expect(mid.year).toBeGreaterThan(0);
+      expect(mid.year).toBeLessThan(1);
+      expect(mid.text[0]).toBeGreaterThan(mid.text[mid.text.length - 1]);
     });
 
-    test("clicking a year scrolls to its milestone, clear of the sticky header", async ({ page }) => {
-      const t = await openTimeline(page, p.path);
-      await jumpTo(page, t[0] - 200);
-      const nav = page.getByRole("navigation", { name: /journey timeline/i });
-      await nav.getByRole("link", { name: "2019" }).click();
-      await settled(page);
-      const title = page.locator("#journey-2019 .j-title");
-      const header = await page.locator("header[data-theme]").boundingBox();
-      const box = await title.boundingBox();
-      expect(header && box).toBeTruthy();
-      expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
-      expect(box!.y).toBeLessThan(page.viewportSize()!.height * 0.6);
-      await expect(nav.locator('[aria-current="step"]')).toHaveText(/2019/);
-      await expect.poll(() => states(page)).toEqual(expected(t.length, 2));
-      // And back to the first one.
-      await nav.getByRole("link", { name: "2000" }).click();
-      await settled(page);
-      await expect(nav.locator('[aria-current="step"]')).toHaveText(/2000/);
-      await expect.poll(() => states(page)).toEqual(expected(t.length, 0));
+    test("the gold line fills down to the tip as the reader scrolls, and empties again going back up", async ({ page }) => {
+      await openTimeline(page, p.path);
+      const a = await putAt(page, 1, 0.3);
+      expect(a[0].fill).toBe(1);
+      expect(a[1].fill).toBeGreaterThanOrEqual(0);
+      expect(a[1].fill).toBeLessThan(1);
+      expect(a[a.length - 1].fill).toBe(0);
+      const b = await putAt(page, 3, 0.3);
+      expect(b.slice(0, 3).map((x) => x.fill)).toEqual([1, 1, 1]);
+      const c = await putAt(page, 0, 0.9);
+      expect(c.map((x) => x.fill)).toEqual([0, 0, 0, 0]);
     });
 
-    test("opening the page at a milestone's address shows that milestone as current", async ({ page }) => {
+    test("has no sticky stage, pill, rail or patterned panel: just the line, the markers, the years and the text", async ({ page }) => {
+      await openTimeline(page, p.path);
+      for (const gone of [".j-stage", ".j-pill", ".j-aside", ".j-nav", ".j-panel", ".j-badge"]) await expect(page.locator(gone)).toHaveCount(0);
+      const odd = await page.evaluate(() => {
+        const root = document.querySelector(".j-root")!;
+        return [...root.querySelectorAll<HTMLElement>("*")].flatMap((e) => {
+          const s = getComputedStyle(e);
+          // The only picture allowed is the plain gold gradient inside the line's fill (the browser prints it without its default "to bottom").
+          const allowed = e.classList.contains("j-seg-fill") && /^linear-gradient\(/.test(s.backgroundImage);
+          return [s.position === "sticky" || s.position === "fixed" ? `${e.className} is ${s.position}` : "", s.backgroundImage !== "none" && !allowed ? `${e.className} has a pattern` : ""].filter(Boolean);
+        });
+      });
+      expect(odd).toEqual([]);
+    });
+
+    test("opening a milestone's address lands on it, with its text fully shown and clear of the header", async ({ page }) => {
       await page.goto(`${p.path}#journey-2019`);
       await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
-      const n = (await tops(page)).length;
-      await expect.poll(() => states(page)).toEqual(expected(n, 2));
-      const title = page.locator("#journey-2019 .j-title");
+      await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { message: "the page moved to the milestone" }).toBeGreaterThan(100);
+      await settled(page);
+      await frames(page);
+      const title = await page.locator("#journey-2019 .j-title").boundingBox();
       const header = await page.locator("header[data-theme]").boundingBox();
-      expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual(header!.height);
+      expect(title!.y).toBeGreaterThanOrEqual(header!.y + header!.height - 1);
+      expect(title!.y).toBeLessThan(page.viewportSize()!.height * 0.6);
+      const seen = await look(page);
+      expect(seen[2].year).toBe(1);
+      expect(seen[2].text.every((o) => o === 1)).toBe(true);
     });
 
-    test("all milestone text is in the page in order, whatever the active state", async ({ page }) => {
-      await page.goto(p.path);
-      const text = await page.locator(".j-title").allTextContents();
-      expect(text.length).toBeGreaterThanOrEqual(2);
-      expect(text.every((s) => s.trim().length > 0)).toBe(true);
-      // Navigation years match the milestones one for one. (Waits: the page streams in behind its loading spinner,
-      // so for a moment after `load` the links are in the document but not yet shown.)
-      await expect(page.getByRole("navigation", { name: /journey timeline/i }).getByRole("link")).toHaveCount(text.length);
+    test("scrolling stays natural: nothing is pinned, and the page scrolls by the amount asked", async ({ page }) => {
+      await openTimeline(page, p.path);
+      const before = await page.evaluate(() => window.scrollY);
+      await page.mouse.move(640, 400);
+      await page.mouse.wheel(0, 300);
+      await expect.poll(() => page.evaluate(() => window.scrollY - 0)).toBeCloseTo(before + 300, -1);
     });
   });
 }
 
+test.describe("Journey timeline: layout", () => {
+  test.use({ reducedMotion: "reduce" }); // so no year is mid-slide when measured
+  const geometry = (page: Page) =>
+    page.evaluate(() => {
+      const root = document.querySelector(".j-root")!.getBoundingClientRect();
+      return [...document.querySelectorAll<HTMLElement>(".j-step")].map((li) => {
+        const year = li.querySelector(".j-year")!.getBoundingClientRect(), text = li.querySelector(".j-content")!.getBoundingClientRect();
+        const dot = li.querySelector(".j-dot")!.getBoundingClientRect(), seg = li.querySelector(".j-seg")!.getBoundingClientRect(), label = li.querySelector(".j-label")!.getBoundingClientRect();
+        return { year, text, dot, seg, label, rootMid: root.left + root.width / 2, width: window.innerWidth };
+      }).map((g) => ({
+        yearLeftOfText: g.year.right <= g.text.left, yearRightOfText: g.year.left >= g.text.right, yearAboveText: g.year.bottom <= g.text.top + 1,
+        overlap: g.year.left < g.text.right && g.text.left < g.year.right && g.year.top < g.text.bottom && g.text.top < g.year.bottom,
+        markerOffLine: Math.abs(g.dot.left + g.dot.width / 2 - (g.seg.left + g.seg.width / 2)),
+        markerOffCentre: Math.abs(g.dot.left + g.dot.width / 2 - g.rootMid),
+        markerOffLabel: Math.abs(g.dot.top + g.dot.height / 2 - (g.label.top + g.label.height / 2)),
+        inside: g.year.left >= -1 && g.year.right <= g.width + 1 && g.text.left >= -1 && g.text.right <= g.width + 1,
+      }));
+    });
+
+  for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }, { width: 1024, height: 768 }, { width: 768, height: 1024 }, { width: 844, height: 390 }]) {
+    test(`${size.width}×${size.height}: the years alternate sides of a centred line and never touch the text`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openTimeline(page, "/our-story");
+      const g = await geometry(page);
+      g.forEach((row, i) => {
+        // Even rows: year on the left, text on the right; odd rows the other way round.
+        expect(i % 2 === 0 ? row.yearLeftOfText : row.yearRightOfText, `row ${i + 1} alternates`).toBe(true);
+        expect(row.overlap, `row ${i + 1}: year and text apart`).toBe(false);
+        expect(row.markerOffLine, `row ${i + 1}: the marker is on the line`).toBeLessThan(1);
+        expect(row.markerOffCentre, `row ${i + 1}: the line is in the middle`).toBeLessThan(1);
+        expect(row.markerOffLabel, `row ${i + 1}: the marker is level with the date`).toBeLessThan(3);
+        expect(row.inside).toBe(true);
+      });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  for (const size of [{ width: 320, height: 568 }, { width: 375, height: 812 }, { width: 430, height: 932 }, { width: 600, height: 900 }]) {
+    test(`${size.width}×${size.height}: the year sits above its text, beside a line on the left`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openTimeline(page, "/our-story");
+      const g = await geometry(page);
+      g.forEach((row, i) => {
+        expect(row.yearAboveText, `row ${i + 1}: year above the text`).toBe(true);
+        expect(row.markerOffLine, `row ${i + 1}: the marker is on the line`).toBeLessThan(1);
+        expect(row.inside).toBe(true);
+      });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
 test.describe("Journey timeline: phone", () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
   for (const p of PAGES) {
-    test(`${p.name}: follows the scroll, keeps the milestone clear of the sticky bars and does not scroll sideways`, async ({ page }) => {
+    test(`${p.name}: follows the scroll, fully shows what the reader is on, and does not scroll sideways`, async ({ page }) => {
       const t = await openTimeline(page, p.path);
-      const n = t.length;
-      for (let i = 0; i < n; i++) {
-        await jumpTo(page, t[i] - 220);
-        await expect.poll(() => states(page)).toEqual(expected(n, i));
+      for (let i = 0; i < t.length; i++) {
+        const seen = await putAt(page, i, 0.3);
+        for (let j = 0; j <= i; j++) expect(seen[j].year, `milestone ${j + 1} while reading ${i + 1}`).toBe(1);
       }
-      const nav = page.getByRole("navigation", { name: /journey timeline/i });
-      await nav.getByRole("link", { name: "2012" }).click();
-      await settled(page);
-      const bar = await page.locator(".j-aside").boundingBox();
-      const title = await page.locator("#journey-2012 .j-title").boundingBox();
-      expect(title!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     });
   }
 });
 
 test.describe("Reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
-  test("nothing is hidden, scrolling is instant, and the timeline still tracks the reader", async ({ page }) => {
+  test("nothing is hidden or offset, the line is full, and scrolling is instant", async ({ page }) => {
     await page.goto("/our-story");
-    await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
+    await page.locator(".j-root").waitFor({ state: "attached" });
     const behavior = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
     expect(behavior).toBe("auto");
     // Everything that would normally wait to be scrolled into view is already shown.
     const hidden = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".reveal")].filter((e) => getComputedStyle(e).opacity !== "1").length);
     expect(hidden).toBe(0);
     const t = await tops(page);
-    await jumpTo(page, t[2] - 200);
-    await expect.poll(() => states(page)).toEqual(expected(t.length, 2));
+    await jumpTo(page, t[0] - 300); // the last milestone is far below the screen, and is still plainly there
+    await frames(page);
+    const seen = await look(page);
+    for (const m of seen) {
+      expect(m.year).toBe(1);
+      expect(m.text.every((o) => o === 1)).toBe(true);
+    }
+    // Neutral means no shift and no scaling (a part that is never scaled reports "none", which is the same thing as 1).
+    const transforms = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".j-year, .j-part")].map((e) => {
+      const s = getComputedStyle(e);
+      return `${s.translate === "none" ? "0px" : s.translate}|${s.scale === "none" ? "1" : s.scale}`;
+    }));
+    expect(new Set(transforms)).toEqual(new Set(["0px|1"]));
+    const fills = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".j-seg-fill")].map((e) => getComputedStyle(e).transform));
+    expect(fills.every((f) => f === "none" || f === "matrix(1, 0, 0, 1, 0, 0)")).toBe(true);
   });
 });
 
@@ -485,7 +603,7 @@ test.describe("Reduced motion (home page)", () => {
   test.use({ reducedMotion: "reduce" });
   test("no loops run, nothing is hidden or offset, and there is no cursor accent", async ({ page }) => {
     await page.goto("/");
-    await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
+    await page.locator(".j-root").waitFor({ state: "attached" });
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += 700) {
       await jumpTo(page, y);
@@ -501,122 +619,16 @@ test.describe("Reduced motion (home page)", () => {
   });
 });
 
-test.describe("Journey timeline: keyboard, languages, tablets and landscape phones", () => {
-  test("the years can be used from the keyboard", async ({ page }) => {
-    const t = await openTimeline(page, "/our-story");
-    expect(t.length).toBeGreaterThanOrEqual(3);
-    const link = page.getByRole("navigation", { name: /journey timeline/i }).getByRole("link").nth(2);
-    await link.focus();
-    await expect(link).toBeFocused();
-    await page.keyboard.press("Enter");
-    await settled(page);
-    await expect.poll(() => states(page)).toEqual(expected(t.length, 2));
-  });
-
+test.describe("Journey timeline: other languages", () => {
   for (const lang of ["zh", "ms", "ta"]) {
-    test(`${lang}: the timeline fits a 320px screen and follows the scroll`, async ({ page }) => {
+    test(`${lang}: the timeline fits a 320px screen, follows the scroll and shows what the reader is on`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       const t = await openTimeline(page, `/${lang}/our-story`);
       for (let i = 0; i < t.length; i++) {
-        await jumpTo(page, t[i] - 220);
-        await expect.poll(() => states(page)).toEqual(expected(t.length, i));
+        const seen = await putAt(page, i, 0.3);
+        for (let j = 0; j <= i; j++) expect(seen[j].year, `milestone ${j + 1} while reading ${i + 1}`).toBe(1);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    });
-  }
-
-  for (const size of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }]) {
-    test(`${size.width}×${size.height}: the big year never overlaps the marker or the text`, async ({ page }) => {
-      await page.setViewportSize(size);
-      await openTimeline(page, "/our-story");
-      const overlaps = await page.evaluate(() => {
-        const hit = (a: DOMRect, b: DOMRect) => a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-        return [...document.querySelectorAll<HTMLElement>(".j-step")].flatMap((li, i) => {
-          const num = li.querySelector(".j-bignum")?.getBoundingClientRect();
-          const mark = li.querySelector(".j-mark")?.getBoundingClientRect();
-          const body = li.querySelector(".j-content")?.getBoundingClientRect();
-          if (!num) return [];
-          return [mark && hit(num, mark) ? `year ${i} overlaps its marker` : "", body && hit(num, body) ? `year ${i} overlaps its text` : ""].filter(Boolean);
-        });
-      });
-      expect(overlaps).toEqual([]);
-    });
-  }
-
-  test.describe("a phone held sideways", () => {
-    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
-    test("a clicked year lands below the sticky bars and nothing scrolls sideways", async ({ page }) => {
-      const t = await openTimeline(page, "/our-story");
-      await page.getByRole("navigation", { name: /journey timeline/i }).getByRole("link").nth(1).click();
-      await settled(page);
-      await expect.poll(() => states(page)).toEqual(expected(t.length, 1));
-      const bar = await page.locator(".j-aside").boundingBox();
-      const title = await page.locator(".j-step").nth(1).locator(".j-title").boundingBox();
-      expect(title!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    });
-  });
-});
-
-/** Bottom edge (px from the top of the screen) of everything sticky that can cover the top of the page: the header, and the row of years when it runs above the text. */
-const barsBottom = (page: Page) =>
-  page.evaluate(() => {
-    const header = document.querySelector("header[data-theme]")!.getBoundingClientRect().bottom;
-    const aside = document.querySelector(".j-aside")!;
-    const box = aside.getBoundingClientRect();
-    const along = getComputedStyle(aside).position === "sticky" && box.width > window.innerWidth * 0.5; // along the top, not down the side
-    return Math.max(header, along ? box.bottom : 0);
-  });
-
-test.describe("Journey timeline: a clicked or opened year is the current one on tall screens", () => {
-  // On these screens the milestones are shorter than the stretch from just under the sticky bars to the reading line, so the next
-  // milestone is already past the line when the clicked one is put at the top. The clicked year must still be the highlighted one,
-  // and so must the year in an address such as /our-story#journey-2012 (opened in a new tab, before any script has run).
-  const SCREENS = [
-    { name: "a tall phone", viewport: { width: 412, height: 915 } },
-    { name: "a small tablet held upright", viewport: { width: 768, height: 1024 } },
-    { name: "a large tablet held upright", viewport: { width: 1024, height: 1366 } },
-  ];
-  for (const screen of SCREENS) {
-    test.describe(`${screen.name} (${screen.viewport.width}×${screen.viewport.height})`, () => {
-      test.use({ viewport: screen.viewport, hasTouch: true });
-
-      test("clicking each year makes it the current one, forwards and then backwards", async ({ page }) => {
-        const t = await openTimeline(page, "/our-story");
-        const nav = page.getByRole("navigation", { name: /journey timeline/i });
-        const links = nav.getByRole("link");
-        const n = await links.count();
-        expect(n).toBe(t.length);
-        const order = [...Array(n).keys(), ...[...Array(n).keys()].reverse()];
-        for (const i of order) {
-          await links.nth(i).click();
-          await settled(page);
-          await expect.poll(() => states(page), { message: `after clicking year ${i + 1} of ${n}` }).toEqual(expected(n, i));
-          await expect(nav.locator('[aria-current="step"]')).toHaveCount(1);
-          const title = await page.locator(".j-step").nth(i).locator(".j-title").boundingBox();
-          expect(title!.y, "its title is not under the sticky bars").toBeGreaterThanOrEqual((await barsBottom(page)) - 1);
-          expect(title!.y, "its title is on the screen, in the upper part").toBeLessThan(screen.viewport.height * 0.75);
-        }
-      });
-
-      test("opening a milestone's address lands on it, and it is the current one", async ({ page }) => {
-        await page.goto("/our-story");
-        await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
-        const links = page.getByRole("navigation", { name: /journey timeline/i }).getByRole("link");
-        const n = await links.count();
-        const hrefs = await links.evaluateAll((els) => els.map((a) => a.getAttribute("href")));
-        expect(hrefs.every((h) => h?.startsWith("#journey-"))).toBe(true);
-        for (const i of [0, 2]) {
-          await page.goto(`/our-story${hrefs[i]}`);
-          await page.locator(".j-root[data-live]").waitFor({ state: "attached" });
-          // The page streams in behind a loading spinner; the jump to the address happens once the section is shown.
-          await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { message: "the page moved to the milestone" }).toBeGreaterThan(100);
-          await settled(page);
-          await expect.poll(() => states(page), { message: `after opening ${hrefs[i]}` }).toEqual(expected(n, i));
-          const title = await page.locator(".j-step").nth(i).locator(".j-title").boundingBox();
-          expect(title!.y, "its title is not under the sticky bars").toBeGreaterThanOrEqual((await barsBottom(page)) - 1);
-        }
-      });
     });
   }
 });

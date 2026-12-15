@@ -332,7 +332,6 @@ export const en = {
     photoCredit: "Photo: {credit}",
     sourceLink: "Source: {label}",
     link: "link",
-    timelineNav: "Journey timeline",
     readArticle: "Read article",
     articleSr: ": {title}, on {publication} (opens in a new tab)",
   },

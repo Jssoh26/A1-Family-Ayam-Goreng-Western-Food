@@ -1,84 +1,61 @@
 /**
- * Scroll maths for the "Our Journey" timeline. Pure functions of numbers so they can be tested on
- * their own and so the component only has to measure the page, not decide anything.
+ * Scroll maths for the "Our Journey" timeline. Pure functions of numbers, so they can be tested on their own and so
+ * the component only has to measure the page, not decide anything.
  *
- * `anchors` are the viewport-y positions (px, top → bottom, ascending) of each milestone's heading;
- * `mark` is the viewport-y of the reading line. A milestone is "reached" once its anchor is at or above the mark.
+ * Everything here is a function of the CURRENT scroll position only (a milestone's marker and the screen height).
+ * There is no "has been seen" flag and no timer, so the result is the same when scrolling down, back up, fast, slowly,
+ * after a resize, or after opening the page at a #journey-2012 address: the page is scrubbed, not triggered.
+ *
+ * `anchor` is the viewport y (px) of a milestone's marker (the dot on the line); `height` is the screen height (px).
  */
 import { clamp } from "./motion";
 
-/** Index of the milestone the reader is on: the last one whose anchor is at or above the mark (0 before the first). */
-export function activeMilestone(anchors: readonly number[], mark: number): number {
-  let active = 0;
-  for (let i = 0; i < anchors.length; i++) if (anchors[i] <= mark) active = i;
-  return active;
+/**
+ * Where the tip of the gold line sits, as a fraction of the screen height. A little below the middle: by the time a
+ * milestone's marker reaches the tip, the whole milestone is on screen and fully arrived, so readable text is never dim.
+ */
+export const HEAD = 0.62;
+/** A milestone starts to appear when its marker is this far down the screen (fraction of the height): just above the bottom edge. */
+export const APPEAR = 0.96;
+
+/** Soft start and soft landing (0 … 1 in, 0 … 1 out). */
+export const smoothstep = (t: number): number => {
+  const x = clamp(t, 0, 1);
+  return x * x * (3 - 2 * x);
+};
+
+/** Viewport y (px) of the tip of the line. */
+export const headLine = (height: number): number => HEAD * Math.max(0, height);
+
+/**
+ * How far a milestone has arrived (0 … 1): 0 while its marker is at or below `APPEAR` of the screen height, 1 once the
+ * marker has reached the tip of the line, smooth in between. It only ever depends on `anchor`, so it is exactly reversible.
+ */
+export function appear(anchor: number, height: number): number {
+  const from = APPEAR * height;
+  const to = HEAD * height;
+  if (!(from > to)) return anchor <= to ? 1 : 0;
+  return smoothstep((from - anchor) / (from - to));
 }
 
 /**
- * Fill (0 … 1) of a rail whose milestones are evenly spaced: the line reaches milestone i exactly when its anchor
- * reaches the mark, and fills smoothly in between (so it is not a step function). 0 before the first, 1 after the last.
+ * Where a milestone is relative to the tip of the line, as a fraction of the screen height (-1 … 1): 0 on the tip,
+ * positive below it (still to come), negative above it (already passed). Used for a little parallax on the big years.
  */
-export function railProgress(anchors: readonly number[], mark: number): number {
-  const n = anchors.length;
-  if (n === 0) return 0;
-  if (n === 1) return mark >= anchors[0] ? 1 : 0;
-  if (mark <= anchors[0]) return 0;
-  if (mark >= anchors[n - 1]) return 1;
-  let i = 0;
-  while (i < n - 2 && anchors[i + 1] <= mark) i++;
-  const gap = anchors[i + 1] - anchors[i];
-  const frac = gap > 0 ? (mark - anchors[i]) / gap : 1;
-  return clamp((i + frac) / (n - 1), 0, 1);
+export function drift(anchor: number, height: number): number {
+  return height > 0 ? clamp((anchor - headLine(height)) / height, -1, 1) : 0;
 }
 
 /**
- * Fill (0 … 1) of the line segment that joins milestone `index` to the next one, given the overall rail progress.
- * A line drawn through the page is built from one segment per gap, so the tip of the fill sits exactly where the reading line is.
+ * How much of each stretch of line is filled (0 … 1), given the viewport y of every marker and, as the last entry, the
+ * end of the line. Stretch i runs from `anchors[i]` to `anchors[i + 1]`; it is full once the tip has passed its end and
+ * empty until the tip reaches its start, so the fill's tip is exactly where the tip of the line is.
  */
-export function segmentFill(progress: number, index: number, count: number): number {
-  return clamp(progress * Math.max(0, count - 1) - index, 0, 1);
-}
-
-/** Which way each milestone sits relative to the active one, for styling ("past" = already read). */
-export type MilestoneState = "past" | "active" | "upcoming";
-export const milestoneState = (index: number, active: number): MilestoneState => (index < active ? "past" : index === active ? "active" : "upcoming");
-
-/**
- * How far down the space below the sticky bars the reading line sits (0 = right under the bars, 1 = bottom of the screen).
- * The CSS floor on a milestone's height in globals.css (`.j-step`, "40vh") is this same number: keep them in step
- * (tests/unit/motion.test.ts checks it).
- */
-export const MARK = 0.4;
-
-/** Viewport y (px) of the reading line, for sticky bars covering the top `inset` px of a screen `height` px tall. */
-export function readingLine(inset: number, height: number): number {
-  return inset + MARK * Math.max(0, height - inset);
-}
-
-/**
- * Viewport y (px) where a milestone is put when it is scrolled to: a little clear of the sticky bars, and always above the
- * reading line, so that it counts as reached.
- */
-export function landingOffset(inset: number, mark: number): number {
-  return Math.min(inset + 28, mark - 8);
-}
-
-/**
- * Where to scroll (document y) so that milestone `index` is the one `activeMilestone` reports once the scroll ends.
- *
- * The milestone goes `above` px below the top of the screen (see `landingOffset`). A short milestone on a tall screen
- * cannot always stay there: the next one would already be above the reading line and would count instead, so the
- * clicked year would not be the highlighted one. Then it stops higher up the page, just far enough that the next
- * milestone is `margin` px below the line. `anchors` are document y positions, ascending, like `activeMilestone`'s.
- * When the page cannot scroll that far (`maxScroll`) the milestone simply lands as near as it can.
- */
-export function landingScroll(anchors: readonly number[], index: number, above: number, mark: number, maxScroll: number, margin = 6): number {
-  const here = anchors[index];
-  if (here === undefined) return 0;
-  const next = anchors[index + 1];
-  const wanted = here - above;
-  const reached = here - mark + margin; // scrolled at least this far, the milestone is past the reading line
-  const notYet = next === undefined ? Infinity : next - mark - margin; // scrolled further than this, the next one is too
-  const y = reached <= notYet ? clamp(wanted, reached, notYet) : wanted; // no room for both (milestones almost touching): keep it simple
-  return clamp(Math.round(y), 0, Math.max(0, maxScroll));
+export function gapFills(anchors: readonly number[], head: number): number[] {
+  const fills: number[] = [];
+  for (let i = 0; i + 1 < anchors.length; i++) {
+    const gap = anchors[i + 1] - anchors[i];
+    fills.push(gap > 0 ? clamp((head - anchors[i]) / gap, 0, 1) : head >= anchors[i] ? 1 : 0);
+  }
+  return fills;
 }

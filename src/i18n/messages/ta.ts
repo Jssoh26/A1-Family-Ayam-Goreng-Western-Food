@@ -337,7 +337,6 @@ export const ta: DeepPartial<Messages> = {
     photoCredit: "புகைப்படம்: {credit}",
     sourceLink: "மூலம்: {label}",
     link: "இணைப்பு",
-    timelineNav: "பயணக் காலவரிசை",
     readArticle: "கட்டுரையைப் படியுங்கள்",
     articleSr: ": {title}, {publication}-இல் (புதிய தாவலில் திறக்கும்)",
   },

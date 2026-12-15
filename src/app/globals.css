@@ -215,190 +215,121 @@ body {
 
 /* ---------------------------------------------------------------------
    Our Journey timeline (components/site/JourneyTimeline.tsx).
-   Below "wide": a sticky pill of years above a vertical timeline whose line fills as you read.
-   From "wide" (>= 1024px wide and >= 620px tall): a sticky stage and year rail on the left, the milestones scrolling on the right.
-   The stage is decoration (aria-hidden); every milestone's text stays in the page, in order, in every layout.
-   Past / active / upcoming styling only applies once JS has set [data-live] on the root, so without JS everything is plainly visible.
+   A vertical gold line with one marker per milestone. From 768px the milestones alternate: the big year on one side of the line and the
+   text on the other, flipping every row. Below that everything sits beside a line on the left, with the year above its text.
+   The page is scrubbed by the scroll position: the script writes three numbers per milestone and this CSS does the rest.
+     --p  (0 … 1)   how far the milestone has arrived (0: still below the screen; 1: its marker has reached the tip of the line)
+     --d  (-1 … 1)  where it is relative to the tip of the line (a little parallax on the year)
+     --f  (0 … 1)   how much of the line below the milestone is filled
+   Nothing here uses a timer or a transition: every value is a function of the scroll position, so it plays backwards too.
+   Without JavaScript, and with reduced motion, nothing is written: the defaults below apply and everything is plainly visible,
+   in place, with the line full.
    --------------------------------------------------------------------- */
 .j-root {
   --j-ink: var(--color-charcoal);
   --j-text: rgb(43 38 32 / 0.92);
   --j-muted: #6e6458;
-  --j-accent: var(--color-gold);
-  --j-fill: var(--color-yolk-deep);
-  --j-on-fill: var(--color-charcoal);
-  --j-line: rgb(29 26 22 / 0.16);
-  --j-page: var(--color-cream);
-  --j-bar: rgb(255 253 247 / 0.94);
-  --j-panel: var(--color-paper);
-  --j-panel-ink: rgb(255 210 63 / 0.16);
+  --j-label: var(--color-gold);
+  --j-year: var(--color-gold);
+  --j-link: var(--color-leaf-deep);
+  --j-fill: var(--color-yolk);
+  --j-dim: rgb(29 26 22 / 0.3);
+  --j-line: rgb(29 26 22 / 0.14);
   position: relative;
 }
 .j-root[data-tone="dark"] {
   --j-ink: var(--color-cream);
   --j-text: rgb(255 248 234 / 0.82);
   --j-muted: rgb(255 248 234 / 0.66);
-  --j-accent: var(--color-yolk);
-  --j-fill: var(--color-yolk);
-  --j-line: rgb(255 255 255 / 0.2);
-  --j-page: var(--color-charcoal);
-  --j-bar: rgb(41 37 32 / 0.94);
-  --j-panel: #26221d;
-  --j-panel-ink: rgb(255 210 63 / 0.07);
+  --j-label: var(--color-yolk);
+  --j-year: color-mix(in srgb, var(--color-yolk) 72%, var(--color-charcoal));
+  --j-link: var(--color-yolk);
+  --j-dim: rgb(255 255 255 / 0.34);
+  --j-line: rgb(255 255 255 / 0.14);
 }
 
-/* The sticky bar of years (below `wide`). */
-.j-aside { position: sticky; top: 4.5rem; z-index: 20; margin-bottom: 1.75rem; }
-.j-nav {
-  max-width: 34rem; margin-inline: auto; overflow-x: auto; scrollbar-width: none; border-radius: 9999px;
-  background: var(--j-bar); box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.4), 0 0 0 1px var(--j-line);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-}
-.j-nav::-webkit-scrollbar { display: none; }
-.j-nav-in { position: relative; display: flex; width: max-content; min-width: 100%; padding: 4px; }
-.j-pill {
-  position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 9999px; background: var(--j-fill);
-  width: calc((100% - 8px) / var(--n)); transform: translateX(calc(var(--i) * 100%));
-  transition: transform var(--dur-base) var(--ease-brand);
-}
-.j-root:not([data-animate]) .j-pill { transition: none; }
-.j-list { position: relative; display: flex; width: 100%; margin: 0; padding: 0; list-style: none; }
-.j-list > li { flex: 1 0 3.75rem; }
-.j-node {
-  position: relative; display: flex; align-items: center; justify-content: center; height: 2.25rem; padding-inline: 0.5rem; border-radius: 9999px;
-  font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; color: var(--j-muted);
-  transition: color var(--dur-base) var(--ease-std), scale var(--dur-base) var(--ease-brand);
-}
-.j-node:hover { color: var(--j-ink); }
-.j-node[aria-current="step"] { color: var(--j-on-fill); }
-.j-dot, .j-track { display: none; }
-
-/* The stage (only in the `wide` layout). */
-.j-stage { display: none; }
-
-/* The milestones. */
 .j-steps { margin: 0; padding: 0; list-style: none; }
-.j-step { position: relative; display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); column-gap: 1rem; padding-bottom: 3.25rem; scroll-margin-top: 3.75rem; }
-.j-step:last-child { padding-bottom: 0; }
-/* A milestone is at least as tall as the stretch from where a landed milestone sits to the reading line (MARK and landingOffset in
-   src/lib/journey-scroll.ts: 40% of the screen below the sticky bars, less the clearance and a margin). So on a tall screen, when a year is
-   clicked or an address such as #journey-2019 is opened, that milestone is the current one and not the next. The last has nothing after it. */
-.j-step:not(:last-child) { min-height: calc(40vh - 3.8rem); }
-.j-bignum { display: none; margin: 0; }
-.j-cell { position: relative; }
-.j-mark {
-  position: relative; z-index: 1; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 9999px;
-  background: var(--j-page); box-shadow: inset 0 0 0 2px var(--j-muted);
-  transition: background-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std), scale var(--dur-base) var(--ease-brand);
+.j-step {
+  --p: 1; --d: 0; --f: 1;
+  --py: clamp(0, calc(var(--p) / 0.8), 1); /* the year arrives a little ahead of the text */
+  --j-size: clamp(3.75rem, 19vw, 5.75rem); /* font size of the big year */
+  --j-dot: 1.125rem;
+  --j-dot-top: calc(var(--j-size) * 0.5 - var(--j-dot) / 2); /* stacked: the marker sits beside the middle of the year */
+  --j-gap: 0.5rem; /* clear space between a marker and the line */
+  --j-dx: -1.25rem; /* where the year slides in from */
+  --j-cx: -1rem; /* where the text slides in from */
+  --j-drift: 0px;
+  position: relative; padding: 0 0 3.25rem 2.25rem;
 }
-.j-mark svg { width: 0.7rem; height: 0.7rem; stroke: var(--j-on-fill); opacity: 0; transition: opacity var(--dur-base) var(--ease-std); }
-/* One segment of line between each pair of markers, so the tip of the fill sits exactly where the reading line is. */
-.j-seg { position: absolute; left: 50%; top: 0.625rem; bottom: -0.625rem; width: 2px; translate: -50% 0; overflow: hidden; border-radius: 2px; background: var(--j-line); }
-.j-seg > span, .j-track > span { display: block; width: 100%; height: 100%; transform: scaleY(0); transform-origin: top; background: linear-gradient(to bottom, var(--color-yolk), var(--color-yolk-deep)); }
+.j-step:last-child { padding-bottom: 0; }
 
-.j-content { min-width: 0; transform-origin: left top; }
-.j-label { margin: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--j-accent); transform-origin: left center; transition: color var(--dur-slow) var(--ease-std), scale var(--dur-slow) var(--ease-brand); }
-.j-title { margin: 0.25rem 0 0; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.2; color: var(--j-ink); }
-.j-text { margin: 0.75rem 0 0; line-height: 1.7; color: var(--j-text); }
-.j-figure { margin-top: 1rem; }
-.j-source { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.75rem; font-size: 0.875rem; font-weight: 600; color: var(--j-accent); }
+/* The marker: a ring that fills with yolk as the line reaches it. */
+.j-dot {
+  position: absolute; left: 0; top: var(--j-dot-top); width: var(--j-dot); height: var(--j-dot); border-radius: 9999px;
+  box-shadow: inset 0 0 0 2px var(--j-dim);
+}
+.j-dot::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--j-fill); opacity: var(--p); scale: calc(0.3 + 0.7 * var(--p)); }
+
+/* The line below a marker, up to the next one (and to the end of the last milestone). */
+.j-seg {
+  position: absolute; left: calc(var(--j-dot) / 2); translate: -50% 0; width: 3px; overflow: hidden; border-radius: 3px; background: var(--j-line);
+  top: calc(var(--j-dot-top) + var(--j-dot) + var(--j-gap)); bottom: calc(var(--j-gap) - var(--j-dot-top));
+}
+.j-step:last-child .j-seg { bottom: 0; }
+.j-seg-fill { display: block; width: 100%; height: 100%; transform-origin: top; transform: scaleY(var(--f)); background: linear-gradient(to bottom, var(--color-yolk), var(--color-yolk-deep)); }
+
+/* The big year (or "Today"): decoration, hidden from assistive technology (the label says the same). */
+.j-year {
+  margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--j-size); line-height: 1; letter-spacing: -0.02em;
+  color: var(--j-year); transform-origin: left center; overflow-wrap: anywhere;
+  opacity: var(--py); scale: calc(0.88 + 0.12 * var(--py));
+  translate: calc((1 - var(--py)) * var(--j-dx)) calc((1 - var(--py)) * 2.5rem + var(--d) * var(--j-drift));
+}
+.j-year.j-word { margin-top: 0.012em; font-size: calc(var(--j-size) * 0.8); } /* a word ("Today") is wider than four digits and its capital stands taller than a digit */
+:lang(zh) .j-year.j-word { font-size: calc(var(--j-size) * 0.9); }
+:lang(ta) .j-year.j-word { font-size: calc(var(--j-size) * 0.6); line-height: 1.25; }
+
+/* The text of a milestone: each part arrives a little after the one before, from the same scroll position. */
+.j-content { min-width: 0; }
+.j-part {
+  --pk: clamp(0, calc((var(--p) - var(--k, 0) * 0.1) / 0.66), 1);
+  opacity: var(--pk); translate: calc((1 - var(--pk)) * var(--j-cx)) calc((1 - var(--pk)) * 1.5rem);
+}
+.j-label { margin: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--j-label); }
+.j-title { margin: 0.4rem 0 0; font-family: var(--font-display); font-weight: 700; font-size: 1.625rem; line-height: 1.2; color: var(--j-ink); text-wrap: balance; overflow-wrap: anywhere; }
+.j-text { margin: 0.75rem 0 0; font-size: 1.0625rem; line-height: 1.75; color: var(--j-text); }
+.j-figure { margin: 1rem 0 0; }
+.j-photo { overflow: hidden; border-radius: var(--radius-card); box-shadow: var(--shadow-lift); outline: 1px solid rgb(0 0 0 / 0.05); outline-offset: -1px; }
+.j-photo img { scale: calc(1.08 - 0.08 * var(--pk)); transform-origin: center; }
+.j-source { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.75rem; font-size: 0.875rem; font-weight: 600; color: var(--j-link); }
 .j-source:hover { text-decoration: underline; }
 :lang(zh) .j-label, :lang(ta) .j-label { letter-spacing: 0.04em; }
 :lang(zh) .j-title, :lang(ta) .j-title { line-height: 1.35; }
 
-/* Past / active / upcoming (JS only). */
-/* Upcoming and finished milestones are quieter, never unreadable: the title and text keep at least 4.5:1 contrast on both backgrounds
-   (checked in a browser, see docs/MOTION.md), and labels and links are never dimmed with opacity, only recoloured. */
-.j-root[data-live] .j-content { transition: scale var(--dur-slow) var(--ease-brand); }
-.j-root[data-live] .j-title, .j-root[data-live] .j-text { transition: opacity var(--dur-slow) var(--ease-std); }
-.j-root[data-live] .j-step[data-state="upcoming"] .j-content { scale: 0.985; }
-.j-root[data-live] .j-step[data-state="upcoming"] :is(.j-title, .j-text) { opacity: 0.74; }
-.j-root[data-live] .j-step[data-state="past"] :is(.j-title, .j-text) { opacity: 0.9; }
-.j-root[data-live] .j-step:not([data-state="active"]) .j-label { color: var(--j-muted); }
-.j-root[data-live] .j-step[data-state="active"] .j-label { scale: 1.06; }
-.j-root[data-live] .j-step[data-state="past"] .j-mark { background: var(--j-fill); box-shadow: inset 0 0 0 2px var(--j-fill); }
-.j-root[data-live] .j-step[data-state="past"] .j-mark svg { opacity: 1; }
-.j-root[data-live] .j-step[data-state="active"] .j-mark { background: var(--j-fill); scale: 1.15; box-shadow: inset 0 0 0 2px var(--j-fill), 0 0 0 5px color-mix(in srgb, var(--j-fill) 30%, transparent); }
-.j-root[data-live] .j-step[data-state="active"] .j-mark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--j-fill); animation: j-ping 900ms var(--ease-brand) 1 both; }
-@keyframes j-ping { from { opacity: 0.8; transform: scale(1); } to { opacity: 0; transform: scale(2.4); } }
-.j-root:not([data-animate]) :is(.j-content, .j-mark, .j-label, .j-title, .j-text) { transition: none; }
-
-/* Tablet: a column of years beside the line. */
-@media (min-width: 640px) {
-  .j-aside { top: 5rem; }
-  .j-title { font-size: 1.875rem; }
-}
+/* From 768px: two columns either side of the line; the year and the text swap sides every row. */
 @media (min-width: 768px) {
-  .j-step { grid-template-columns: 7.5rem 1.25rem minmax(0, 1fr); column-gap: 1.25rem; padding-bottom: 4rem; }
-  .j-bignum {
-    display: block; margin-top: -0.4rem; text-align: right; font-family: var(--font-display); font-weight: 700; font-size: 2.25rem; line-height: 1.1;
-    overflow-wrap: anywhere; text-wrap: balance; color: color-mix(in srgb, var(--j-muted) 55%, transparent); transition: color var(--dur-slow) var(--ease-std);
+  .j-step {
+    --j-size: clamp(4rem, 6.4vw, 6.75rem);
+    --j-dot-top: 0.0625rem; /* beside the first line of the text */
+    --j-dx: -2.5rem; --j-cx: 1.75rem; --j-drift: 40px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(2.5rem, 7vw, 6.5rem); align-items: start;
+    padding: 0 0 clamp(3.5rem, 7vw, 5.25rem);
   }
-  .j-root[data-live] .j-step[data-state="active"] .j-bignum { color: var(--j-accent); }
-  .j-root[data-live] .j-step[data-state="past"] .j-bignum { color: color-mix(in srgb, var(--j-accent) 70%, transparent); }
+  .j-dot { left: 50%; translate: -50% 0; }
+  .j-seg { left: 50%; }
+  .j-year { grid-column: 1; grid-row: 1; justify-self: end; margin-top: -0.065em; text-align: right; transform-origin: right center; }
+  .j-content { grid-column: 2; grid-row: 1; }
+  .j-title { font-size: clamp(1.75rem, 2.7vw, 2.125rem); }
+  .j-step[data-flip] { --j-dx: 2.5rem; --j-cx: -1.75rem; }
+  .j-step[data-flip] .j-year { grid-column: 2; justify-self: start; text-align: left; transform-origin: left center; }
+  .j-step[data-flip] .j-content { grid-column: 1; text-align: right; }
 }
+/* Touch screens and small windows get no parallax drift (it is only a nicety), the arrival itself stays. */
+@media (hover: none), (pointer: coarse) { .j-step { --j-drift: 0px; } }
 
-/* Wide screens: sticky rail + stage on the left, milestones on the right. */
-@media (min-width: 1024px) and (min-height: 620px) {
-  .j-root { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
-  .j-aside {
-    --j-h: min(30rem, calc(100svh - 8.5rem));
-    top: 6rem; margin: 0; align-self: start; height: var(--j-h);
-    display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); column-gap: 1.25rem; align-items: center;
-  }
-  .j-nav { max-width: none; margin: 0; overflow: visible; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .j-nav-in { display: block; width: auto; min-width: 0; padding: 0; }
-  .j-pill { display: none; }
-  .j-list { flex-direction: column; gap: max(0.25rem, min(1.5rem, calc((var(--j-h) - var(--n) * 2.5rem) / max(1, var(--n) - 1)))); }
-  .j-list > li { flex: none; }
-  .j-node { justify-content: flex-start; gap: 0.9rem; height: 2.5rem; padding: 0; border-radius: 0; font-size: 1rem; transform-origin: left center; }
-  .j-node[aria-current="step"] { color: var(--j-accent); scale: 1.14; font-weight: 800; }
-  .j-node[data-state="past"] { color: var(--j-ink); }
-  .j-dot { position: relative; z-index: 1; display: block; flex: none; width: 0.875rem; height: 0.875rem; border-radius: 9999px; background: var(--j-page); box-shadow: inset 0 0 0 2px var(--j-muted); transition: background-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std); }
-  .j-node[data-state="past"] .j-dot { background: var(--j-fill); box-shadow: inset 0 0 0 2px var(--j-fill); }
-  .j-node[aria-current="step"] .j-dot { background: var(--j-fill); box-shadow: inset 0 0 0 2px var(--j-fill), 0 0 0 4px color-mix(in srgb, var(--j-fill) 30%, transparent); }
-  .j-track { position: absolute; left: 0.4375rem; top: 1.25rem; bottom: 1.25rem; display: block; width: 2px; translate: -50% 0; overflow: hidden; border-radius: 2px; background: var(--j-line); }
-
-  .j-stage {
-    position: relative; display: block; height: 100%; overflow: hidden; border-radius: var(--radius-card); background-color: var(--j-panel);
-    background-image:
-      linear-gradient(45deg, var(--j-panel-ink) 25%, transparent 25%, transparent 75%, var(--j-panel-ink) 75%),
-      linear-gradient(45deg, var(--j-panel-ink) 25%, transparent 25%, transparent 75%, var(--j-panel-ink) 75%);
-    background-size: 28px 28px; background-position: 0 0, 14px 14px; box-shadow: var(--shadow-lift), 0 0 0 1px var(--j-line);
-  }
-  .j-panel {
-    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: clamp(1.25rem, 2.6vw, 2.25rem);
-    opacity: 0; pointer-events: none; transition: opacity var(--dur-slow) var(--ease-std), transform var(--dur-slow) var(--ease-brand);
-  }
-  .j-panel[data-state="past"] { transform: translateY(-1.25rem); }
-  .j-panel[data-state="upcoming"] { transform: translateY(1.25rem); }
-  .j-panel[data-state="active"] { opacity: 1; transform: none; }
-  .j-root:not([data-animate]) .j-panel { transition: none; }
-  .j-year { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(3.5rem, 7vw, 7rem); line-height: 0.95; letter-spacing: -0.02em; color: var(--j-accent); text-wrap: balance; }
-  .j-date { margin: 0.75rem 0 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--j-muted); }
-  :lang(zh) .j-date, :lang(ta) .j-date { letter-spacing: 0.04em; }
-  .j-badge { position: absolute; right: 1rem; bottom: 1rem; width: 4.5rem; height: 4.5rem; border-radius: 9999px; box-shadow: 0 0 0 3px var(--j-fill), 0 8px 20px -6px rgb(0 0 0 / 0.45); }
-  /* A panel with a real photo: the photo is wiped in from the top and the year sits on it. */
-  .j-photo { position: absolute; inset: 0; clip-path: inset(0 0 100% 0); transition: clip-path var(--dur-reveal) var(--ease-flow); }
-  .j-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 0.7), transparent 60%); }
-  .j-panel[data-state="active"] .j-photo { clip-path: inset(0 0 0 0); }
-  .j-panel[data-photo] { justify-content: flex-end; }
-  .j-panel[data-photo] .j-year, .j-panel[data-photo] .j-date { position: relative; color: var(--color-cream); }
-
-  /* Room for the sticky stage to show each milestone, and never less than the reading-line stretch described above (this is what
-     matters on a very tall screen, such as a large tablet held upright). */
-  .j-step, .j-step:not(:last-child) { display: block; min-height: max(min(58vh, 30rem), calc(40vh - 2.7rem)); padding-bottom: 2.5rem; scroll-margin-top: 0; }
-  .j-step:last-child { padding-bottom: 0; }
-  .j-bignum, .j-cell { display: none; }
-  .j-title { font-size: clamp(2rem, 3vw, 2.5rem); }
-  .j-figure { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-
-/* Reduced motion keeps the colours and the progress, but nothing travels or scales. */
+/* Reduced motion: the whole timeline is simply there, with the line full (this also beats anything already written inline). */
 @media (prefers-reduced-motion: reduce) {
-  .j-root .j-content, .j-root .j-label, .j-root .j-mark, .j-root .j-node, .j-root .j-panel, .j-root .j-photo { scale: none !important; }
-  .j-root .j-panel { transform: none !important; }
-  .j-root .j-mark::after { display: none; }
+  .j-step { --p: 1 !important; --d: 0 !important; --f: 1 !important; }
 }
 
 /* ---------------------------------------------------------------------
