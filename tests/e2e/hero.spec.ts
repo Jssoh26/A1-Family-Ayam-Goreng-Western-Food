@@ -173,6 +173,9 @@ test.describe("Hero motion", () => {
     expect(s.filter((p) => p.o > 0.05 && p.o < 0.95).length, "it visibly moves in between, not a jump").toBeGreaterThanOrEqual(3);
     // The same when the home page is opened from another page (it streams in behind the loading spinner each time).
     await page.locator('header a[href="/menu"]').first().click();
+    // Wait for the Menu page itself: until it has opened, the home page's own heading is still on screen and would pass for it,
+    // and pressing the logo then would keep the visitor on the home page, whose burger is already built, instead of coming back to it.
+    await page.waitForURL((u) => u.pathname === "/menu");
     await page.locator("main h1").first().waitFor({ state: "visible" });
     await page.evaluate(() => { (window as unknown as { __bun: unknown[] }).__bun.length = 0; });
     await page.locator('header a[href="/"]').first().click();

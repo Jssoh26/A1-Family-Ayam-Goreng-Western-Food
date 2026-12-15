@@ -23,6 +23,8 @@ const NAV = [
 /** Scroll distance (px) at which the bar turns dark, and the smaller one at which it turns white again (the gap avoids flicker). */
 const DARK_AT = 64;
 const LIGHT_AT = 24;
+/** How long (ms) a page change the visitor asked for counts as "still on its way" when they then press the logo. */
+const ON_ITS_WAY_MS = 5000;
 
 /**
  * Public navigation. At the top of the page it is white with dark text; once the page
@@ -55,16 +57,39 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
     if (returnFocus) buttonRef.current?.focus();
   }, []);
 
+  // A page the visitor asked for can still be on its way when they press the logo: the page they are on stays up until the next one is
+  // ready. `askedAt` is when they last pressed a link to another page; it is cleared once a page has arrived or the logo has taken over.
+  const askedAt = useRef(0);
+  useEffect(() => { askedAt.current = 0; }, [pathname]);
+  useEffect(() => {
+    // On the window, so it runs after the router has seen the click: a link the router is taking somewhere has had its own jump cancelled by then.
+    const note = (e: MouseEvent) => {
+      if (!e.defaultPrevented || !(e.target instanceof Element)) return;
+      const a = e.target.closest<HTMLAnchorElement>("a[href]");
+      if (a && a.origin === window.location.origin && a.pathname !== window.location.pathname) askedAt.current = performance.now();
+    };
+    window.addEventListener("click", note);
+    return () => window.removeEventListener("click", note);
+  }, []);
+
   /**
    * The logo always means "home, from the top". On another page the link navigates to this language's home page (`href("/")`, so
    * "/zh" for Chinese) and Next.js opens it at the top. Already on the home page, a link to the same address would not scroll at all
    * (Next.js keeps the position of a page that is still in view), so the click glides up instead, with no new history entry and
    * without a leftover #section in the address. New-tab and new-window clicks are left to the browser.
+   * One exception on the home page: if a move to another page was asked for a moment ago and has not arrived, "home" now means "not
+   * that page". The link is then left to go through (the router drops the earlier move for it, as it does for any link to the home
+   * page) while the page glides up, so the last thing the visitor pressed wins.
    */
   const onLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     close();
     if (path !== "/") return;
+    if (askedAt.current && performance.now() - askedAt.current < ON_ITS_WAY_MS) {
+      askedAt.current = 0;
+      scrollPageTo(0);
+      return;
+    }
     e.preventDefault();
     if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     scrollPageTo(0);

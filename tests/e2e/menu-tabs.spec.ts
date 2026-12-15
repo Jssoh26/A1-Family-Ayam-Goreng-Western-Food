@@ -76,15 +76,19 @@ async function expectHeadingClear(page: Page, name: string, isAll: boolean, labe
   expect(v.overflow, `${label}: the page does not scroll sideways`).toBeLessThanOrEqual(0);
 }
 
-/** Presses every tab, from the top of the page and from the very end of it, and checks where each category's heading lands. */
-async function everyTab(page: Page, touch: boolean) {
+/** Which tabs to press: all of them, or (for the extra screen sizes) All, the first category, one from the middle and the last. */
+const ALL_TABS = (count: number) => Array.from({ length: count }, (_, i) => i);
+const SOME_TABS = (count: number) => [...new Set([0, 1, Math.floor(count / 2), count - 1])];
+
+/** Presses the chosen tabs, from the top of the page and from the very end of it, and checks where each category's heading lands. */
+async function pressTabs(page: Page, touch: boolean, pick: (count: number) => number[]) {
   await page.goto("/menu");
   await hydrated(page);
   const names = (await tabs(page).allTextContents()).map((n) => n.trim());
   expect(names.length, "All plus at least two categories").toBeGreaterThanOrEqual(3);
   const press = (i: number) => (touch ? tabs(page).nth(i).tap() : tabs(page).nth(i).click());
   for (const from of ["top", "end"] as const) {
-    for (let i = 0; i < names.length; i++) {
+    for (const i of pick(names.length)) {
       // Start every case from the full list, at the chosen end of the page.
       if (i > 0 || from === "end") {
         await press(0);
@@ -115,7 +119,7 @@ for (const s of SCREENS) {
     test.use(s.use);
     test(EVERY_TAB, async ({ page }) => {
       test.setTimeout(180_000);
-      await everyTab(page, s.touch);
+      await pressTabs(page, s.touch, ALL_TABS);
     });
 
     test("pressing the tab that is already selected scrolls back to its heading", async ({ page }) => {
@@ -136,7 +140,7 @@ for (const s of SCREENS) {
   });
 }
 
-// More device sizes, the main check only: the narrowest phones, the biggest iPhone, a common Android phone, a tablet turned sideways and a very large display.
+// More device sizes, with four tabs each (the layout is what these are for): the narrowest phones, the biggest iPhone, a common Android phone, a tablet turned sideways and a very large display.
 const MORE_SCREENS = [
   { name: "small phone 320×568", touch: true, use: { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true } },
   { name: "Android phone 360×800", touch: true, use: { viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true } },
@@ -148,9 +152,9 @@ const MORE_SCREENS = [
 for (const s of MORE_SCREENS) {
   test.describe(`Menu tabs: ${s.name}`, () => {
     test.use(s.use);
-    test(EVERY_TAB, async ({ page }) => {
+    test("four tabs (All, the first, a middle one and the last) slide their category heading under the sticky bars, from the top of the page and from the very end", async ({ page }) => {
       test.setTimeout(180_000);
-      await everyTab(page, s.touch);
+      await pressTabs(page, s.touch, SOME_TABS);
     });
   });
 }

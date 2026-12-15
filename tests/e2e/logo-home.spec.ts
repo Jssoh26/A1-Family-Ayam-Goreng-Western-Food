@@ -14,6 +14,18 @@ const maxScroll = (page: Page) => page.evaluate(() => document.documentElement.s
 const jumpTo = (page: Page, y: number) => page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
 const where = (page: Page) => page.evaluate(() => ({ path: location.pathname, hash: location.hash, entries: history.length }));
 
+/** Waits until the page has stopped growing: it streams in behind a loading spinner and its pictures arrive late, so measure it only once it is still. */
+async function grown(page: Page) {
+  let last = -1;
+  let steady = 0;
+  await expect.poll(async () => {
+    const h = await page.evaluate(() => document.documentElement.scrollHeight);
+    steady = h === last ? steady + 1 : 0;
+    last = h;
+    return steady >= 4;
+  }, { intervals: [100], timeout: 10_000 }).toBe(true);
+}
+
 /** Waits until React has taken over the logo, so a click runs the page's own code and not the browser's plain link. */
 const hydrated = (page: Page) =>
   page.waitForFunction(() => {
@@ -62,6 +74,7 @@ for (const d of DEVICES) {
       await page.evaluate(() => { (window as unknown as { __kept: boolean }).__kept = true; }); // gone if the page were reloaded
       const before = await where(page);
       // Far down, but not past the end: the page is shorter on a tall screen, and its height shifts a little while pictures arrive.
+      await grown(page);
       await jumpTo(page, Math.min(1800, (await maxScroll(page)) - 20));
       const start = await scrollY(page);
       expect(start, "the page is long enough to scroll well down").toBeGreaterThan(150);
@@ -112,6 +125,7 @@ for (const d of DEVICES) {
       for (const [from, to] of trips) {
         await page.goto(from);
         await hydrated(page);
+        await grown(page);
         await jumpTo(page, Math.max(0, Math.min(1400, (await maxScroll(page)) - 20)));
         const deep = await scrollY(page);
         expect(deep, `${from} is scrolled before the click`).toBeGreaterThan(100);
@@ -126,6 +140,7 @@ for (const d of DEVICES) {
     test("from a language home page it stays in that language and goes to the top", async ({ page }) => {
       await page.goto("/zh");
       await hydrated(page);
+      await grown(page);
       await jumpTo(page, Math.round((await maxScroll(page)) * 0.5));
       await press(logo(page), d.touch);
       await settled(page);
@@ -219,12 +234,96 @@ test.describe("Logo: keyboard, new tabs, reduced motion and feedback", () => {
   });
 });
 
+/**
+ * A move to another page can still be on its way when the logo is pressed: the page the visitor is on stays up until the next one is
+ * ready. The last thing pressed should win, as it does for any ordinary link to the home page. The Menu page is held back here until
+ * the test lets it through, so "still on its way" is certain, not a matter of timing.
+ */
+async function holdMenuPage(page: Page) {
+  let open!: () => void;
+  const held = new Promise<void>((r) => { open = r; });
+  await page.route(/\/menu(\?|$)/, async (route) => { await held; await route.continue().catch(() => {}); });
+  return open;
+}
+
+test.describe("Logo: while another page is still opening", () => {
+  test.describe("laptop", () => {
+    test.use({ viewport: { width: 1366, height: 768 } });
+    for (const [prefix, home] of [["", "/"], ["/zh", "/zh"]] as const) {
+      test(`${home}: pressing the logo right after a link to another page takes you home, not on to that page`, async ({ page }) => {
+        const letMenuThrough = await holdMenuPage(page);
+        await page.goto(home);
+        await hydrated(page);
+        await grown(page);
+        await jumpTo(page, Math.min(1200, (await maxScroll(page)) - 20));
+        expect(await scrollY(page), "the page is long enough to scroll well down").toBeGreaterThan(150);
+        const before = await where(page);
+        await page.locator(`header[data-theme] nav a[href="${prefix}/menu"]`).click();
+        expect((await where(page)).path, "the Menu page is still on its way").toBe(home);
+        await logo(page).click();
+        await settled(page);
+        expect(await scrollY(page), "the page glided to the top meanwhile").toBe(0);
+        letMenuThrough();
+        await page.waitForTimeout(2000); // plenty of time for the held-back page to arrive, had it not been dropped
+        expect(await where(page), "the visitor is still on the home page, and no history entry was added").toEqual(before);
+        await expect(page.locator("#hero h1")).toBeVisible();
+      });
+    }
+  });
+
+  test.describe("phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    test("the same from the menu panel: choose Menu, then tap the logo", async ({ page }) => {
+      const letMenuThrough = await holdMenuPage(page);
+      await page.goto("/");
+      await hydrated(page);
+      await grown(page);
+      await jumpTo(page, Math.min(1500, (await maxScroll(page)) - 20));
+      expect(await scrollY(page)).toBeGreaterThan(150);
+      const before = await where(page);
+      const toggle = page.locator('header[data-theme] button[aria-controls="site-menu"]');
+      await toggle.tap();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await page.locator('#site-menu a[href="/menu"]').tap();
+      expect((await where(page)).path, "the Menu page is still on its way").toBe("/");
+      await logo(page).tap();
+      await settled(page);
+      expect(await scrollY(page)).toBe(0);
+      letMenuThrough();
+      await page.waitForTimeout(2000);
+      expect(await where(page)).toEqual(before);
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    });
+  });
+
+  test.describe("when nothing is on its way", () => {
+    test.use({ viewport: { width: 1366, height: 768 } });
+    test("a page change that has already arrived does not stop the logo gliding to the top of that page", async ({ page }) => {
+      await page.goto("/menu");
+      await hydrated(page);
+      await logo(page).click();
+      await page.waitForURL((u) => u.pathname === "/");
+      await hydrated(page);
+      await grown(page);
+      await jumpTo(page, Math.min(1200, (await maxScroll(page)) - 20));
+      const before = await where(page);
+      await record(page);
+      await logo(page).click();
+      await settled(page);
+      expect(await scrollY(page)).toBe(0);
+      expect((await trail(page)).some((y) => y > 0 && y < 1100), "it glided instead of jumping").toBe(true);
+      expect(await where(page), "it stayed on the page: no new entry, no reload").toEqual(before);
+    });
+  });
+});
+
 test.describe("Logo: reduced motion", () => {
   test.use({ viewport: { width: 1366, height: 768 }, reducedMotion: "reduce" });
 
   test("the jump to the top is instant", async ({ page }) => {
     await page.goto("/");
     await hydrated(page);
+    await grown(page);
     const from = Math.min(2500, (await maxScroll(page)) - 10);
     await jumpTo(page, from);
     await record(page);
