@@ -22,13 +22,25 @@ const look = (page: Page) =>
     text: [...li.querySelectorAll<HTMLElement>(".j-part")].map((e) => +getComputedStyle(e).opacity),
     fill: parseFloat(li.querySelector<HTMLElement>(".j-seg-fill")!.style.getPropertyValue("--f") || "1"),
   })));
-/** Scrolls so that milestone `i` sits `fraction` of the way down the screen, and waits for the page to react. */
+/**
+ * Scrolls so that milestone `i` sits `fraction` of the way down the screen, and waits for the page to react: until the picture has
+ * stopped changing. (Two frames are not always enough: with reduced motion the site turns every transition into a 0.01 ms one, which
+ * still takes one frame to land, so a style read in the frame the script wrote it can show the old value. That lag is invisible to
+ * a visitor, one frame, but it made this check fail about one run in five.)
+ */
 async function putAt(page: Page, i: number, fraction: number) {
   const t = await tops(page);
   const vh = page.viewportSize()!.height;
   await jumpTo(page, t[i] - fraction * vh);
   await frames(page);
-  return look(page);
+  let seen = await look(page);
+  for (let again = 0; again < 8; again++) {
+    await frames(page);
+    const next = await look(page);
+    if (JSON.stringify(next) === JSON.stringify(seen)) return next;
+    seen = next;
+  }
+  return seen;
 }
 
 /** Waits until a smooth scroll has finished (the position stops changing). */
