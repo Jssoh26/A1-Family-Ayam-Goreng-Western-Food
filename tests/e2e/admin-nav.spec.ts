@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { NAV } from "../../src/components/admin/nav";
 import { enrolMfa, expectNoErrorPage, login, seedUser } from "./helpers";
 
@@ -37,6 +37,14 @@ async function expectOn(page: Page, href: string, scope: string) {
   const lit = page.locator(`${scope} a[aria-current="page"]`);
   await expect(lit, `${href}: exactly one item is lit`).toHaveCount(1);
   await expect(lit).toHaveAttribute("href", href);
+}
+
+/** Marks the loaded document; a full page reload would wipe the mark, an in-app page change keeps it. */
+async function markDocument(page: Page) {
+  await page.evaluate(() => { (window as unknown as { __navMark?: number }).__navMark = 1; });
+}
+async function expectNoReload(page: Page, href: string) {
+  expect(await page.evaluate(() => (window as unknown as { __navMark?: number }).__navMark), `${href}: no full page reload`).toBe(1);
 }
 
 /** Opens the item's section if it is closed (as a person would: press the section heading). */
@@ -78,12 +86,14 @@ test.describe("Admin sidebar: desktop with a mouse", () => {
   test("every item works from the collapsed rail opened by the mouse, and the rail closes again when the mouse leaves", async ({ page }) => {
     const errors = watchConsole(page);
     await page.goto("/admin/dashboard");
+    await markDocument(page);
     for (const item of ITEMS) {
       await page.mouse.move(36, 640);
       await expect.poll(() => railState(page), `${item.href}: the rail opens under the mouse`).toBe("peek");
       await openSection(page, "#admin-sidebar", item.href, (sel) => page.locator(sel).click());
       await page.locator(itemLink("#admin-sidebar", item.href)).click();
       await expectOn(page, item.href, "#admin-sidebar");
+      await expectNoReload(page, item.href);
       await page.mouse.move(900, 420);
       await expect.poll(() => railState(page), `${item.href}: the rail closes when the mouse leaves`).toBe("collapsed");
     }
@@ -127,10 +137,12 @@ test.describe("Admin sidebar: desktop with a mouse", () => {
     const errors = watchConsole(page);
     await page.goto("/admin/dashboard");
     expect(await railState(page)).toBe("open");
+    await markDocument(page);
     for (const item of ITEMS) {
       await openSection(page, "#admin-sidebar", item.href, (sel) => page.locator(sel).click());
       await page.locator(itemLink("#admin-sidebar", item.href)).click();
       await expectOn(page, item.href, "#admin-sidebar");
+      await expectNoReload(page, item.href);
       await page.mouse.move(900, 420);
       expect(await railState(page)).toBe("open");
     }
@@ -174,6 +186,20 @@ test.describe("Admin sidebar: desktop with a mouse", () => {
     await page.keyboard.press("Enter");
     await expectOn(page, "/admin/sales", "#admin-sidebar");
   });
+
+  test("with reduced motion turned on, the sidebar opens and closes without animating", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/admin/dashboard");
+    await page.mouse.move(900, 420);
+    const seconds = (loc: Locator) => loc.first().evaluate((e) =>
+      Math.max(...getComputedStyle(e).transitionDuration.split(",").map((d) => parseFloat(d) * (d.trim().endsWith("ms") ? 0.001 : 1))));
+    expect(await seconds(rail(page))).toBeLessThan(0.01);
+    expect(await seconds(page.locator("#admin-sidebar").getByText("A1 Family Admin", { exact: true }))).toBeLessThan(0.01); // a fading label
+    await page.mouse.move(36, 400);
+    await expect.poll(() => railState(page)).toBe("peek");
+    // Full width by the next frames: the normal 200 ms widening would still be under way at 150 ms.
+    await expect.poll(() => railWidth(page), { timeout: 150, intervals: [10] }).toBe(256);
+  });
 });
 
 for (const size of [{ width: 1024, height: 768 }, { width: 1180, height: 820 }]) {
@@ -188,6 +214,7 @@ for (const size of [{ width: 1024, height: 768 }, { width: 1180, height: 820 }])
       await openPage(page);
       // Press without focus or hover, as Safari on an iPad does (a tap there does not focus a button).
       const press = (sel: string) => page.locator(sel).evaluate((el: HTMLElement) => el.click());
+      await markDocument(page);
       for (const item of ITEMS) {
         expect(await railState(page)).toBe("collapsed");
         await press(`#admin-sidebar button[aria-label="${item.group}"]`);
@@ -196,6 +223,7 @@ for (const size of [{ width: 1024, height: 768 }, { width: 1180, height: 820 }])
         await openSection(page, "#admin-sidebar", item.href, press);
         await press(itemLink("#admin-sidebar", item.href));
         await expectOn(page, item.href, "#admin-sidebar");
+        await expectNoReload(page, item.href);
         await expect.poll(() => railState(page), `${item.href}: the rail closes after the move`).toBe("collapsed");
       }
       expect(errors).toEqual([]);
@@ -231,6 +259,7 @@ test.describe("Admin menu on a phone (drawer)", () => {
     const errors = watchConsole(page);
     await page.goto("/admin/dashboard");
     await expect(rail(page)).toBeHidden(); // no desktop rail on a phone
+    await markDocument(page);
     for (const item of ITEMS) {
       await page.locator('header button[aria-controls="admin-drawer"]').tap();
       await expect(page.locator("#admin-drawer")).toBeVisible();
@@ -239,6 +268,7 @@ test.describe("Admin menu on a phone (drawer)", () => {
       await page.waitForURL((u) => u.pathname === item.href);
       await expect(page.locator("#admin-drawer")).toHaveCount(0);
       await expectNoErrorPage(page);
+      await expectNoReload(page, item.href);
     }
     // Closing without choosing: the backdrop and Escape.
     await page.locator('header button[aria-controls="admin-drawer"]').tap();

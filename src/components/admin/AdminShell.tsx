@@ -188,6 +188,13 @@ export function AdminShell({ nav, user, logout, initialPinned = false, children 
     }
   };
 
+  const mouseArrived = () => {
+    mouseInside.current = true;
+    if (hoverBlocked.current) return;
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setHover(true), 90);
+  };
+
   return (
     <div className="min-h-dvh">
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
@@ -196,13 +203,10 @@ export function AdminShell({ nav, user, logout, initialPinned = false, children 
       <aside aria-label="Sidebar" className="hidden lg:block"
         // Mouse only: touch screens have no hover. A short delay on the way in stops a mouse that merely crosses the rail
         // from flashing it open; a short one on the way out stops flicker between items.
-        onPointerEnter={(e) => {
-          if (e.pointerType !== "mouse") return;
-          mouseInside.current = true;
-          if (hoverBlocked.current) return;
-          if (hoverTimer.current) clearTimeout(hoverTimer.current);
-          hoverTimer.current = setTimeout(() => setHover(true), 90);
-        }}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") mouseArrived(); }}
+        // The page can load with the mouse already resting on the rail (a refresh), and then no "enter" ever comes:
+        // the first move counts as one.
+        onPointerMove={(e) => { if (e.pointerType === "mouse" && !mouseInside.current) mouseArrived(); }}
         onPointerLeave={(e) => {
           if (e.pointerType !== "mouse") return;
           mouseInside.current = false;
