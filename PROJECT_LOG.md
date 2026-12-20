@@ -636,8 +636,8 @@ Branch `claude/admin-sidebar-navigation`, from `main` at `bc4afcc`. **Status of 
 - Before the fix (scratch probes on the old build): desktop mouse 22/22 pages and phone drawer 22/22 worked; touch at 1024 and 1180 px without focus or hover reached no page beyond the dashboard and account (FAIL); on desktop a clicked link held the rail open at 256 px after the mouse left (FAIL).
 - After the fix: `tests/e2e/admin-nav.spec.ts` 13/13 passed in repeated runs; the "tap elsewhere closes it" test 40/40 in a loop (an earlier flake was Playwright's virtual mouse resting at (0,0) over the rail, so the touch tests park it away first).
 - `npx eslint .` clean, `npx tsc --noEmit` clean, Vitest 22 files / 238 tests passed, `node scripts/check-sql.mjs`: 427 statements, no schema errors.
-- Full e2e suite on the production build: FULL_E2E_RESULT
-- Integration tests: INTEGRATION_RESULT
+- Full e2e suite on the production build: 260 passed, 0 failed, 0 skipped (9.6 min, Chromium, workers 1, no retries), the new admin-nav tests included.
+- Integration tests: 5 files, 30 tests passed (local PostgreSQL 16).
 
 ### Not done, on purpose, and limits
 
