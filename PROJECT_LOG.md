@@ -640,6 +640,8 @@ Branch `claude/admin-sidebar-navigation`, from `main` at `bc4afcc`. **Status of 
 - `npx eslint .` clean, `npx tsc --noEmit` clean, Vitest 22 files / 238 tests passed, `node scripts/check-sql.mjs`: 427 statements, no schema errors.
 - Full e2e suite on the production build: 260 passed, 0 failed, 0 skipped (9.6 min, Chromium, workers 1, no retries), the new admin-nav tests included. On the final build (with the first-move fix): 261 passed, 0 failed, 0 skipped (9.6 min; the one extra is the reduced-motion test).
 - Integration tests: 5 files, 30 tests passed (local PostgreSQL 16).
+- Back and forward were then added to the no-reload check (the mark is set after the refresh, then must survive a sidebar move, back and forward): `admin-nav.spec.ts` 14/14 twice more.
+- What the rest of the suite covers for the admin (so it is clear what was not re-tested by hand): `admin-flow.spec.ts` (first sign-in with MFA and password change, sign-in with a code, every admin page renders, recording a manual sale with server-side totals, recovery codes, log out ends the session) and `security.spec.ts` (signed-out redirects and 401s, CSRF, headers, no public sign-up, staff refused admin-only pages, an upload whose content does not match its type is refused, audit export refused to staff, account lock-out). **Not covered by any test this round:** a successful photo upload, saving the settings page, and editing or deleting records other than a sale.
 
 ### Not done, on purpose, and limits
 

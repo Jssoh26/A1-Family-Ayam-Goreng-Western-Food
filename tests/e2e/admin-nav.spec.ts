@@ -154,15 +154,19 @@ test.describe("Admin sidebar: desktop with a mouse", () => {
     await expectOn(page, "/admin/reviews/google", "#admin-sidebar"); // not "Reviews" as well
     await page.reload();
     await expectOn(page, "/admin/reviews/google", "#admin-sidebar");
+    await markDocument(page); // from here on, every move must stay inside the app
     await page.mouse.move(36, 300);
     await expect.poll(() => railState(page)).toBe("peek");
     await openSection(page, "#admin-sidebar", "/admin/menu/categories", (sel) => page.locator(sel).click());
     await page.locator('#admin-sidebar a[href="/admin/menu/categories"]').click();
     await expectOn(page, "/admin/menu/categories", "#admin-sidebar");
+    await expectNoReload(page, "/admin/menu/categories");
     await page.goBack();
     await expectOn(page, "/admin/reviews/google", "#admin-sidebar");
+    await expectNoReload(page, "back");
     await page.goForward();
     await expectOn(page, "/admin/menu/categories", "#admin-sidebar");
+    await expectNoReload(page, "forward");
     // A page below an item lights that item.
     for (const [deep, item] of [["/admin/content/journey", "/admin/content"], ["/admin/expenses/categories", "/admin/expenses"], ["/admin/promotions/redeem", "/admin/promotions"]]) {
       await page.goto(deep);
