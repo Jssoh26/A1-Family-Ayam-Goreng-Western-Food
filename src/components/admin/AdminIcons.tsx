@@ -18,8 +18,12 @@ export function NavGlyph({ name, className = "size-5" }: { name: NavIcon; classN
 export const ChevronIcon = ({ className = "size-4" }: { className?: string }) => (
   <svg {...base} className={className}><path d="m7 9.500 5 5 5-5" /></svg>
 );
-export const PinIcon = ({ className = "size-4" }: { className?: string }) => (
-  <svg {...base} className={className}><path d="M9 4h6l-1 5 3 3v1.500H7V12l3-3-1-5zM12 13.500V20" /></svg>
+/** A panel with its left column, and an arrow saying what pressing it does: open (pointing out) or collapse (pointing in). */
+export const SidebarToggleIcon = ({ open, className = "size-5" }: { open: boolean; className?: string }) => (
+  <svg {...base} className={className}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M9 4.500v15" />
+    <path d={open ? "m15.500 9.500-2.500 2.500 2.500 2.500" : "m13 9.500 2.500 2.500-2.500 2.500"} />
+  </svg>
 );
 export const SignOutIcon = ({ className = "size-4" }: { className?: string }) => (
   <svg {...base} className={className}><path d="M9 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h3M16 8l4 4-4 4M20 12H10" /></svg>

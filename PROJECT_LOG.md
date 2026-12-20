@@ -603,3 +603,49 @@ Branch `claude/nav-menu-animation-parity`, three commits beyond `e2fd99b` (the w
 1. **Check your computer's setting.** Windows 11: Settings, Accessibility, Visual effects, turn **Animation effects** on. Mac: System Settings, Accessibility, Display, turn **Reduce motion** off. Then reload the site. If it still looks still with the setting on, send a short screen recording of the page and the browser name, and say which computer.
 2. Look at the branch on a real iPhone, an Android phone and a tablet, and in Safari and Firefox, before relying on it.
 3. Deploy only when ready: merging to `main` triggers Vercel. No SQL is needed.
+
+## 2026-12-20: Admin sidebar: a collapse / keep-open button, touch screens can navigate again, the rail no longer sticks open
+
+Branch `claude/admin-sidebar-navigation`, from `main` at `bc4afcc`. **Status of the entry above:** released to the live site on 15 Dec 2026 with the owner's go-ahead (`main` = `bc4afcc`; Vercel's production build succeeded; a read-only check of the live site in Chromium at four screen sizes passed 48 of 48). Admin interface only: no SQL, no dependency, no route, no permission, no server action and no environment variable changed.
+
+### What the owner reported, and what was found
+
+- **"I am unable to navigate to the different tabs/pages inside the admin dashboard."** Checked with the production build, a signed-in test admin and every one of the 22 sidebar items, before changing anything:
+  - Desktop Chrome with a mouse (1366 × 768): 22 of 22 items opened the right page with the right item lit. The phone drawer (390 × 844): 22 of 22.
+  - **Touch screens 1024 px wide or more (a tablet held sideways): no page could be reached except the dashboard and the account page.** At that width the sidebar is the collapsed icon rail, which opened only on mouse hover, on focus, or when pinned. A tap is not hover, and Safari (every browser on an iPad uses Safari's engine) does not focus a button on a tap, so tapping a group icon toggled a section nobody could see: the rail stayed 72 px wide and the links stayed `inert`. The pin button that could have kept it open was itself hidden and unclickable while the rail was collapsed. Reproduced with a click that gives no focus and no hover (what Safari does) at 1024 × 768 and 1180 × 820: fails before, passes after.
+  - **Desktop: after clicking a link in the hover-opened rail and moving the mouse back onto the page, the rail stayed open over the page** (256 px), because Chrome focuses a clicked link and any focus held the rail open.
+  - Which device and browser the owner uses is not known, so it is not certain that the tablet problem is the one they met; the report asks.
+- The other parts of navigation were sound and were left alone: every item points at an existing page, routes and layouts are correct, the active item is the most specific match, and the server checks permission on every page.
+
+### What changed (`src/components/admin/AdminShell.tsx`, `AdminIcons.tsx`)
+
+- **A collapse / keep-open button at the top of the sidebar, under the logo**, visible and usable in both states (label "Keep sidebar open" or "Collapse sidebar", tooltip, hover highlight, `aria-expanded`, `type="button"`, never navigates). Its icon stays in the icon column, so the rail opening under the mouse never moves it away. It replaces the old pin button at the bottom (same cookie `a1_admin_nav=pinned`, so the server still renders the right width with no flash, and an existing "pinned" choice carries over).
+- **Kept open:** full labels, the page narrows to make room (left padding 288 px). **Collapsed:** a 72 px icon rail, the page uses the width (104 px), the current page's group icon is highlighted.
+- **Hover (mouse only):** resting on the collapsed rail opens it over the page after 90 ms (a mouse that merely crosses it does not flash it open) and leaving closes it after 160 ms (no flicker between items). Pressing "Keep sidebar open" while it is open only because of hover keeps it open. Pressing "Collapse sidebar" with the mouse still on it collapses at once and stays collapsed until the mouse has left once.
+- **Touch (no hover):** a tap on a group icon of the collapsed rail opens the rail over the page with that group open; choosing a page, a tap elsewhere or Escape closes it. Decided by "the rail was collapsed when pressed", not by pointer type, so it works however the browser reports the tap.
+- **Keyboard:** only keyboard focus (`:focus-visible`) opens the collapsed rail, so a clicked link no longer holds it open after the page changes.
+- Unchanged: the grouping, items, permission filtering, active-item rule, phone drawer, sign-out, styles and colours.
+
+### Tests added
+
+- `tests/e2e/admin-nav.spec.ts` (new, 13 tests): every item pressed from the collapsed rail opened by the mouse (and the rail closes when the mouse leaves), with the sidebar kept open, and on touch screens 1024 × 768 and 1180 × 820 by clicks with no focus and no hover; the phone drawer for every item (it closes after each); the button (never navigates, remembered, no flash after reload, wins over hover, collapses under the mouse); direct addresses, refresh, back and forward and pages below an item keep the right item lit; the keyboard; signed out goes to sign-in; staff see only their items, each works, and a hidden page's address is still refused by the server. Each item checks its URL, its heading, exactly one lit item and no console error.
+- A test-only finding: the test browser keeps a virtual mouse at the top-left corner, over the rail, and Chromium "hovers" it there while the page lays out. In the touch tests that opened the rail by hover and made "tap elsewhere closes it" fail in about 1 run in 6; the touch tests now park the mouse away (40 of 40 pass). A tablet has no mouse; the site code was not changed for this.
+
+### Verification (build container: Chromium only, PostgreSQL 16 locally, production build)
+
+- Before the fix (scratch probes on the old build): desktop mouse 22/22 pages and phone drawer 22/22 worked; touch at 1024 and 1180 px without focus or hover reached no page beyond the dashboard and account (FAIL); on desktop a clicked link held the rail open at 256 px after the mouse left (FAIL).
+- After the fix: `tests/e2e/admin-nav.spec.ts` 13/13 passed in repeated runs; the "tap elsewhere closes it" test 40/40 in a loop (an earlier flake was Playwright's virtual mouse resting at (0,0) over the rail, so the touch tests park it away first).
+- `npx eslint .` clean, `npx tsc --noEmit` clean, Vitest 22 files / 238 tests passed, `node scripts/check-sql.mjs`: 427 statements, no schema errors.
+- Full e2e suite on the production build: FULL_E2E_RESULT
+- Integration tests: INTEGRATION_RESULT
+
+### Not done, on purpose, and limits
+
+- Not tested on a real iPad, in Safari or in Firefox: the "click without focus or hover" test stands in for Safari's tap. The live admin was not tested (no credentials, and it holds real data).
+- The rail opens over the page on hover or tap rather than pushing it, so the page does not jump; "Keep sidebar open" is the way to have it beside the page.
+- Tablets held upright (under 1024 px) keep the drawer, as before.
+
+### Owner actions
+
+1. Say which device and browser you use for the admin (for example "iPad, Safari" or "Windows laptop, Chrome"), so the fix can be confirmed against what you saw.
+2. Deploy only when ready: merging to `main` triggers Vercel. No SQL is needed.

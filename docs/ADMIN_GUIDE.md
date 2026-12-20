@@ -140,8 +140,9 @@ Open each outlet, confirm or correct the details and opening hours, add the Goog
 ## Finding your way around (sidebar)
 
 - The left sidebar is grouped: **Overview**, **Money**, **Menu & food**, **Business**, **Website** and **System**. Click a group to open or close it; the page you are on keeps its group open and highlighted.
-- On a computer it rests as a narrow icon strip so pages get the full width. It opens when you hover it or tab into it. The pin button at the bottom keeps it open (the choice is remembered in this browser).
-- On a phone or tablet, tap **Menu** at the top to open the sidebar as a drawer; tap outside it or press Esc to close.
+- On a computer (and a tablet held sideways, 1024 px wide or more) the button at the top of the sidebar, under the logo, switches between **Keep sidebar open** (full labels; the page narrows to make room) and **Collapse sidebar** (a narrow icon strip; the page gets the full width). The choice is remembered in this browser.
+- While it is collapsed: with a mouse, resting on the strip opens it over the page and moving away closes it again; with the keyboard, tabbing into it opens it; on a touch screen, tap a group icon to open it, then tap a page (it closes after you choose, or when you tap elsewhere or press Esc). The current page's group icon stays highlighted in yellow.
+- On a phone or a tablet held upright, tap **Menu** at the top to open the sidebar as a drawer; it closes when you choose a page, tap outside it or press Esc.
 - You only see the links your role is allowed to use. Hiding a link is a convenience: the server checks permission on every page and action regardless.
 
 ## Users, audit log, security
