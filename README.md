@@ -9,11 +9,13 @@ One Next.js application that serves:
 
 Both halves share one PostgreSQL database (Supabase in production) through a single server-side data layer. The browser never talks to the database directly.
 
-**New here, or a future Claude session?** Read [`PROJECT_LOG.md`](PROJECT_LOG.md) first. It records what was built, every decision taken, what is verified and what is still waiting for the owner.
+**New here, or a future Claude session?** Read [`handover.md`](handover.md) first: the current state, decisions, failed attempts, test results and open issues. Then [`PROJECT_LOG.md`](PROJECT_LOG.md), the history of every round.
 
 | Document | What it covers |
 |---|---|
-| [`PROJECT_LOG.md`](PROJECT_LOG.md) | Handoff log: history, decisions, current state, open items |
+| [`handover.md`](handover.md) | Where the project stands now. Kept up to date with every piece of work |
+| [`PROJECT_LOG.md`](PROJECT_LOG.md) | The log: history, decisions, every round's entry |
+| [`docs/MOTION.md`](docs/MOTION.md) | Every animation and the 3D burger: why it is there, how it works, how to add one |
 | [`SECURITY.md`](SECURITY.md) | Security model, controls, known limitations |
 | [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Tables, invariants, triggers, roles |
 | [`docs/ADMIN_GUIDE.md`](docs/ADMIN_GUIDE.md) | How the owner and staff use the admin; financial definitions |
@@ -29,7 +31,7 @@ Both halves share one PostgreSQL database (Supabase in production) through a sin
 - Anthropic Claude (server-side only) reads receipts. A human must review and approve every extraction.
 - Testing: Vitest (unit and DB integration) and Playwright (end-to-end and security).
 
-Dependencies are deliberately few: `@anthropic-ai/sdk`, `@node-rs/argon2`, `exceljs` (Excel export), `postgres`, `zod`, `server-only`. Charts are hand-written SVG.
+Dependencies are deliberately few: `@anthropic-ai/sdk`, `@node-rs/argon2`, `exceljs` (Excel export), `postgres`, `zod`, `server-only`, `leaflet` (outlet map), and for the 3D burger on the home page `three`, `@react-three/fiber`, `@react-three/drei`, `gsap` and `@gsap/react`. Charts are hand-written SVG.
 
 ## Quick start (local)
 
@@ -99,13 +101,13 @@ The integration and e2e tests create users and records. They refuse to run again
 
 ```
 src/
-  app/(site)/        public pages (Server Components; data from src/lib/public-data.ts)
+  app/[lang]/        public pages in four languages (Server Components; data from src/lib/public-data.ts)
   app/admin/(auth)/  login, MFA, password reset/invite, forced password change, MFA enrolment
   app/admin/(panel)/ admin modules; each has page.tsx + actions.ts (Server Actions)
   app/api/admin/     uploads, document files, AI extraction, CSV/XLSX export (all permission-checked)
   app/api/events     consented, anonymous analytics events
   app/api/cron/      retention clean-up (Bearer CRON_SECRET)
-  components/        ui/ (shared primitives), site/ (public), admin/ (admin)
+  components/        ui/ (shared primitives), site/ (public; the 3D burger is in site/burger3d/), admin/ (admin)
   lib/               data access, auth, finance, promotions, AI, storage, validation
   proxy.ts           CSP nonce + optimistic /admin redirect (not a security boundary)
 supabase/migrations/ SQL migrations (schema, RLS, triggers, reference data)

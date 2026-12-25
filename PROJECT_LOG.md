@@ -653,3 +653,31 @@ Branch `claude/admin-sidebar-navigation`, from `main` at `bc4afcc`. **Status of 
 
 1. Say which device and browser you use for the admin (for example "iPad, Safari" or "Windows laptop, Chrome"), so the fix can be confirmed against what you saw.
 2. Deploy only when ready: merging to `main` triggers Vercel. No SQL is needed.
+
+## 2026-12-25: Visual enhancement, a 3D burger, one motion setting, privacy and policies, and the handover file
+
+Branch `claude/premium-motion-3d-policies`, from `main` at `194634c`. **Status of the entry above:** released to the live site on 21 Dec 2026 with the owner's go-ahead (`main` = `194634c`). **This entry is not live** until the owner approves it. No SQL and no new environment variable. Five packages the owner asked for were added (`gsap`, `@gsap/react`, `three`, `@react-three/fiber`, `@react-three/drei`, plus `@types/three` for development).
+
+**From this round on, [`handover.md`](handover.md) is the first file to read** (a permanent requirement of the owner): goals, everything done with its files and tests, failed attempts, decisions with their trade-offs, the analysis of the owner's five videos, the legal status, test results, open issues and next steps. This entry is only the summary.
+
+### What changed
+
+- **Look, without a redesign.** Header, content and footer share two edges at every width; empty bands removed; page headers, empty lists and dishes without a photo look the same everywhere; two dishes to a row on phones; a new footer. The first phone screen holds picture, headline, text and both buttons at the height a phone's browser really leaves.
+- **One "Motion & 3D" setting**, on by default, in the footer, remembered, the same on every page and language, applied before the first paint. Without a choice the device's "reduce motion" setting is respected.
+- **The hero burger is a real 3D object** in the same cartoon style (`src/components/site/burger3d/`). It loads after the page, draws only when something moves and can be seen, and the drawing stays as the fallback.
+- **Small interactions**: cards and main buttons lean towards the mouse, a warm lamp over Our Journey, page outlines instead of a spinner, help while the contact form is filled in.
+- **Privacy**: the policy, terms and notices describe what the site really does; enquiries and voucher codes are now deleted when the policy says so (`src/lib/retention.ts`); the answer about statistics can be changed at any time, and the question no longer covers the first screen. `docs/PRIVACY_GUIDE.md` is new, for the owner and staff.
+- **Accessibility**: 0 findings of axe-core on 15 public and 17 admin pages at two sizes; readable small red text; the site can be read, and the contact form sent, without JavaScript.
+- **Older faults found and fixed on the way**: the promised deletions did not happen; a button on the outlet map was ignored while the map was zooming; the Instagram post pushed the page when it arrived; nothing happened on screen for up to 2.6 s after choosing a dish on a slow connection.
+
+### Verification (build container: Chromium only, PostgreSQL 16 locally, production build, code of `a194961`)
+
+Build, lint and types clean; unit 309 of 309; integration 33 of 33; SQL check 428 statements without errors; browser tests 350 of 350 (261 before). Home page as fast as the live version up to the moment it can be read and used; the 3D part (220 KB) follows afterwards. Details, speed table and limits in `handover.md`, section 9.
+
+**Not covered:** Safari, Firefox, real phones, a real graphics chip, and the live admin.
+
+### Owner actions
+
+1. Set a public e-mail address for privacy questions (Admin → Settings). The law asks for one.
+2. Decide about the release.
+3. Everything else is listed in order in `handover.md`, section 11.

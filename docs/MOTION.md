@@ -140,7 +140,7 @@ The drawing builds itself with the first paint, as before. About half a second a
 - **Frames only when something moves and can be seen** (`frameloop: "demand"`): every GSAP tween calls `invalidate()`, except while an `IntersectionObserver` says that the burger is off the screen. No `useFrame` animation that runs on its own.
 - **Its graphics programs are made first, in the background** (`compileAsync`; the loop is "never" until they are done). Left to the first frame, three.js asks for the result of each program and the whole page stands still until it is there. A test plays a browser that needs 400 ms per program and fails if anything is asked too early.
 - **Who may see it:** motion on, WebGL 2 with a graphics chip, no data saver, more than 2 GB of memory where the browser says. If more than half of the greeting's frames take over 90 ms, or the browser takes the graphics context away, the drawing comes back for the rest of the visit.
-- **What it costs:** one download of about 219 KB compressed (three.js, React Three Fiber, GSAP), asked for after the page has loaded and the drawing has finished. Under 80,000 triangles with outlines. Nothing on other pages. On a phone slowed four times it arrives about 3.3 seconds in, in pieces of work of at most about 150 ms; the numbers are in `handover.md`, section 9.
+- **What it costs:** one download of about 219 KB compressed (three.js, React Three Fiber, GSAP), asked for after the page has loaded and the drawing has finished. Under 80,000 triangles with outlines. Nothing on other pages. On a phone slowed four times it arrives about 3.3 seconds in, in pieces of work of about 150 ms; the numbers are in `handover.md`, section 9.
 
 ## Logo and menu-tab jumps
 

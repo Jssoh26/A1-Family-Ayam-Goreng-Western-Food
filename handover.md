@@ -13,7 +13,7 @@
 | **Name** | A1 Family Ayam Goreng & Western Food: website and admin platform |
 | **Purpose** | Show customers the menu, outlets, story and promotions of a Singapore coffeeshop Western food stall, and give the owner one private place to run the menu, sales, expenses, documents, content and enquiries |
 | **Live site** | https://a1-family.vercel.app |
-| **Status** | Live. Round 6 (this document's first entry) is being built on the branch `claude/premium-motion-3d-policies` and is not live |
+| **Status** | Live at commit `194634c` (21 December 2026). Round 6 (this document's first entry) is finished and tested on the branch `claude/premium-motion-3d-policies`. It is **not live** until the owner says so. It needs no SQL and no new environment variable |
 
 **Architecture.** One Next.js 16 app (App Router, React 19, TypeScript, Tailwind CSS 4) serves both the public site and `/admin`. Browsers never talk to the database: every read and write goes through server code that connects to PostgreSQL (Supabase) as a restricted role with row-level security. Vercel hosts it and publishes the `main` branch automatically.
 
@@ -74,6 +74,8 @@ The owner's brief for this round, "Visual enhancement, 3D experience, applicatio
 | 25 Dec | **Accessibility check of every public page and 17 admin pages** (axe-core 4.14, laptop and phone size), and the contrast of all public text measured against the real pixels behind it. Fixed: small red text and small red labels use a deeper tone of the same red (`chili-deep`, 4.6:1 or better on every light background; it was 3.0 to 4.3), the pins' green is a touch deeper, the language button and the voucher button are named after what they show, admin tables can be scrolled with the arrow keys and have names, an empty table heading and two short links in the admin | `globals.css` (token), `SectionHeading` and others, `OutletStatus`, `LanguageSelector`, `CopyCode`, `admin/Page.tsx`, `DataTable`, `Charts`, `PopularityPanel` | Yes: both checks repeated with 0 findings; 17 unit tests (`contrast.test.ts`) |
 | 25 Dec | Narrow phones (320 to 380 px): the small "new tab" arrow stays with the last word of its link, and the motto in the footer keeps to two lines | `ExternalLabel` in `Icons.tsx`, `SiteFooter`, `JourneyTimeline` | Yes: 1 browser test |
 | 25 Dec | **The site can be read without JavaScript**, and the contact form can be sent. Before, such a visitor saw the loading outline for ever (known since an earlier round) | `WITHOUT_SCRIPT` in `app/layout.tsx`, `@layer no-script` in `globals.css` | Yes: 6 browser tests |
+| 25 Dec | **The 3D burger no longer holds up a phone.** Its graphics programs are made in the background before the first frame (before, the page stood still until they were done), and it stops drawing the moment it has left the screen. Found while comparing the speed of the final build with the live site | `burger3d/BurgerScene.tsx` | Yes: 2 browser tests that fail on the code before; numbers in section 9 |
+| 25 Dec | **The Instagram post no longer pushes the page when it arrives** (older than this round). The room kept for it was a fixed guess; it now follows Instagram's own rule, 1.25 × the width + 208 px, measured at six widths | `InstagramEmbed` (the four guesses in `InstagramFeed` and `InstagramPost` are gone) | Yes: 1 browser test that fails on the code before; page shift while scrolling on a slow phone 0, on the live site 0.05 to 0.15 |
 | 25 Dec | Tests for the shared page edges: logo, page title and footer start on one line, and the menu button and "Back to top" end on one line | `tests/e2e/layout.spec.ts` (new) | 5 widths, 6 pages each |
 
 Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar (commit `194634c`), was released on 21 December 2026.
@@ -92,7 +94,9 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | 4 | The hero's drawn burger becomes a real 3D burger in the same cartoon style: it turns towards the pointer and opens as you scroll | **done** |
 | 5 | Small interactions: tilting dish cards, magnetic main buttons, warm light on the Journey band, page skeletons, help while filling in the contact form | **done** |
 | 6 | Privacy: enquiry clean-up that matches the policy, a control to change the analytics choice, updated policy pages | **done** |
-| 7 | Full test run, pictures at every size, documents finished | planned |
+| 7 | Full test run, pictures at every size, documents finished | **done** (results in section 9) |
+
+Nothing is half finished. What is left needs the owner (sections 10 and 11).
 
 ### Risks found before starting, and how they are handled
 
@@ -114,6 +118,9 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | 25 Dec | 3D burger, first try: its download started while the drawing was still building itself, which could make the drawing stutter on slow phones | It now waits until the drawing has finished, and builds its shapes in small steps |
 | 25 Dec | 3D burger, tests: three of the first twelve failed | The tests took the short pause before the greeting for the burger being at rest. Corrected in the tests |
 | 25 Dec | "Both hero buttons fit the first screen" was checked at 390×844 | That is the phone's full height. With Safari's bars, 664 px are left, and the main button was cut in half. Check phones at the height the browser leaves: 390×664, 360×640, 430×739, 412×785. On the two smallest screens (375×548, 320×568) the button still needs a short scroll; the headline and picture are there |
+| 25 Dec | Final full run, first pass: 4 of 347 browser tests failed (one of them only when it ran a second time). All four were faults of the tests; the site was right in each case | (1) "A main button still goes where it says": the test aimed while the button's entrance was still waiting its turn on a busy computer, 24 px too low; 8 of 40 clicks missed. It now waits for the entrance. (2) "The page keeps its place" when motion is switched off: first explanation (the page was still gliding) was only half of it, the corrected test failed 16 times out of 16. The question about statistics arrives with the first scroll and the footer makes room for it. The test now answers the question first. (3) "The notice never covers the footer" measured the loading outline instead of the page. (4) "The burger looks towards the mouse" failed every second time even alone: the helper that waits for "at rest" looked twice within one frame. After the corrections each was repeated 8 to 24 times under load without a failure |
+| 25 Dec | On a phone slowed four times the 3D burger seemed to block the page for half a second, waiting for its graphics programs | Mostly a wrong first explanation: 400 of those 460 ms are the test computer copying every finished 3D frame by hand, because it has no graphics chip. But looking for it showed two real things, both fixed: the programs were asked for before they were ready, and the burger went on drawing after it had left the screen |
+| 25 Dec | `compileAsync` of three.js wrote "extension not supported" into the visitor's console on browsers that cannot tell when a program is ready | Harmless, so it is filtered like the message about its clock (`NOT_FOR_VISITORS`). Everything else three.js says still gets through |
 | 25 Dec | First version of the no-JavaScript styles did nothing | Tailwind hides `[hidden]` with `!important` inside a layer, and among important rules the EARLIEST layer wins, even over rules outside any layer. The new rules sit in `@layer no-script`, declared before Tailwind |
 | 25 Dec | Test "a message can still be sent" (without JavaScript) hung, then failed when two copies ran at once | Two faults in the test, none in the form: Playwright cannot follow a smooth scroll with scripts off (the window is now tall enough), and its clean-up deleted the other copy's message (it now deletes only its own) |
 | 25 Dec | Test of "Show both outlets" failed | A real fault, found by a fast click: Leaflet ignores a new view during its quarter-second zoom. `show()` in `OutletMap` now keeps the last request |
@@ -303,16 +310,53 @@ The first column follows the excerpts above. A lawyer has not confirmed it.
 
 **Not covered by the browser tests:** Safari and Firefox, real phones, real graphics chips. The test browser draws 3D in software.
 
+### Final results (25 December 2026, code of commit `a194961`)
+
+Run on the final build, unless a line says otherwise; the pictures were taken along the way. An earlier full run, before the last corrections, is described in section 5.
+
+| Check | Result |
+|---|---|
+| Production build | Passed |
+| Lint, types | Passed, no messages |
+| Unit tests | 309 of 309 (29 files) |
+| Database (integration) tests | 33 of 33 (6 files) |
+| SQL check | 428 statements, no errors |
+| Browser tests | **350 of 350** (16 files, Chromium). All 261 from before this round are among them; three were adjusted to this round's changes (the larger burger, its 3D greeting, a centred first screen) and one got a more honest name |
+| Accessibility rules (axe-core 4.14, WCAG 2.2 A and AA plus its good-practice rules) | 0 findings on 15 public and 17 admin pages, each at 1366 and 390 px |
+| Contrast of public text against the real pixels behind it | 1,407 pieces of text on a laptop, 1,580 on a phone: all readable (4.5:1, large text 3:1) except the map's own credit line, 4.2:1 where it lies over the map. Measured on commit `b68a370`; no colour changed after it |
+| Secrets | None of the server's secret values or key names in the 103 files a browser can download, nor in anything added this round. No source maps |
+| Closed doors | Admin pages without signing in lead to the sign-in page; the export and the clean-up job answer 401. Security headers and the strict script policy are on every page |
+| `npm audit` | 3 known findings, the same as before the round (section 10) |
+| Looked at, in pictures | Home at 320, 390, 430, 1366 and 1920 px, and its end at 360 and 768 too; Our Story, outlets and contact at 320 and 1920; menu at 390; promotions and reviews at 320; contact in all four languages; the changed admin pages; four pages without JavaScript |
+
+**Speed, home page, against the live version** (both builds on one computer, taking turns; middle value and, in brackets, lowest to highest):
+
+| | Live (`194634c`) | This round |
+|---|---|---|
+| Laptop: first paint | 164 ms (120 to 208) | 176 ms (164 to 200) |
+| Laptop: largest text or picture | 208 ms (164 to 476) | 176 ms (164 to 200) |
+| Phone slowed four times: first paint | 268 ms (248 to 312) | 288 ms (256 to 368) |
+| Phone slowed four times: largest text or picture | 748 ms (716 to 824) | 720 ms (360 to 756) |
+| Page moves by itself while loading | 0 | 0 |
+| Page moves by itself while a phone scrolls to the end | 0.05 to 0.15 | **0** |
+| Code downloaded | 169 KB | 170 KB, and 220 KB more for the 3D burger once the page is there (home page only) |
+| Slowed phone: time the page could not answer a tap, all moments together | 156 ms (142 to 346) | 498 ms (403 to 528). Without 3D it is about the same as live (200 against 250 ms in the run that compared the two). The extra comes about 3.3 seconds in, in pieces of about 150 ms, and most of it is this computer copying 3D frames by hand because it has no graphics chip |
+| Slowed phone: slow frames while scrolling | 4 % in the first screen, 3 % after it | 11 % while the 3D burger is in sight (43 % before the last corrections), 3 % after it |
+
+The menu and contact pages load as before (162 and 162 KB of code on the live site, 164 and 165 KB now). Times from a test computer are good for comparing, not as a promise for a visitor's phone.
+
 ### How to run everything
 
-See `PROJECT_LOG.md` section 5 for the setup. The browser tests can run as three groups at the same time against one server, each with its own `--output` folder:
+See `PROJECT_LOG.md` section 5 for the setup. Quick checks: `npx tsc --noEmit`, `npx eslint .`, `npm test`. With a local database: `npm run test:integration`, `node scripts/check-sql.mjs`.
 
-1. `admin-flow admin-nav security public responsive`
-2. `header hero logo-home parity burger3d`
-3. `menu-tabs motion motion-switch interactions`
-4. `privacy layout` (quick; fit beside any of them)
+The browser tests need a fresh `npm run build`. One after another their parts add up to about 15 minutes. In four rounds, each with parts that run at the same time against one server (each part with its own `--output` folder), they take about 8:
 
-Stop and restart the server after a new build; the tests reuse a running one without checking its age.
+1. `responsive`, `privacy public`, `security interactions`
+2. `admin-flow admin-nav`, `motion-switch`, `header parity`
+3. `hero`, `logo-home`, and `menu-tabs --fully-parallel` in two halves (`--shard=1/2`, `--shard=2/2`)
+4. `e2e/motion.spec --fully-parallel` in two halves, `layout`; then `burger3d` by itself, because the test browser draws 3D with the processor
+
+Stop and restart the server after a new build; the tests reuse a running one without checking its age. A test that fails only sometimes has a reason: every one found so far measured before the page had come to rest.
 
 ## 10. Outstanding issues
 
@@ -323,6 +367,11 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 | Medium | Chinese, Malay and Tamil wording has not been reviewed by fluent speakers | Owner |
 | Medium | Legal pages have not been reviewed by a lawyer. The questions to ask are in section 8, last row of "by how binding it is" | Owner |
 | Medium | Data protection terms with the service providers (Vercel, Supabase, and Resend, Cloudflare, Anthropic if in use) cannot be checked from the code | Owner |
+| Medium | The 3D burger has never been seen on a real phone or a real graphics chip (the test browser draws it with the processor). After the release, open the home page on an iPhone and on an older Android phone. On a phone that is too slow the drawing stays, or comes back by itself | Owner, then developer |
+| Medium | The deletions promised in the Privacy Policy (enquiries after 2 years, voucher codes 12 months after a promotion) are done by a daily job that runs only if `CRON_SECRET` is set in Vercel. It was one of the three values copied when the site was first set up, but that cannot be seen from the code: Vercel → the project → Settings → Environment Variables | Owner |
+| Low | `npm audit` lists 3 known weaknesses (2 high, 1 moderate) inside `exceljs`: in `unzipper`, which it uses only to read Excel files, and in functions of `uuid` that it does not use. The site only writes Excel files (the admin's export), so neither can be reached. The only automatic "fix" is a step back to a version of January 2019, so do not run `npm audit fix --force`; update `exceljs` when a new version comes out | Developer |
+| Low | The button that copies a voucher code says nothing if the browser refuses to copy, as some browsers inside other apps do. The code stays readable beside it | Developer |
+| Low | On the two smallest screens (375×548 and 320×568) both hero buttons need a short scroll. Accepted: the headline and the picture are there | |
 | Low | Staff sign-in records have no automatic clean-up. They are protected from deletion on purpose; a retention rule needs a decision | Owner and developer |
 | Low | Documents store a "keep until" date, but nothing deletes them when it passes | Developer |
 | Low | Found on 25 Dec, older than this round: the proxy names a language for admin pages too, so the root layout gives them `data-site` and smooth scrolling, which were meant for public pages only. Nothing is broken by it and the admin has always run that way, so it was left alone; only the comments were corrected | Developer |
@@ -330,11 +379,16 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 
 ## 11. Next steps
 
-1. Finish the plan in section 4, in order, updating this file after each step.
-2. Run every check in section 9 again and record the real results.
-3. Ask the owner for permission before moving `main`.
+1. **Owner:** set a public e-mail address for privacy questions (Admin → Settings → Public email). The law asks for one; it is the only high item in section 10.
+2. **Owner:** say whether round 6 may go live. Then move `main` forward to the branch (no SQL, no new environment variable) and check the live site at four screen sizes, as after every release.
+3. **Owner:** after the release, open the home page on a real iPhone and an older Android phone, and check that `CRON_SECRET` is set in Vercel (section 10).
+4. **Owner:** real photos and prices, first for the four home-page dishes that have none. This will do more for the site than any animation.
+5. **Owner:** have the Chinese, Malay and Tamil texts read by fluent speakers, and the legal pages by a lawyer (questions in section 8).
+6. **Developer:** the low items in section 10.
 
 ## 12. Last updated
+
+**25 December 2026 (end of round 6):** everything in the plan is done, tested and recorded (section 9). The last step compared the final build with the live site and found two things worth fixing: the 3D burger held up slow phones, and the Instagram post pushed the page. Both are fixed. Next: the owner's decision about the release, and the owner's items in sections 10 and 11.
 
 **25 December 2026 (late night):** step 6 (privacy) is finished and tested. Next: step 7, the full test run and a last look at every size and language.
 
