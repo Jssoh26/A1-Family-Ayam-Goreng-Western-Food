@@ -104,12 +104,14 @@ Notes:
 
 ## Outlets
 
-The two historical addresses are saved as **pending verification** and are **not shown on the website**:
+Two outlets are shown on the website, with the addresses and hours you confirmed in December 2026:
 
-- Blk 477 Tampines St 43 #01-192
-- Blk 406 Tampines St 41, Everyday Come Coffeeshop #01-06
+- Blk 477 Tampines Street 43 #01-192
+- 325 Ubi Avenue 1 #01-705
 
-Open each outlet, confirm or correct the details and opening hours, add the Google Maps link, tick **"Owner has confirmed these details"**, and set it to **Active**.
+One older address is saved as **pending verification** and is **not shown on the website**: Blk 406 Tampines St 41, Everyday Come Coffeeshop #01-06.
+
+To show another outlet: open it, confirm or correct the details and opening hours, add the Google Maps link, tick **"Owner has confirmed these details"**, and set it to **Active**.
 
 ## Promotions
 

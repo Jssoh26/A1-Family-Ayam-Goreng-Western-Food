@@ -1,6 +1,8 @@
 # PROJECT LOG: A1 Family website and admin platform
 
-> **Read this first.** This is the handoff record for anyone, human or AI assistant, continuing the project. It says what exists, why it was built that way, what has been verified, and what is still open. Append a dated entry at the bottom whenever you make significant changes.
+> **Read [`handover.md`](handover.md) first** (since 25 December 2026): it holds the current state, the open issues and the next steps. This file is the history: what was built in every round, why it was built that way, and what was verified at the time. Append a dated entry at the bottom whenever you make significant changes.
+>
+> Sections 1 to 8 were written on 10 December 2026. Where something has changed since, the line says so, or a later entry in section 9 does.
 
 ## 1. What this project is
 
@@ -23,11 +25,12 @@ The owner plans a **mobile app later**. Section 7 explains how to reuse this bac
 | Entity type | Partnership | **Subject to verification** (setting `business.entity_type`) |
 | Status | Live | ACRA |
 | Registered address | — | **Deliberately not published** |
-| Historical outlet 1 | Blk 477 Tampines St 43 #01-192 | **Unverified as current.** Seeded `pending_verification`, hidden publicly. |
+| Historical outlet 1 | Blk 477 Tampines St 43 #01-192 | At first unverified and hidden. **Since 11 Dec 2026: confirmed by the owner with its hours, and shown** (migration `20261211000002_outlets_hours.sql`). |
+| Outlet | 325 Ubi Ave 1 #01-705 | **Confirmed by the owner with its hours on 11 Dec 2026, and shown** (same migration). |
 | Historical outlet 2 | Blk 406 Tampines St 41, Everyday Come Coffeeshop #01-06 | **Unverified as current.** Seeded `pending_verification`, hidden publicly. |
 | Press | Tidbits (2019) https://tidbitsmag.com/western-food-stalls/ ; AHAT blog (8 Dec 2012) https://ahat247.wordpress.com/2012/12/08/a1-family-ayam-goreng-western-food-everyday-come-coffeeshop/ | Linked only; content not copied |
-| Social | Instagram https://www.instagram.com/a1_family_ayam_goreng/ ; Facebook https://www.facebook.com/a1familyayamgoreng477/ | Linked only; nothing scraped or embedded |
-| Menu | 31 items transcribed from the owner's two menu-board photos (`public/brand/menu-board-*.jpg`) | **Prices not entered.** The photos were not legible enough to read prices reliably. Items are published as "Ask at stall" with `needs_verification = true`. |
+| Social | Instagram https://www.instagram.com/a1_family_ayam_goreng/ ; Facebook https://www.facebook.com/a1familyayamgoreng477/ | Linked; nothing scraped. Since 11 Dec 2026 one chosen Instagram post is also shown through Instagram's official embed. |
+| Menu | 31 items transcribed from the owner's two menu-board photos (`public/brand/menu-board-*.jpg`) | **Prices not entered.** The photos were not legible enough to read prices reliably. Items are published as "Ask at stall" with `needs_verification = true`. Since 14 Dec 2026 there are 48 published dishes: 17 were added from the owner's dish photos (`docs/ASSETS.md`). |
 | Halal / food-safety certifications | none claimed | Do not claim any unless verified |
 | Reviews | none seeded | Never fabricate. Admins add genuine ones with a source link or permission note. |
 

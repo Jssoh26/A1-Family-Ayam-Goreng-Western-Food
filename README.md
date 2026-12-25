@@ -117,8 +117,8 @@ tests/               unit/, integration/, e2e/
 
 ## What is real vs. placeholder
 
-- **Menu**: 31 items transcribed from the owner's menu-board photos. They are published with **no prices** (shown as "Ask at stall") and flagged `needs_verification` until an admin enters real prices and costs. Food photos are not included. The two menu-board photos are the owner's own.
-- **Outlets**: the two historical addresses (Blk 477 Tampines St 43 #01-192, and Blk 406 Tampines St 41 Everyday Come Coffeeshop #01-06) are stored as `pending_verification` and are **not shown** publicly until the owner confirms which is current.
+- **Menu**: 48 published dishes: 31 transcribed from the owner's menu-board photos and 17 added from the owner's dish photos. The repository contains **no prices** for them (the site shows "Ask at stall") and flags them `needs_verification` until an admin enters real prices and costs. 24 dishes come with a photo from the owner's menu boards, labelled "Illustrative photo"; the others say "Photo coming soon". The two menu-board photos are the owner's own.
+- **Outlets**: Blk 477 Tampines Street 43 #01-192 and 325 Ubi Avenue 1 #01-705 are shown, with the addresses and hours the owner confirmed in December 2026. A historical address (Blk 406 Tampines St 41, Everyday Come Coffeeshop #01-06) is stored as `pending_verification` and is **not shown**.
 - **Reviews**: none. There are no fabricated reviews. Admins can add genuine ones with a source link (or a permission note for testimonials).
 - **Business facts**: UEN 52930349C, registered 10 Oct 2000. The site says "Registered in Singapore since 2000", and years in business are computed. The registered address is not published.
 - **Press**: Tidbits and the 2012 AHAT blog review are linked as "As featured in", with no copied content.

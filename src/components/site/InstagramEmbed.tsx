@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { cx } from "../ui/styles";
 
 /**
- * The room kept free for a post until Instagram says how tall it is: a picture of 4 : 5 and 208 px for Instagram's own bars. Measured to be
- * exact at every width for Reels, which is what the site shows, so nothing on the page moves when the post arrives.
+ * The room kept free for a post until Instagram says how tall it is: a picture of 4 : 5 and 208 px for Instagram's own bars. Measured on the
+ * featured Reel at six widths (288 to 448 px, December 2026), where it was exact and nothing on the page moved. A post of another shape may
+ * differ: it still gets the height it reports, and the page moves by the difference.
  */
 const RESERVED = "calc(125% + 208px)"; // as padding, so the percentage is of the width
 
