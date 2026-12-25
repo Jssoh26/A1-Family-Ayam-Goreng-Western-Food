@@ -182,7 +182,8 @@ export function DataTable({ columns, rows, info, action, bulk = [], rowDelete, d
           <button type="button" className="rounded-full px-3 py-1.5 text-cream/80 hover:bg-white/10" onClick={() => { setSelected(new Set()); setAllMatching(false); }}>Clear</button>
         </div>
       )}
-      <div className={cx("table-wrap relative -mx-4 overflow-x-auto transition-opacity sm:mx-0", pending && "opacity-60")} aria-busy={pending}>
+      <div className={cx("table-wrap relative -mx-4 overflow-x-auto transition-opacity sm:mx-0", pending && "opacity-60")} aria-busy={pending}
+        role="region" tabIndex={0} aria-label={`Table of ${pluralNoun(noun, 2)}`}>
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs tracking-wide text-muted uppercase">

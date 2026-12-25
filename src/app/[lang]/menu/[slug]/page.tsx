@@ -64,7 +64,7 @@ export default async function MenuItemPage({ params }: Props) {
       <div className="mt-6 grid gap-8 md:grid-cols-2 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
         <FoodImage image={item.image} name={item.name} className="aspect-square rounded-[var(--radius-card)] shadow-[var(--shadow-card)]" priority sizes="(max-width: 768px) 100vw, 50vw" labels={t.food} />
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">{item.categoryName}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili-deep">{item.categoryName}</p>
           <h1 className="mt-2 font-display text-4xl leading-[1.1] font-bold tracking-tight text-balance text-charcoal sm:text-5xl">{item.name}</h1>
           {item.nameZh && <p className="mt-1 text-xl text-muted" lang="zh">{item.nameZh}</p>}
           <div className="mt-5 flex items-center gap-3 text-xl"><PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} /></div>

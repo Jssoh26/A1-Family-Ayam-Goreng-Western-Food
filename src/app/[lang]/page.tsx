@@ -207,7 +207,7 @@ export default async function HomePage({ params }: Props) {
                     <div className="relative">
                       <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
                       {rank !== null && (
-                        <span data-s style={sIndex(1)} className="absolute left-2 top-2 rounded-full bg-chili px-2.5 py-1 text-xs font-bold text-white shadow sm:left-3 sm:top-3 sm:px-3 sm:text-sm" aria-label={fmt(h.rankLabel, { n: rank })}>
+                        <span data-s style={sIndex(1)} className="absolute left-2 top-2 rounded-full bg-chili-deep px-2.5 py-1 text-xs font-bold text-white shadow sm:left-3 sm:top-3 sm:px-3 sm:text-sm" aria-label={fmt(h.rankLabel, { n: rank })}>
                           {fmt(h.rankBadge, { n: rank })}
                         </span>
                       )}
@@ -216,7 +216,7 @@ export default async function HomePage({ params }: Props) {
                     <div className="flex flex-1 flex-col p-3.5 sm:p-5">
                       <div data-s style={sIndex(2)} className="flex flex-1 flex-col items-start justify-between gap-3 sm:flex-none sm:flex-row">
                         <div>
-                          <p className="text-[0.65rem] leading-snug font-semibold tracking-wide text-balance uppercase text-chili sm:text-xs sm:tracking-wider"><WholeWords text={item.categoryName} /></p>
+                          <p className="text-[0.65rem] leading-snug font-semibold tracking-wide text-balance uppercase text-chili-deep sm:text-xs sm:tracking-wider"><WholeWords text={item.categoryName} /></p>
                           <h3 className="mt-1 font-display leading-snug font-bold text-balance text-charcoal sm:text-xl"><WholeWords text={item.name} /></h3>
                         </div>
                         <PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} />
@@ -255,7 +255,7 @@ export default async function HomePage({ params }: Props) {
         <section className="bg-yolk py-12" aria-labelledby="promo-title">
           <div className="site-wrap flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">{h.limitedTime}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili-deep">{h.limitedTime}</p>
               <h2 id="promo-title" className="font-display text-3xl font-bold text-charcoal">{promos[0].name}</h2>
               {promos[0].description && <p className="mt-1 max-w-xl text-charcoal/80">{promos[0].description}</p>}
             </div>

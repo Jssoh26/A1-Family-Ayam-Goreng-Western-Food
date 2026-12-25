@@ -30,13 +30,13 @@ export async function OutletCard({ o, headingLevel = 2, holidays = [], onMap = f
       <div className="flex items-start justify-between gap-3">
         <div>
           <H className="font-display text-[1.375rem] leading-tight font-bold text-balance text-charcoal sm:text-2xl">{o.name}</H>
-          {o.coffeeshopName && <p className="font-semibold text-chili">{o.coffeeshopName}</p>}
+          {o.coffeeshopName && <p className="font-semibold text-chili-deep">{o.coffeeshopName}</p>}
         </div>
         <OutletStatusBadge outlet={{ openingHours: o.openingHours, exceptions: o.exceptions, temporarilyClosed: o.temporarilyClosed }} holidays={holidays} initial={initial} labels={STATUS} />
       </div>
 
       {o.temporarilyClosed && (
-        <p className="mt-4 rounded-xl bg-chili/10 px-4 py-3 text-sm font-semibold text-chili">
+        <p className="mt-4 rounded-xl bg-chili/10 px-4 py-3 text-sm font-semibold text-chili-deep">
           {o.closedUntil ? fmt(t.outlet.tempClosedUntil, { date: fmtDate(o.closedUntil) }) : t.outlet.tempClosed}
         </p>
       )}
@@ -57,7 +57,7 @@ export async function OutletCard({ o, headingLevel = 2, holidays = [], onMap = f
         summary ? (
           <p className="mt-3 flex gap-2 text-ink"><ClockIcon className="mt-0.5 size-5 shrink-0 text-muted" />
             <span><span className="font-semibold">{summary}</span>
-              {!o.temporarilyClosed && today !== summaryToday && <span className="block text-sm font-semibold text-chili">{today}</span>}</span>
+              {!o.temporarilyClosed && today !== summaryToday && <span className="block text-sm font-semibold text-chili-deep">{today}</span>}</span>
           </p>
         ) : (
           <table className="mt-4 w-full text-sm">

@@ -37,13 +37,14 @@ test("robots.txt disallows admin and sitemap omits it", async ({ request }) => {
   expect(await (await request.get("/sitemap.xml")).text()).not.toMatch(/\/admin/);
 });
 
-test("contact form refuses an instant (bot-like) submission and requires consent", async ({ page }) => {
+test("the contact form asks for consent, and the box is not ticked beforehand", async ({ page }) => {
   await page.goto("/contact");
   const form = page.locator("form").first();
   await expect(form).toBeVisible();
   // Submitting without consent is blocked by the browser's required check.
   const consent = page.getByRole("checkbox").first();
   await expect(consent).toHaveAttribute("required", "");
+  await expect(consent).not.toBeChecked();
 });
 
 test("no localStorage auth tokens and analytics waits for consent", async ({ page }) => {

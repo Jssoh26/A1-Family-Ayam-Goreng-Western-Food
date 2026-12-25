@@ -62,10 +62,12 @@ export function LanguageMenu({ className, light = false }: { className?: string;
     return () => { document.removeEventListener("pointerdown", onPointer); document.removeEventListener("keydown", onKey, true); };
   }, [open]);
 
+  // The name must hold what the button shows ("EN"), for people who steer by voice. In Chinese and Tamil the two are the same word.
+  const name = LOCALE_NAMES[locale] === SHORT[locale] ? SHORT[locale] : `${LOCALE_NAMES[locale]}, ${SHORT[locale]}`;
   return (
     <div ref={wrap} className={cx("relative", className)}>
       <button ref={btn} type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((v) => !v)}
-        aria-label={`${t.lang.label}: ${LOCALE_NAMES[locale]}. ${t.lang.choose}`}
+        aria-label={`${t.lang.label}: ${name}. ${t.lang.choose}`}
         className={cx("inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-semibold ring-1 transition-colors duration-300 sm:px-3",
           light ? "text-charcoal ring-charcoal/20 hover:bg-charcoal/5" : "text-cream ring-white/15 hover:bg-white/10",
           open && (light ? "bg-charcoal/5" : "bg-white/10"))}>

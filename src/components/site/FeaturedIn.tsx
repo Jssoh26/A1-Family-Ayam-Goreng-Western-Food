@@ -35,7 +35,7 @@ export async function FeaturedIn({ media }: { media: MediaFeature[] }) {
                   <time dateTime={m.dateIso ?? undefined} className="rounded-full bg-cream-deep px-3 py-1 text-xs font-semibold text-muted">{m.dateText}</time>
                 )}
               </header>
-              {m.logo && <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-chili">{m.publication}</p>}
+              {m.logo && <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-chili-deep">{m.publication}</p>}
               <h3 className={`${m.logo ? "mt-1" : "mt-5"} font-display text-2xl font-bold leading-snug text-charcoal`}>&ldquo;{m.title}&rdquo;</h3>
               {m.summary && <p className="mt-3 leading-relaxed text-muted">{m.summary}</p>}
               <a href={m.url} target="_blank" rel="noopener noreferrer"

@@ -281,7 +281,7 @@ export const en = {
       "Show the code to our staff before you pay.",
       "Staff validate it and apply your discount.",
     ],
-    copyAria: "Copy voucher code {code}",
+    codeLabel: "Voucher code",
     copied: "Copied ✓",
     tapToCopy: "Tap to copy",
   },

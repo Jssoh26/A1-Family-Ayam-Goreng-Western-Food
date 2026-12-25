@@ -27,6 +27,12 @@ export const CheckIcon = ({ className = "size-3.5" }: P) => (
 export const ArrowUpIcon = ({ className = "size-4" }: P) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M12 19V5M6 11l6-6 6 6" /></svg>
 );
+/** The words of a link with the "opens a new tab" arrow held to the last of them, so that the arrow never drifts away from a text that wraps. */
+export function ExternalLabel({ text }: { text: string }) {
+  const space = text.lastIndexOf(" ");
+  const cut = space < 0 || /[\u3400-\u9fff]{3,}$/u.test(text) ? Math.max(0, text.length - 2) : space + 1; // Chinese may break between any two characters: hold two of them
+  return <span>{text.slice(0, cut)}<span className="whitespace-nowrap">{text.slice(cut)}<ExternalIcon className="ml-[0.35em] inline-block size-3.5 align-[-0.15em]" /></span></span>;
+}
 export const ExternalIcon = ({ className = "size-3.5" }: P) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
 );

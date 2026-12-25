@@ -36,8 +36,8 @@ export function PopularityPanel({ period, stats, trend, course, categoryName, sp
         <Stat label="Dishes opened" value={`${withOpens} of ${stats.length}`} sub="at least once" />
         <Stat label="On the homepage" value={`${homeCount} of 6`} sub={`ranked from the last ${PUBLIC_WINDOW_DAYS} days`} />
         <Stat label="Sort the list" value={<span className="flex flex-wrap gap-x-3 text-sm">
-          <Link className="text-leaf-deep underline" href={sortHref("desc")}>Most opened</Link>
-          <Link className="text-leaf-deep underline" href={sortHref("asc")}>Least opened</Link></span>} />
+          <Link className="inline-flex min-h-6 items-center text-leaf-deep underline pointer-coarse:min-h-11" href={sortHref("desc")}>Most opened</Link>
+          <Link className="inline-flex min-h-6 items-center text-leaf-deep underline pointer-coarse:min-h-11" href={sortHref("asc")}>Least opened</Link></span>} />
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {course !== "side" && course !== "drink" && (

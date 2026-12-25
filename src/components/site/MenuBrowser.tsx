@@ -181,7 +181,7 @@ export function PriceTag({ price, promoPrice, labels = PRICE_EN }: { price: stri
   return promoPrice ? (
     <span className="text-right">
       <span className="block text-xs text-muted line-through">{formatSGD(price)}</span>
-      <span className="block rounded-full bg-chili px-3 py-1 font-bold text-white">{formatSGD(promoPrice)}</span>
+      <span className="block rounded-full bg-chili-deep px-3 py-1 font-bold text-white">{formatSGD(promoPrice)}</span>
     </span>
   ) : (
     <span className="rounded-full bg-yolk px-3 py-1 font-bold text-charcoal">{formatSGD(price)}</span>
@@ -228,7 +228,7 @@ export function MenuCard({ item, rank }: { item: PublicMenuItem; rank?: number }
         <OutletPriceNotes notes={item.outletNotes} className="mt-2" />
         <div data-s style={sIndex(3)} className="mt-auto flex flex-wrap gap-1.5 pt-3">
           {!item.isAvailable && <span className="rounded-full bg-charcoal px-2.5 py-0.5 text-xs font-semibold text-cream">{t.menu.unavailable}</span>}
-          {rank && <span className="rounded-full bg-chili px-2.5 py-0.5 text-xs font-semibold text-white">{fmt(t.menu.mostViewed, { n: rank })}</span>}
+          {rank && <span className="rounded-full bg-chili-deep px-2.5 py-0.5 text-xs font-semibold text-white">{fmt(t.menu.mostViewed, { n: rank })}</span>}
           {item.isFeatured && <span className="rounded-full bg-leaf/12 px-2.5 py-0.5 text-xs font-semibold text-leaf-deep">{t.menu.chefPick}</span>}
           {item.tags.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-cream-deep px-2.5 py-0.5 text-xs font-medium text-ink">{t}</span>)}
         </div>

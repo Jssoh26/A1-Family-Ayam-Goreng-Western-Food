@@ -4,7 +4,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { appear, drift, gapFills, headLine } from "@/lib/journey-scroll";
 import { calmMotion } from "@/lib/motion-pref";
 import type { TimelineEntry } from "@/lib/public-data";
-import { ExternalIcon } from "./Icons";
+import { ExternalLabel } from "./Icons";
 import { requestScrollUpdate, subscribeScroll } from "./scroll-engine";
 
 /**
@@ -156,7 +156,7 @@ export function JourneyTimeline({ entries, tone = "light", labels }: { entries: 
                 <p className="j-part j-text" style={part()}>{t.body}</p>
                 {t.sourceUrl && (
                   <a href={t.sourceUrl} target="_blank" rel="noopener noreferrer" className="j-part j-source" style={part()}>
-                    {labels.sourceLink.replace("{label}", t.sourceLabel ?? labels.link)} <ExternalIcon /><span className="sr-only"> {labels.newTab}</span>
+                    <ExternalLabel text={labels.sourceLink.replace("{label}", t.sourceLabel ?? labels.link)} /><span className="sr-only"> {labels.newTab}</span>
                   </a>
                 )}
               </div>

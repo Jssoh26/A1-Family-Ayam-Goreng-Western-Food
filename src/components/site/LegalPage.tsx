@@ -28,7 +28,7 @@ export async function LegalPage({ title, updated, englishOnly = false, sections,
       <div className="site-wrap grid gap-x-16 gap-y-8 pb-20 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
         <nav aria-label={t.legal.onThisPage} className="lg:sticky lg:top-28 lg:col-start-2 lg:row-start-1 lg:self-start">
           <div className="hidden lg:block">
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-chili">{t.legal.onThisPage}</p>
+            <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-chili-deep">{t.legal.onThisPage}</p>
             {contents}
           </div>
           <details className="group/contents rounded-xl border border-line bg-paper lg:hidden">

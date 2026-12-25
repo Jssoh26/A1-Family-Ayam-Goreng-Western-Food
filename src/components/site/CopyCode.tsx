@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
-import { fmt } from "@/i18n/messages";
 import { cx } from "../ui/styles";
 import { track } from "./analytics";
 import { CheckIcon } from "./Icons";
@@ -24,9 +23,8 @@ export function CopyCode({ code, promotionId }: { code: string; promotionId: str
       }}
       className={cx("group flex w-full items-center justify-between gap-3 rounded-xl border-2 border-dashed px-4 py-3 font-mono text-lg font-bold tracking-widest text-charcoal transition-[border-color,background-color,scale] duration-(--dur-base) ease-(--ease-std) active:scale-[0.98]",
         copied ? "border-leaf bg-leaf/10" : "border-charcoal/60 bg-white hover:border-leaf")}
-      aria-label={fmt(t.promos.copyAria, { code })}
     >
-      <span>{code}</span>
+      <span><span className="sr-only">{t.promos.codeLabel} </span>{code}</span>
       <span className="inline-flex items-center gap-1 font-sans text-xs font-semibold tracking-normal text-leaf-deep" aria-live="polite">
         {copied && <CheckIcon className="check-pop size-3.5" />}
         {copied ? t.promos.copied : t.promos.tapToCopy}

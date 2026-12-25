@@ -30,13 +30,14 @@ export function Panel({ title, children, className, actions }: { title?: string;
   );
 }
 
+/** A plain table. On a small screen it scrolls sideways: the frame can be focused, so the arrow keys move it too, and it is named after its columns. */
 export function Table({ head, children, empty }: { head: React.ReactNode[]; children: React.ReactNode; empty?: React.ReactNode }) {
   return (
-    <div className="table-wrap relative -mx-4 overflow-x-auto sm:mx-0">
+    <div className="table-wrap relative -mx-4 overflow-x-auto sm:mx-0" role="region" tabIndex={0} aria-label={`Table: ${head.filter((h) => typeof h === "string" && h).join(", ")}`}>
       <table className="w-full min-w-[640px] text-sm">
         <thead>
           <tr className="border-b border-line text-left text-xs tracking-wide text-muted uppercase">
-            {head.map((h, i) => <th key={i} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}
+            {head.map((h, i) => <th key={i} scope="col" className="px-3 py-2 font-semibold">{h || <span className="sr-only">Actions</span>}</th>)}
           </tr>
         </thead>
         <tbody className="divide-y divide-line/60">{children}</tbody>

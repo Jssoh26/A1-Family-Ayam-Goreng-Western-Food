@@ -24,6 +24,8 @@
   --color-leaf: #2f8f3a;
   --color-leaf-deep: #1f6b2a;
   --color-chili: #d8452b;
+  /* The same red, deeper, for small text and small labels: at least 4.6:1 on cream, paper, the tiles and yolk. Chili itself is for shapes and large numbers. */
+  --color-chili-deep: #b51e00;
   --color-beak: #f08a24;
   --color-success: #2f8f3a;
   --color-warning: #b7791f;
@@ -570,6 +572,7 @@ html[data-motion="off"] {
 /* Outlet map (Leaflet): pins, labels and popups in the site's style. */
 .a1-map { font: inherit; z-index: 0; }
 .a1-map .leaflet-control-attribution { font-size: 10px; background: rgb(255 253 247 / 0.85); }
+.a1-map .leaflet-control-attribution a { color: var(--color-leaf-deep); }
 /* The zoom buttons are 30px by default; on touch screens they get a thumb-sized 44px (pinching still works as well). */
 @media (pointer: coarse) {
   .a1-map.leaflet-container .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
@@ -583,7 +586,7 @@ html[data-motion="off"] {
 .a1-popup-name { display: block; font-family: var(--font-display, inherit); font-size: 17px; color: var(--color-charcoal); }
 .a1-popup-status { display: inline-block; margin: 6px 0 4px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: rgb(29 26 22 / 0.1); }
 .a1-popup-status.a1-open { background: rgb(47 143 58 / 0.15); color: var(--color-leaf-deep); }
-.a1-popup-status.a1-temporarily_closed { background: rgb(216 69 43 / 0.12); color: var(--color-chili); }
+.a1-popup-status.a1-temporarily_closed { background: rgb(216 69 43 / 0.12); color: var(--color-chili-deep); }
 .a1-popup-status.a1-hours_may_differ { background: rgb(255 210 63 / 0.35); }
 .a1-popup-line { margin: 2px 0 !important; }
 .a1-popup-hours { color: var(--color-muted); }

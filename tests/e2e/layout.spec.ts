@@ -116,6 +116,28 @@ test.describe("the notice about statistics", () => {
   }
 });
 
+test("narrowest phones: an arrow stays with the last word of its link, and the footer's motto keeps to two lines", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.addInitScript((k) => localStorage.setItem(k, "denied"), ANSWER);
+  for (const path of ["/", "/zh", "/ta"]) {
+    await page.goto(path);
+    await page.locator("main h1").waitFor({ state: "visible" });
+    const arrows = await page.locator("#site-footer nav a:has(svg), .j-source").evaluateAll((links) => links.map((link) => {
+      const arrow = link.querySelector("svg")!.getBoundingClientRect();
+      const held = document.createRange();
+      held.selectNodeContents(link.querySelector(".whitespace-nowrap")!.firstChild!);
+      const words = held.getBoundingClientRect();
+      return { text: link.textContent, gap: arrow.left - words.right, level: Math.abs((arrow.top + arrow.bottom) / 2 - (words.top + words.bottom) / 2) };
+    }));
+    expect(arrows.length, path).toBeGreaterThan(1);
+    for (const a of arrows) { expect(a.gap, `${path} ${a.text}`).toBeLessThan(9); expect(a.gap).toBeGreaterThanOrEqual(0); expect(a.level).toBeLessThan(5); }
+    const motto = await page.locator("#site-footer p.italic").evaluate((e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+    expect(Math.round(motto), `${path}: lines of the motto`).toBe(2);
+  }
+  await context.close();
+});
+
 test("texts without a translation say that they are English, and keep the spacing of English", async ({ page }) => {
   await page.addInitScript((k) => localStorage.setItem(k, "denied"), ANSWER);
   const look = (e: Element) => { const s = getComputedStyle(e); return { text: e.textContent, height: parseFloat(s.lineHeight) / parseFloat(s.fontSize), style: s.fontStyle }; };

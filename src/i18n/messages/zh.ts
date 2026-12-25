@@ -285,7 +285,7 @@ export const zh: DeepPartial<Messages> = {
       "付款前向员工出示代码。",
       "员工核对后为你扣除折扣。",
     ],
-    copyAria: "复制优惠券代码 {code}",
+    codeLabel: "优惠券代码",
     copied: "已复制 ✓",
     tapToCopy: "点击复制",
   },

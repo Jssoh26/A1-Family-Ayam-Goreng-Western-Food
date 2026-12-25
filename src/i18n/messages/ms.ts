@@ -285,7 +285,7 @@ export const ms: DeepPartial<Messages> = {
       "Tunjukkan kod kepada kakitangan kami sebelum membayar.",
       "Kakitangan mengesahkan kod dan memberikan diskaun anda.",
     ],
-    copyAria: "Salin kod baucar {code}",
+    codeLabel: "Kod baucar",
     copied: "Disalin ✓",
     tapToCopy: "Ketik untuk salin",
   },

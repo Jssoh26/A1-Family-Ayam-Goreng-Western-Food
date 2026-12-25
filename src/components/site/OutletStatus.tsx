@@ -7,11 +7,11 @@ import { cx } from "../ui/styles";
 export type StatusLabels = Record<OutletState, string>;
 export interface StatusInput { openingHours: OpeningHours[]; exceptions: HourException[]; temporarilyClosed: boolean }
 
-/** Green when open, grey otherwise; the text always says which, so colour is never the only cue. */
+/** Green when open, grey otherwise; the text always says which, so colour is never the only cue. The pins' green is a touch deeper than `leaf`: white numbers sit on it. */
 export const STATE_STYLE: Record<OutletState, { pill: string; dot: string; pin: string }> = {
-  open: { pill: "bg-leaf/15 text-leaf-deep", dot: "bg-leaf", pin: "#2f8f3a" },
+  open: { pill: "bg-leaf/15 text-leaf-deep", dot: "bg-leaf", pin: "#2b8436" },
   closed: { pill: "bg-charcoal/10 text-ink", dot: "bg-muted", pin: "#7b746c" },
-  temporarily_closed: { pill: "bg-chili/12 text-chili", dot: "bg-chili", pin: "#7b746c" },
+  temporarily_closed: { pill: "bg-chili/12 text-chili-deep", dot: "bg-chili", pin: "#7b746c" },
   hours_may_differ: { pill: "bg-yolk/30 text-ink", dot: "bg-yolk-deep", pin: "#7b746c" },
   unknown: { pill: "bg-charcoal/10 text-muted", dot: "bg-muted", pin: "#7b746c" },
 };

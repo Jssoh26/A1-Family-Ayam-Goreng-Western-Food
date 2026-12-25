@@ -4,7 +4,7 @@ import { fmt } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
 import { contentFor, englishLang } from "@/lib/localize";
 import { getPublicBusinessInfo, yearsSince } from "@/lib/settings";
-import { ArrowUpIcon, ExternalIcon, FacebookIcon, InstagramIcon } from "./Icons";
+import { ArrowUpIcon, ExternalLabel, FacebookIcon, InstagramIcon } from "./Icons";
 import { LanguageList } from "./LanguageSelector";
 import { MotionSwitch } from "./MotionSwitch";
 import { Reveal } from "./Reveal";
@@ -44,14 +44,14 @@ export async function SiteFooter() {
               <div>
                 <p className="font-display text-xl font-bold leading-snug text-balance text-cream">{info.name}</p>
                 {since && (
-                  <p className="dot-list mt-0.5 text-sm text-yolk">
+                  <p className="dot-list mt-0.5 text-sm text-yolk max-[22rem]:text-[0.8125rem]">
                     <span><span>{fmt(t.common.registeredSince, { year: since })}</span>{years ? <> <span>{fmt(t.common.yearsCount, { n: years })}</span></> : null}</span>
                   </p>
                 )}
               </div>
             </div>
             <div className="mt-6 md:mt-0 lg:mt-6">
-              {brand && <p lang={brandLang("motto")} className="font-display text-2xl italic leading-snug text-cream"><Sentences text={`“${brand.motto}”`} /></p>}
+              {brand && <p lang={brandLang("motto")} className="font-display text-[clamp(1.25rem,6.3vw,1.5rem)] italic leading-snug text-cream"><Sentences text={`“${brand.motto}”`} /></p>}
               {brand?.supporting && <p lang={brandLang("supporting")} className="mt-2 text-sm uppercase tracking-[0.18em] text-yolk/80"><Sentences text={brand.supporting} /></p>}
               <div className="mt-6 flex gap-3">
                 {info.instagram && <TrackedLink event="social_click" href={info.instagram} className={social} aria-label={t.common.instagramAria}><InstagramIcon /></TrackedLink>}
@@ -67,8 +67,8 @@ export async function SiteFooter() {
               ))}
               {info.grabfoodUrl && (
                 <li>
-                  <TrackedLink event="order_click" href={info.grabfoodUrl} className={`inline-flex items-center gap-1.5 ${listLink}`}>
-                    {t.footer.orderGrab}<ExternalIcon /><span className="sr-only"> {t.footer.grabNewTab}</span>
+                  <TrackedLink event="order_click" href={info.grabfoodUrl} className={`inline-flex items-center ${listLink}`}>
+                    <ExternalLabel text={t.footer.orderGrab} /><span className="sr-only"> {t.footer.grabNewTab}</span>
                   </TrackedLink>
                 </li>
               )}

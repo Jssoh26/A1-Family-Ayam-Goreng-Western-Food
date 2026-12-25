@@ -101,7 +101,7 @@ export function LineChart({ title, labels, series, height = 240, format = "money
       </div>
       <details className="mt-2 text-xs">
         <summary className="cursor-pointer text-muted">Show as table</summary>
-        <div className="table-wrap mt-2 max-h-64 overflow-y-auto">
+        <div className="table-wrap mt-2 max-h-64 overflow-y-auto" role="region" tabIndex={0} aria-label={`${title}, as a table`}>
           <table className="w-full">
             <thead><tr><th className="py-1 text-left">Period</th>{series.map((s) => <th key={s.name} className="py-1 text-right">{s.name}</th>)}</tr></thead>
             <tbody>
