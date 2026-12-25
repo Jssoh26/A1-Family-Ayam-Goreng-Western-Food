@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { fmt } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
-import { contentFor } from "@/lib/localize";
+import { contentFor, englishLang } from "@/lib/localize";
 import { getPublicBusinessInfo, yearsSince } from "@/lib/settings";
 import { ArrowUpIcon, ExternalIcon, FacebookIcon, InstagramIcon } from "./Icons";
 import { LanguageList } from "./LanguageSelector";
@@ -26,7 +26,7 @@ const social = "inline-flex size-11 items-center justify-center rounded-full bg-
 
 export async function SiteFooter() {
   const { t, href, locale } = await getI18n();
-  const [info, brand] = await Promise.all([getPublicBusinessInfo(), contentFor("brand", locale)]);
+  const [info, brand, brandLang] = await Promise.all([getPublicBusinessInfo(), contentFor("brand", locale), englishLang("brand", locale)]);
   const year = new Date().getFullYear();
   const since = info.registrationDate?.slice(0, 4);
   const years = yearsSince(info.registrationDate);
@@ -51,8 +51,8 @@ export async function SiteFooter() {
               </div>
             </div>
             <div className="mt-6 md:mt-0 lg:mt-6">
-              {brand && <p className="font-display text-2xl italic leading-snug text-cream"><Sentences text={`“${brand.motto}”`} /></p>}
-              {brand?.supporting && <p className="mt-2 text-sm uppercase tracking-[0.18em] text-yolk/80"><Sentences text={brand.supporting} /></p>}
+              {brand && <p lang={brandLang("motto")} className="font-display text-2xl italic leading-snug text-cream"><Sentences text={`“${brand.motto}”`} /></p>}
+              {brand?.supporting && <p lang={brandLang("supporting")} className="mt-2 text-sm uppercase tracking-[0.18em] text-yolk/80"><Sentences text={brand.supporting} /></p>}
               <div className="mt-6 flex gap-3">
                 {info.instagram && <TrackedLink event="social_click" href={info.instagram} className={social} aria-label={t.common.instagramAria}><InstagramIcon /></TrackedLink>}
                 {info.facebook && <TrackedLink event="social_click" href={info.facebook} className={social} aria-label={t.common.facebookAria}><FacebookIcon /></TrackedLink>}

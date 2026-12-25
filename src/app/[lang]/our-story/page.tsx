@@ -8,7 +8,7 @@ import { Reveal } from "@/components/site/Reveal";
 import { Sentences } from "@/components/site/Sentences";
 import { TrackedLink } from "@/components/site/Track";
 import { button } from "@/components/ui/styles";
-import { contentFor, heritageFor } from "@/lib/localize";
+import { contentFor, englishLang, heritageFor } from "@/lib/localize";
 import { fmt } from "@/i18n/messages";
 import { i18nFor, pageLocale, type LangProps } from "@/i18n/server";
 import { pageMeta } from "@/lib/seo";
@@ -23,7 +23,9 @@ export async function generateMetadata({ params }: LangProps) {
 export default async function StoryPage({ params }: LangProps) {
   const { t, href, intl, locale } = i18nFor(await pageLocale(params));
   const s = t.story;
-  const [story, brand, heritage, info] = await Promise.all([contentFor("about.story", locale), contentFor("brand", locale), heritageFor(locale), getPublicBusinessInfo()]);
+  const [story, storyLang, brand, brandLang, heritage, info] = await Promise.all([
+    contentFor("about.story", locale), englishLang("about.story", locale), contentFor("brand", locale), englishLang("brand", locale), heritageFor(locale), getPublicBusinessInfo(),
+  ]);
   const years = yearsSince(info.registrationDate);
   const registered = info.registrationDate
     ? new Intl.DateTimeFormat(intl, { dateStyle: "long", timeZone: "Asia/Singapore" }).format(new Date(`${info.registrationDate}T12:00:00+08:00`))
@@ -33,8 +35,8 @@ export default async function StoryPage({ params }: LangProps) {
       <section className="bg-charcoal text-cream">
         <div className="safe-x mx-auto max-w-4xl py-16 text-center sm:py-24">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-yolk">{s.eyebrow}</p>
-          <h1 className="mt-4 font-display text-[min(2.25rem,10.4vw)] font-bold leading-[1.1] tracking-tight text-balance sm:text-6xl">{story?.title ?? s.titleFallback}</h1>
-          {brand && <p className="mt-6 font-display text-xl italic text-yolk sm:text-2xl"><Sentences text={`“${brand.motto}”`} /></p>}
+          <h1 lang={story?.title ? storyLang("title") : undefined} className="mt-4 font-display text-[min(2.25rem,10.4vw)] font-bold leading-[1.1] tracking-tight text-balance sm:text-6xl">{story?.title ?? s.titleFallback}</h1>
+          {brand && <p lang={brandLang("motto")} className="mt-6 font-display text-xl italic text-yolk sm:text-2xl"><Sentences text={`“${brand.motto}”`} /></p>}
           {years !== null && registered && <p className="mt-4 text-balance text-cream/75">{fmt(s.registeredOn, { date: registered, n: years })}</p>}
         </div>
       </section>
@@ -42,7 +44,7 @@ export default async function StoryPage({ params }: LangProps) {
       <div className="awning-above">
       {/* The first paragraph is the lead: larger, in the display face. The text sits in the middle of the taller pair of photos. */}
       <section className="site-wrap grid gap-12 overflow-x-clip py-16 sm:py-24 md:grid-cols-[1.2fr_1fr] md:items-center lg:gap-16">
-        <div className="space-y-5 text-lg leading-relaxed text-pretty text-ink">
+        <div lang={storyLang("paragraphs")} className="space-y-5 text-lg leading-relaxed text-pretty text-ink">
           {story?.paragraphs.map((p, i) => <Reveal key={i} delay={Math.min(i, 4) * 60}><p className={i === 0 ? "font-display text-[1.375rem] leading-snug text-charcoal lg:text-[1.75rem]" : undefined}>{p}</p></Reveal>)}
         </div>
         <div className="space-y-4">

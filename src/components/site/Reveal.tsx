@@ -17,7 +17,7 @@ export type RevealVariant = "up" | "fade" | "left" | "right" | "scale" | "mask" 
  *    (measured on the Contact page: visible at 0 ms, hidden from 40 ms, back from 520 ms). Contact details and the form
  *    must never wait for an entrance.
  *  - Content is visible without JavaScript: nothing is hidden until this script arms an element.
- *  - A page streams in behind a loading spinner, so a block can be armed while it is still held back and then be shown on the
+ *  - A page streams in behind a loading outline, so a block can be armed while it is still held back and then be shown on the
  *    first screen. While the document is still arriving (the reader has not scrolled; its load event is not over, or ended less
  *    than 1.5 s ago) such a block is shown at once.
  *  - The scroll observer waits until 8 % of the screen is covered, which suits content being scrolled to. On its own it would leave a
@@ -105,7 +105,7 @@ function flush() {
   const arrived = arriving();
   const measured = batch.map(({ el, enter }) => {
     const r = el.getBoundingClientRect();
-    const displayed = el.getClientRects().length > 0; // false while the page's content is still held back behind the loading spinner
+    const displayed = el.getClientRects().length > 0; // false while the page's content is still held back behind the loading outline
     // Fully below the screen: wait for the scroll. Anything that starts on the screen (even in its last few pixels) was painted
     // from the server's HTML and stays as it is; hiding it now would make it vanish.
     return { el, hide: !displayed || r.top >= vh || (enter && !arrived && r.bottom > 0) };

@@ -23,16 +23,22 @@ export async function contentFor<K extends ContentKey>(key: K, locale: Locale): 
   return data ? overlayContent(key, data, tx) : null;
 }
 
-/** Fields of a content block that are shown in English on a translated page (for lang="en"). */
+/** Fields of a content block that are shown in English on a translated page. */
 export async function englishFields<K extends ContentKey>(key: K, locale: Locale): Promise<Set<string>> {
   if (locale === "en") return new Set();
   const [data, tx] = await Promise.all([getContent(key), translator(locale)]);
   const out = new Set<string>();
   for (const f of FIELDS.contentByKey[key] ?? []) {
     const v = (data as Record<string, unknown> | null)?.[f.field];
-    if (typeof v === "string" && v && !tx.has("content", key, f.field, v)) out.add(f.field);
+    if ((typeof v === "string" || Array.isArray(v)) && v.length > 0 && !tx.has("content", key, f.field, v)) out.add(f.field);
   }
   return out;
+}
+
+/** For the `lang` attribute: "en-SG" for a field that a translated page still shows in English, so it is read out, spaced and set as English. */
+export async function englishLang(key: ContentKey, locale: Locale): Promise<(field: string) => "en-SG" | undefined> {
+  const fields = await englishFields(key, locale);
+  return (field) => (fields.has(field) ? "en-SG" : undefined);
 }
 
 export async function menuFor(locale: Locale) {

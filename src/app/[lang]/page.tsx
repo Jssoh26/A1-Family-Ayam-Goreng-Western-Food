@@ -18,7 +18,7 @@ import { sIndex } from "@/lib/motion";
 import { MenuBoardBanner } from "@/components/site/MenuBoardBanner";
 import { TrackedLink } from "@/components/site/Track";
 import { button, cx } from "@/components/ui/styles";
-import { contentFor, englishFields, heritageFor, menuFor, promotionsFor } from "@/lib/localize";
+import { contentFor, englishFields, englishLang, heritageFor, menuFor, promotionsFor } from "@/lib/localize";
 import { getPublicGoogleReviews } from "@/lib/google-reviews";
 import { getPublicInstagram } from "@/lib/instagram";
 import { InstagramFeed } from "@/components/site/InstagramFeed";
@@ -45,8 +45,8 @@ export default async function HomePage({ params }: Props) {
   const { t, href, intl, locale } = i18nFor(await pageLocale(params));
   const h = t.home;
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const [hero, heroEnglish, brand, info, menu, outlets, reviews, heritage, promos, instagram, popularity] = await Promise.all([
-    contentFor("home.hero", locale), englishFields("home.hero", locale), contentFor("brand", locale), getPublicBusinessInfo(), menuFor(locale),
+  const [hero, heroEnglish, brand, brandLang, info, menu, outlets, reviews, heritage, promos, instagram, popularity] = await Promise.all([
+    contentFor("home.hero", locale), englishFields("home.hero", locale), contentFor("brand", locale), englishLang("brand", locale), getPublicBusinessInfo(), menuFor(locale),
     getPublicOutlets(), getPublicReviews(), heritageFor(locale), promotionsFor(locale), getPublicInstagram(), getPublicPopularity(),
   ]);
   // On translated pages, hero text that has no published translation yet is
@@ -120,7 +120,7 @@ export default async function HomePage({ params }: Props) {
         {/* Plain brand colour behind the text; the picture on the right (mascot and the kitchen beside it) is HeroStage. On narrow screens it comes first. */}
         <div className="site-wrap my-auto grid items-center gap-[clamp(0.75rem,2.4svh,2rem)] pb-[clamp(0.75rem,2.4svh,2rem)] pt-1 sm:gap-10 sm:py-20 md:grid-cols-[1.25fr_1fr] md:py-28 lg:items-start">
           <div className="order-2 md:order-none">
-            <p style={sIndex(0)} lang={hero?.eyebrow ? enLang("eyebrow") : undefined} className="hero-item text-[0.7rem] font-bold uppercase tracking-[0.14em] text-yolk sm:text-sm sm:tracking-[0.25em] md:max-lg:text-xs md:max-lg:tracking-[0.16em]"><Sentences text={hero?.eyebrow ?? brand?.supporting ?? ""} /></p>
+            <p style={sIndex(0)} lang={hero?.eyebrow ? enLang("eyebrow") : brandLang("supporting")} className="hero-item text-[0.7rem] font-bold uppercase tracking-[0.14em] text-yolk sm:text-sm sm:tracking-[0.25em] md:max-lg:text-xs md:max-lg:tracking-[0.16em]"><Sentences text={hero?.eyebrow ?? brand?.supporting ?? ""} /></p>
             <h1 id="hero-title" lang={hero?.headline ? enLang("headline") : undefined} className="hero-title mt-3 font-display text-[min(2.6rem,12.4vw)] font-bold leading-[1.05] tracking-tight text-balance sm:mt-4 sm:text-6xl md:text-[3.25rem] lg:text-7xl 2xl:text-[5.25rem]">
               {hero?.headline ?? h.heroFallback}
             </h1>
@@ -143,7 +143,7 @@ export default async function HomePage({ params }: Props) {
         </div>
         {brand && (
           <div className="border-t border-white/10 bg-black/30">
-            <p className="site-wrap py-4 text-center font-display text-lg italic text-yolk sm:text-xl"><Sentences text={`“${brand.motto}”`} /></p>
+            <p lang={brandLang("motto")} className="site-wrap py-4 text-center font-display text-lg italic text-yolk sm:text-xl"><Sentences text={`“${brand.motto}”`} /></p>
           </div>
         )}
       </section>

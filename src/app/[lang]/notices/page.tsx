@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
-import { contentFor, englishFields } from "@/lib/localize";
+import { contentFor, englishLang } from "@/lib/localize";
 import { around, fmt } from "@/i18n/messages";
 import { i18nFor, pageLocale, type LangProps } from "@/i18n/server";
 import { pageMeta } from "@/lib/seo";
@@ -15,8 +15,7 @@ export default async function NoticesPage({ params }: LangProps) {
   const { t, locale, href } = i18nFor(await pageLocale(params));
   const l = t.legal;
   // Edited in the admin panel; each is shown in English until its translation is published.
-  const [n, english] = await Promise.all([contentFor("notices", locale), englishFields("notices", locale)]);
-  const dbLang = (field: string) => (english.has(field) ? "en-SG" : undefined);
+  const [n, dbLang] = await Promise.all([contentFor("notices", locale), englishLang("notices", locale)]);
   const [before, after] = around(l.cookiesBody, "privacy");
   const sections: LegalSection[] = [
     { id: "allergens", title: l.allergensHeading, body: <p lang={dbLang("allergen")}>{n?.allergen}</p> },

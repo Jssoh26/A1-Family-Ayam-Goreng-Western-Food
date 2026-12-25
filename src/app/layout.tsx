@@ -31,6 +31,14 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/**
+ * Only for browsers without JavaScript. Pages stream in behind an outline (loading.tsx), and React's script then swaps the outline for the
+ * content, which it parks in hidden `div#S:…` at the end of the body. Without the script that swap never happens and the outline would stay
+ * for ever, so here the outlines go and the parked content is shown where it belongs, between header and footer. The layer is declared at the
+ * top of globals.css: Tailwind hides [hidden] with !important, and among important rules the earliest layer wins.
+ */
+const WITHOUT_SCRIPT = `body{display:flex;flex-direction:column}main~*{order:2}main~div[id^="S:"]{order:1}@layer no-script{main{min-height:0!important}main>[role=status],div[id^="S:"]>[role=status]{display:none!important}div[hidden][id^="S:"]{display:block!important}}`;
+
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Reading the request headers opts every route into dynamic rendering, which
   // the per-request CSP nonce (set in src/proxy.ts) requires.
@@ -50,6 +58,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {/* Decides "motion on or off" before the first paint, so nothing starts to move and then stops (lib/motion-pref.ts). The script is a
             constant in our own code; browsers hide a nonce from the page once they have read it, hence the second suppressHydrationWarning. */}
         <script nonce={h.get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+        {publicSite && <noscript><style dangerouslySetInnerHTML={{ __html: WITHOUT_SCRIPT }} /></noscript>}
       </head>
       <body className="min-h-dvh antialiased">{children}</body>
     </html>

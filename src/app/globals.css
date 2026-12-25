@@ -1,3 +1,4 @@
+@layer no-script; /* first, so that its !important beats the framework's own: used only without JavaScript (app/layout.tsx) */
 @import "tailwindcss";
 
 /* Tailwind's `motion-reduce:` follows the site's one motion setting too (see "Calm version" below), not only the device's. */

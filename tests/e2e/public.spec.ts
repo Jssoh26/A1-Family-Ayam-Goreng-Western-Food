@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { testDb, uniq } from "./helpers";
 
 test("homepage shows the brand motto and CTAs", async ({ page }) => {
   await page.goto("/");
@@ -62,4 +63,41 @@ test("health check reports the database without leaking settings", async ({ requ
   const body = await res.text();
   expect(JSON.parse(body)).toEqual({ ok: true, database: "ok" });
   expect(body).not.toMatch(/postgres|a1_app|password/i);
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const [path, title] of [["/", "Some flavours"], ["/menu", "Old-school Western"], ["/outlets", "Outlets"], ["/ta/contact", ""], ["/privacy", "Privacy Policy"]]) {
+    test(`${path} shows its content between header and footer, not an outline that never ends`, async ({ page }) => {
+      await page.goto(path);
+      const h1 = page.locator("h1").first();
+      await expect(h1).toBeVisible();
+      if (title) await expect(h1).toContainText(title);
+      await expect(page.locator("main > [role=status]")).toBeHidden();
+      const y = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y;
+      expect(await y("header")).toBeLessThan(await y("h1"));
+      expect(await y("h1")).toBeLessThan(await y("#site-footer"));
+    });
+  }
+
+  test("a message can still be sent", async ({ page }) => {
+    const sql = testDb();
+    const email = `noscript-${uniq()}@example.test`;
+    await page.setViewportSize({ width: 1280, height: 1500 }); // the whole form at once: Playwright cannot wait for a smooth scroll with scripts off
+    try {
+      await page.goto("/contact");
+      await page.locator("#c-name").fill("No Script");
+      await page.locator("#c-email").fill(email);
+      await page.locator('textarea[name="message"]').fill("Sent without JavaScript, to see whether it arrives.");
+      await page.locator('input[name="consent"]').check();
+      await page.waitForTimeout(3000); // faster than this looks like a robot
+      await page.getByRole("button", { name: "Send message" }).click();
+      await expect(page.getByText("We’ve received your message")).toBeVisible();
+      expect(await sql`select name, consent_at is not null as consent from app.customer_enquiries where email = ${email}`).toMatchObject([{ name: "No Script", consent: true }]);
+    } finally {
+      await sql`delete from app.customer_enquiries where email = ${email}`;
+      await sql.end();
+    }
+  });
 });

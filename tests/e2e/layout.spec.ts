@@ -116,6 +116,26 @@ test.describe("the notice about statistics", () => {
   }
 });
 
+test("texts without a translation say that they are English, and keep the spacing of English", async ({ page }) => {
+  await page.addInitScript((k) => localStorage.setItem(k, "denied"), ANSWER);
+  const look = (e: Element) => { const s = getComputedStyle(e); return { text: e.textContent, height: parseFloat(s.lineHeight) / parseFloat(s.fontSize), style: s.fontStyle }; };
+  await page.goto("/our-story");
+  await page.locator("main h1").waitFor({ state: "visible" });
+  const parts = ["main h1", "main h1 + p", "#site-footer p.italic"];
+  const english = [];
+  for (const part of parts) english.push(await page.locator(part).first().evaluate(look));
+  for (const locale of ["ta", "zh"]) {
+    await page.goto(`/${locale}/our-story`);
+    await page.locator("main h1").waitFor({ state: "visible" });
+    for (const [i, part] of parts.entries()) {
+      const here = await page.locator(part).first().evaluate(look);
+      if (here.text !== english[i].text) continue; // translated in this database
+      await expect(page.locator(part).first(), `${locale} ${part}`).toHaveAttribute("lang", "en-SG");
+      expect(here, `${locale} ${part}`).toEqual(english[i]);
+    }
+  }
+});
+
 test("the outlet map: one outlet comes closer, and \"Show both outlets\" brings the other back", async ({ page }) => {
   await page.addInitScript((k) => localStorage.setItem(k, "denied"), ANSWER);
   await page.goto("/outlets");

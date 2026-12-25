@@ -6,7 +6,7 @@ const INPUT = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
 
 /**
  * Opening an address that ends in a #section (a shared link such as /#visit or /our-story#journey-2019) should land on
- * that section. Pages stream in behind a loading spinner (app/[lang]/loading.tsx) and the content is revealed a moment later,
+ * that section. Pages stream in behind a loading outline (app/[lang]/loading.tsx) and the content is revealed a moment later,
  * but the browser makes its one attempt to jump to the #section while the content is still hidden, so the jump can silently fail
  * and the visitor stays at the top. This makes the jump once the section is really on screen.
  *
@@ -35,7 +35,7 @@ export function HashScroll() {
       for (const type of INPUT) window.removeEventListener(type, stop);
     }
     function jump() {
-      if (target!.getClientRects().length === 0) return; // still hidden behind the loading spinner: wait for the reveal
+      if (target!.getClientRects().length === 0) return; // still hidden behind the loading outline: wait for the reveal
       stop();
       if (window.scrollY > 0) return; // the browser got there, or the reader has already started scrolling
       target!.scrollIntoView({ block: "start", behavior: "instant" });
