@@ -86,6 +86,7 @@ export const ms: DeepPartial<Messages> = {
     privacy: "Dasar Privasi",
     allow: "Benarkan analitik tanpa nama",
     deny: "Tidak, terima kasih",
+    now: { none: "Anda belum memilih, jadi tiada apa-apa dikira.", granted: "Anda membenarkan kami mengira lawatan anda tanpa nama.", denied: "Lawatan anda tidak dikira." },
   },
   home: {
     metaTitle: "Makanan Barat Lama Singapura sejak 2000",
@@ -384,6 +385,7 @@ export const ms: DeepPartial<Messages> = {
   legal: {
     lastUpdated: "Kemas kini terakhir: {date}",
     englishOnly: "Kandungan undang-undang halaman ini hanya tersedia dalam bahasa Inggeris, dan versi bahasa Inggeris adalah yang sah.",
+    onThisPage: "Di halaman ini",
     noticesTitle: "Alergen, harga & notis lain",
     noticesMetaTitle: "Alergen, Harga & Notis",
     noticesMetaDescription: "Maklumat alergen, harga, gambar dan notis perkhidmatan pihak ketiga untuk A1 Family.",
@@ -392,7 +394,7 @@ export const ms: DeepPartial<Messages> = {
     pricingHeading: "Harga, GST dan promosi",
     photoHeading: "Gambar dan penerangan makanan",
     cookiesHeading: "Kuki dan analitik",
-    cookiesBody: "Laman web ini tidak menggunakan kuki pengiklanan atau penjejakan. Dengan izin anda, ia merekod interaksi tanpa nama (seperti hidangan yang dilihat) tanpa kuki. Jika anda memilih bahasa, satu kuki kecil mengingati pilihan itu. Paparan hantaran Instagram mungkin menetapkan kuki Instagram sendiri. Lihat Dasar Privasi untuk butiran.",
+    cookiesBody: "Laman web ini tidak menggunakan kuki pengiklanan atau penjejakan. Jika anda memilih bahasa, satu kuki kecil mengingati pilihan itu. Jawapan anda tentang statistik tanpa nama, dan sama ada animasi dihidupkan atau dimatikan, disimpan dalam pelayar anda sendiri sahaja. Dengan izin anda, kami merekod interaksi tanpa nama (seperti hidangan yang dilihat) tanpa kuki. Paparan hantaran Instagram mungkin menetapkan kuki Instagram sendiri. Anda boleh membaca butiran dan menukar jawapan anda dalam {privacy} kami.",
     thirdHeading: "Peta, pesanan dan perkhidmatan pihak ketiga lain",
     thirdBody: "Peta cawangan disediakan oleh OneMap (Penguasa Tanah Singapura), dan arah dibuka dalam Google Maps. Pautan sosial membawa ke Instagram dan Facebook, dan “Pesan di GrabFood” membawa ke Grab. Perkhidmatan ini tertakluk kepada terma dan dasar privasi masing-masing.",
     copyrightHeading: "Hak cipta",

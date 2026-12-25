@@ -7,13 +7,13 @@ import { db } from "@/lib/db";
 import { emailConfigured } from "@/lib/email";
 import { env, isProd } from "@/lib/env";
 import { fmtDateTime } from "@/lib/format";
-import { getSetting } from "@/lib/settings";
+import { getPublicBusinessInfo, getSetting } from "@/lib/settings";
 
 export const metadata = { title: "Security overview" };
 
 function Check({ ok, label, detail }: { ok: boolean | "warn"; label: string; detail?: string }) {
   return (
-    <li className="flex gap-3 py-2">
+    <li className="flex items-start gap-3 py-2">
       <Badge tone={ok === true ? "green" : ok === "warn" ? "yellow" : "red"}>{ok === true ? "OK" : ok === "warn" ? "Check" : "Action"}</Badge>
       <span><span className="font-semibold">{label}</span>{detail && <span className="block text-xs text-muted">{detail}</span>}</span>
     </li>
@@ -23,7 +23,7 @@ function Check({ ok, label, detail }: { ok: boolean | "warn"; label: string; det
 export default async function SecurityPage() {
   await requirePage("audit.view");
   const sql = db();
-  const [[c], admins, failures, denied, requireMfa] = await Promise.all([
+  const [[c], admins, failures, denied, requireMfa, info] = await Promise.all([
     sql`select (select count(*) from app.login_attempts where not success and created_at > now() - interval '24 hours')::int as fails24,
                (select count(*) from app.users where locked_until > now())::int as locked,
                (select count(*) from app.user_sessions where revoked_at is null and expires_at > now() and idle_expires_at > now())::int as sessions,
@@ -32,6 +32,7 @@ export default async function SecurityPage() {
     sql`select email, ip, reason, created_at from app.login_attempts where not success order by created_at desc limit 15`,
     sql`select actor_label, resource_id, occurred_at from app.audit_logs where outcome = 'denied' order by occurred_at desc limit 10`,
     getSetting<boolean>("security.require_admin_mfa"),
+    getPublicBusinessInfo(),
   ]);
   const e = env();
   const adminsWithoutMfa = admins.filter((a) => !a.mfa_enabled);
@@ -59,6 +60,7 @@ export default async function SecurityPage() {
             <Check ok={aiConfigured() ? true : "warn"} label={`Claude receipt reading: ${aiConfigured() ? "configured (key held on the server only)" : "not configured"}`} />
             <Check ok={emailConfigured() ? true : "warn"} label={`Email delivery: ${emailConfigured() ? "configured" : "not configured"}`} detail={emailConfigured() ? undefined : "Password resets and invites must be passed on by an admin"} />
             <Check ok={Boolean(process.env.CRON_SECRET) || "warn"} label="Scheduled data-retention clean-up" detail={process.env.CRON_SECRET ? "CRON_SECRET is set" : "Set CRON_SECRET and schedule /api/cron/maintenance"} />
+            <Check ok={Boolean(info.email) || "warn"} label="Public contact for questions about personal data" detail={info.email ? "Shown in the Privacy Policy" : "Add a public email in Settings. Singapore's PDPA asks every business to publish one; until then the Privacy Policy points to the contact form."} />
             <Check ok={Boolean(e.TURNSTILE_SECRET_KEY) || "warn"} label="Contact form bot protection" detail={e.TURNSTILE_SECRET_KEY ? "Cloudflare Turnstile + honeypot + rate limit" : "Honeypot, timing check and rate limit active; Turnstile not configured"} />
           </ul>
         </Panel>

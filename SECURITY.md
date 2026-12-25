@@ -113,15 +113,17 @@ To report a vulnerability, contact the business privately (see the Contact page)
 ## Privacy (PDPA)
 
 - **Language choice** is remembered in one cookie, `a1_locale` (the language code only, 1 year). It is set only when a visitor picks a language other than English, and removed when they switch back to English. No account or personal data is involved. It is listed in the Privacy Policy.
-- Analytics are **opt-in**. Nothing is recorded before consent, the data is anonymous with no cookies, and menu clicks are labelled as interest, never as purchases.
+- Analytics are **opt-in**. Nothing is recorded before consent, the data is anonymous with no cookies, and menu clicks are labelled as interest, never as purchases. "Yes" and "no" look the same in the first-visit notice, and the answer can be changed at any time under "Your choices" in the Privacy Policy; a "no" also erases the tab's random id.
+- **Everything the site keeps in a visitor's browser** is named in `src/lib/browser-storage.ts` (plus the language cookie and the motion setting) and listed in the Privacy Policy. A unit test fails if the code starts to store something else.
 - **Dish popularity** (`src/lib/dish-opens.ts`, `src/lib/popularity.ts`, table `menu_item_opens`):
   - Rankings are computed only from rows the **server** writes. The browser sends one "dish page opened" event with a random event id; it can't send a count or a rank, and extra fields are ignored.
   - The server counts an event only if: the visitor accepted analytics; the request is same-origin (CSRF check), not a prefetch, and has a normal browser user agent (bots, scripts and headless browsers are dropped); the visitor is **not signed in as staff/admin** (the session cookie is checked against the database); the dish is published; the same visit hasn't opened that dish in the last 30 minutes (advisory-locked, so parallel requests can't race it); the event id hasn't been seen; and per-visit (40/h) and per-network (120/h) limits hold.
   - The visit id is stored only as a keyed hash (HMAC) and cleared after 25 months; no IP address, user agent, location or account is stored with an open. The table is append-only for the app role (no edit or delete of recorded opens), RLS is on, and `anon`/`authenticated` have no access.
   - Failures are swallowed: the endpoint always answers 204 and the public pages fall back to staff picks, so tracking can never break browsing.
   - Limits: no automatic defence is perfect. A determined person with many browsers or networks, each clicking over time, could still nudge a ranking; the minimum of 3 opens from 2 different visits, per-visit and per-network limits, and the audit-friendly raw rows (the admin can see the counts and visits) are the proportionate safeguards.
-- Customer phone numbers used for promotion limits are stored only as a keyed HMAC.
-- Retention clean-up runs from `/api/cron/maintenance`, protected by `CRON_SECRET`, and matches the Privacy Policy.
+- Customer phone numbers used for promotion limits are stored only as a keyed HMAC, and even that is replaced by a random label 12 months after the promotion ended.
+- Retention clean-up runs from `/api/cron/maintenance`, protected by `CRON_SECRET`. The periods live in one place (`src/lib/retention.ts`), and the Privacy Policy prints them from there. If one rule fails, the others still run and the job answers 500.
+- Answering requests about personal data, and what to do if data may have leaked: `docs/PRIVACY_GUIDE.md`.
 
 ## Verified by tests
 
@@ -141,6 +143,7 @@ Run on 2026-12-10 against a local PostgreSQL 16 database and a production build 
 
 ## Known limitations and recommendations
 
+- **Staff sign-in attempts and the audit log have no automatic end.** The app's database role may not delete them, so that nobody can hide their tracks. A clean-up after a fixed time needs a decision by the owner and a migration.
 - **MFA enrolment trusts first use.** Whoever first signs in with a new admin's temporary password enrols the authenticator. Deliver temporary passwords and invite links over a separate trusted channel.
 - **No QR code** on the MFA set-up page (to avoid a dependency). Users tap the `otpauth://` link on their phone or type the setup key.
 - **Rate limits live in Postgres.** They are adequate for this scale but are not a DDoS defence. Put the site behind Vercel or Cloudflare protections.

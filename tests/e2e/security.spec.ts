@@ -29,6 +29,13 @@ test.describe("unauthenticated access", () => {
     expect((await request.get("/api/cron/maintenance")).status()).toBe(401);
     expect((await request.get("/api/cron/maintenance", { headers: { authorization: "Bearer wrong" } })).status()).toBe(401);
   });
+  test("the nightly clean-up runs with the right secret, and every rule in it succeeds", async ({ request }) => {
+    const res = await request.get("/api/cron/maintenance", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ ok: true, enquiries: expect.any(Number), analytics: expect.any(Number), voucherPhonesCleared: expect.any(Number), promotionsEnded: expect.any(Number) });
+    expect(body).not.toHaveProperty("failed");
+  });
 });
 
 test("security headers are set on public and admin pages", async ({ request }) => {

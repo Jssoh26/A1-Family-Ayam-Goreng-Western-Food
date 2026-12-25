@@ -135,7 +135,7 @@ Open each outlet, confirm or correct the details and opening hours, add the Goog
   3. If someone later changes the English, the translation is marked **English changed** and the website shows English until the translation is updated and published again.
   4. **Unpublish** puts the website back to English for that item; your text is kept as a draft.
   - Dish names, prices, addresses and promotion codes are never translated. Promotion terms, the Privacy Policy and the Terms stay in English.
-- **Enquiries:** contact-form messages. Opening one is logged, because it contains personal data. Set the status as you handle it.
+- **Enquiries:** contact-form messages. Opening one is logged, because it contains personal data. Set the status as you handle it: an enquiry is deleted automatically 2 years after its status was last updated. When someone asks to see, correct or delete their data, or if data may have leaked, follow `docs/PRIVACY_GUIDE.md`.
 
 ## Finding your way around (sidebar)
 

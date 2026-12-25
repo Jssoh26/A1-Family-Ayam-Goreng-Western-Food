@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { OPENED_PREFIX } from "@/lib/browser-storage";
 import { getConsent, track } from "./analytics";
 
 // Reports that a dish's page was opened. The server decides whether it counts
@@ -19,7 +20,7 @@ export function ItemViewTracker({ menuItemId }: { menuItemId: string }) {
     if (navigator.webdriver || getConsent() !== "granted") return;
     const send = () => {
       try {
-        const key = `a1_open:${menuItemId}`;
+        const key = OPENED_PREFIX + menuItemId;
         const last = Number(sessionStorage.getItem(key) ?? 0);
         if (Date.now() - last < REPEAT_MS) return;
         sessionStorage.setItem(key, String(Date.now()));

@@ -148,13 +148,15 @@ PostgreSQL 15+ (Supabase in production). The authoritative source is `supabase/m
 - **customer_enquiries**: contact-form submissions, consent timestamp, `ip_hash` (HMAC), status, handler.
 - **experiments**, **analytics_events**: the consented, anonymous event stream (`event_type` from a fixed list, `path`, optional menu item/category/outlet/promotion ids, a random per-browser-session `visitor_id`, experiment variant). Clicks are interest signals, never purchases.
 
-## Retention (cron `/api/cron/maintenance`)
+## Retention (cron `/api/cron/maintenance`, rules in `src/lib/retention.ts`)
 
 | Data | Kept for |
 |---|---|
 | Rate-limit windows | 2 days |
-| Analytics events | 25 months |
-| Closed/spam enquiries | 2 years |
+| Analytics events, and `visitor_hash` on `menu_item_opens` | 25 months |
+| Enquiries, whatever their status | 2 years after `handled_at` (or `created_at` if nobody has handled them) |
+| `customer_ref_hash` on `promotion_redemptions` | 12 months after the promotion's `ends_at`. It is then replaced by a random label (`removed:<uuid>`), one per customer and promotion, so amounts and "different customers" stay right |
+| `login_attempts`, `audit_logs` | No end: `a1_app` may not delete from them, on purpose |
 | Expired sessions and auth tokens | 30 days |
 | Uploaded documents | `retention_until` is set from `documents.retention_days` (default 1826 days, about 5 years, per IRAS record-keeping guidance; confirm with your accountant). This is recorded per document, but no automatic deletion job runs for documents yet. |
 

@@ -65,11 +65,11 @@ export function proxy(request: NextRequest) {
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data: https://*.ggpht.com https://*.googleusercontent.com https://www.onemap.gov.sg",
     // Instagram's own video files (played in the on-page player for synced posts).
     "media-src 'self' https://*.cdninstagram.com https://*.fbcdn.net",
-    "font-src 'self' https://fonts.gstatic.com",
+    "font-src 'self'",
     "connect-src 'self'",
     "frame-src https://challenges.cloudflare.com https://www.instagram.com",
     "object-src 'none'",

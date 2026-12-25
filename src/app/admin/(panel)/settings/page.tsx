@@ -12,7 +12,7 @@ export const metadata = { title: "Settings" };
 type Kind = "text" | "bool" | "number" | "select";
 const GROUPS: { title: string; items: { key: string; label: string; kind: Kind; hint?: string; options?: { value: string; label: string }[] }[] }[] = [
   { title: "Public contact details", items: [
-    { key: "contact.email", label: "Public email", kind: "text", hint: "Shown on the website once marked verified" },
+    { key: "contact.email", label: "Public email", kind: "text", hint: "Shown on the website as soon as you save it, also as the contact for questions about personal data. Singapore's PDPA asks every business to publish one." },
     { key: "contact.phone", label: "Public phone", kind: "text" },
     { key: "social.instagram", label: "Instagram URL", kind: "text" },
     { key: "social.facebook", label: "Facebook URL", kind: "text" },

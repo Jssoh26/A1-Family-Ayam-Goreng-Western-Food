@@ -81,6 +81,8 @@ export const en = {
     privacy: "Privacy Policy",
     allow: "Allow anonymous analytics",
     deny: "No thanks",
+    // Privacy Policy, "Your choices" (AnalyticsChoice): what the visitor has answered so far.
+    now: { none: "You haven’t chosen yet, so nothing is counted.", granted: "You allow us to count your visits anonymously.", denied: "Your visits are not counted." },
   },
   home: {
     metaTitle: "Old-School Singapore Western Food since 2000",
@@ -380,6 +382,7 @@ export const en = {
   legal: {
     lastUpdated: "Last updated: {date}",
     englishOnly: "",
+    onThisPage: "On this page",
     noticesTitle: "Allergens, pricing & other notices",
     noticesMetaTitle: "Allergens, Pricing & Notices",
     noticesMetaDescription: "Allergen information, pricing, photography and third-party service notices for A1 Family.",
@@ -388,7 +391,7 @@ export const en = {
     pricingHeading: "Prices, GST and promotions",
     photoHeading: "Food photography and descriptions",
     cookiesHeading: "Cookies and analytics",
-    cookiesBody: "This website does not use advertising or tracking cookies. With your permission, it records anonymous interactions (such as which dishes are viewed) without cookies. If you choose a language, a small cookie remembers that choice. Instagram’s post viewer may set Instagram’s own cookies. See the Privacy Policy for details.",
+    cookiesBody: "This website does not use advertising or tracking cookies. If you choose a language, a small cookie remembers it. Your answer about anonymous statistics, and whether animations are on or off, are kept only in your own browser. With your permission, we record anonymous interactions (such as which dishes are viewed) without cookies. Instagram’s post viewer may set Instagram’s own cookies. You can read the details and change your answer in our {privacy}.",
     thirdHeading: "Maps, ordering and other third-party services",
     thirdBody: "The outlet map is provided by OneMap (Singapore Land Authority), and directions open in Google Maps. Social links lead to Instagram and Facebook, and “Order on GrabFood” leads to Grab. These services are governed by their own terms and privacy policies.",
     copyrightHeading: "Copyright",

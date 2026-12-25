@@ -62,6 +62,11 @@ The owner's brief for this round, "Visual enhancement, 3D experience, applicatio
 | 25 Dec | **Things lean towards the mouse.** Dish cards turn their face to the pointer (up to 5 degrees, real depth), the four main buttons lean up to 9 px, and a warm lamp travels with the mouse over the dark Our Journey band. Mouse only, off with motion, no download: `CursorFollower` hands the numbers to the stylesheet, whose transitions do the smoothing. The cursor ring now moves at the same pace on 60 and 144 Hz screens. Related dishes got the same card behaviour as the menu | `src/lib/pointer-effects.ts` (new), `CursorFollower`, `globals.css` (`.card-cell`, `.card-lift`, `[data-magnet]`, `.lamp`), `MenuBrowser`, `GrabFoodCta`, home and dish pages | Yes: 6 browser tests, 7 unit tests |
 | 25 Dec | **The outline of the next page is there at once**, instead of a spinner on white. Dark pages stay dark while they load. Found on the way: from the menu to a dish nothing happened on screen until the dish had arrived (2.6 s with a slow answer, also before this round); it now reacts in 0.2 s or less | `PageSkeleton` (new), `[lang]/loading.tsx`, `[lang]/menu/loading.tsx` (new) | Yes: 3 browser tests with slowed answers |
 | 25 Dec | **The contact form helps while it is filled in.** A slip is explained beside its field when the visitor leaves it or presses Send, and the note goes away the moment it is right; finished fields get a small tick; Singapore numbers are grouped (+65 9123 4567). Screen readers hear the same. The server still checks everything and alone decides | `src/lib/contact-fields.ts` (new), `ContactForm`, four message files (`contact.hint`) | Yes: 6 browser tests (the first that really send an enquiry), 9 unit tests that compare the form's checks with the server's |
+| 25 Dec | **Personal data is deleted when the policy says so.** Before, only closed enquiries were ever deleted, and counted from the wrong day. Now every enquiry goes 2 years after its last update, the scrambled phone number on a voucher goes 12 months after the promotion (it was kept for ever), and one rule that fails no longer stops the others. All periods live in one file, and the policy prints them from there | `src/lib/retention.ts` (new), `/api/cron/maintenance` | Yes: 3 database tests, 1 browser test that calls the real job |
+| 25 Dec | **The visitor's answer about statistics can be changed at any time**, in the Privacy Policy under "Your choices". "Allow" and "No thanks" now look the same. A no also erases the tab's random number | `AnalyticsChoice` (new), `ConsentBanner`, `analytics.ts`, `src/lib/browser-storage.ts` (new) | Yes: 6 browser tests |
+| 25 Dec | **Privacy Policy, Terms and Notices rewritten around what the site really does**, with a list of contents beside the text (folded up on phones) and an address for every section. New: everything the browser remembers, by name; every outside company, by name; data outside Singapore; children; complaints; orders and refunds; what not to do with the site | `LegalPage`, the three pages, four message files | Yes: 4 browser tests, 8 unit tests that compare the policy with the code |
+| 25 Dec | **A guide for the owner and staff**: who must be named, what to do when someone asks for their data, what to do if data may have leaked, what to plan before adding accounts, orders or newsletters | `docs/PRIVACY_GUIDE.md` (new) | Read against the admin's real buttons |
+| 25 Dec | Admin: Security overview reminds the owner until a public e-mail address is set; the enquiries page states the real deletion rule; the sign-in page links to the Privacy Policy; badges no longer stretch. The browser rule that allowed Google's font servers is gone (the fonts have always come from our own site) | `security`, `enquiries`, `settings` pages, `(auth)/layout`, `src/proxy.ts` | Yes: admin and security browser tests, looked at in pictures |
 
 Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar (commit `194634c`), was released on 21 December 2026.
 
@@ -78,7 +83,7 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | 3 | One page width for header, content and footer; remove large empty bands; phone hero with both buttons on the first screen; calmer Journey heading gap; consistent page headers; better empty states | **done** |
 | 4 | The hero's drawn burger becomes a real 3D burger in the same cartoon style: it turns towards the pointer and opens as you scroll | **done** |
 | 5 | Small interactions: tilting dish cards, magnetic main buttons, warm light on the Journey band, page skeletons, help while filling in the contact form | **done** |
-| 6 | Privacy: enquiry clean-up that matches the policy, a control to change the analytics choice, updated policy pages | planned |
+| 6 | Privacy: enquiry clean-up that matches the policy, a control to change the analytics choice, updated policy pages | **done** |
 | 7 | Full test run, pictures at every size, documents finished | planned |
 
 ### Risks found before starting, and how they are handled
@@ -100,6 +105,9 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | 25 Dec | 3D burger, first try: the quarter turn never happened | The script listened below the element that sends the "bounce repeats" event. Fixed, and a test now waits for a real hop |
 | 25 Dec | 3D burger, first try: its download started while the drawing was still building itself, which could make the drawing stutter on slow phones | It now waits until the drawing has finished, and builds its shapes in small steps |
 | 25 Dec | 3D burger, tests: three of the first twelve failed | The tests took the short pause before the greeting for the burger being at rest. Corrected in the tests |
+| 25 Dec | Reading the code against the old Privacy Policy | Seven differences, all older than this round, all fixed: enquiries were not deleted as promised; voucher codes of phone numbers were kept for ever and not mentioned; the scrambled internet address stored with an enquiry, the one used to limit statistics, and the full address kept with staff sign-in attempts were not mentioned; the map was said to be on the Outlets page only (it is on the home page too); and the only way to change the statistics answer was to clear the browser |
+| 25 Dec | The settings page says a public e-mail address is "shown once marked verified" | Not true, and never was: it shows as soon as it is saved. The wording was corrected, not the behaviour |
+| 25 Dec | Privacy browser tests: one failed on laptops at first | The test looked before the page had finished gliding upwards. It now waits for the final position |
 | 25 Dec | Small interactions, first version: two flaws found by reading the code again | The outline's fade-in would have made its faint blocks solid for a moment; and a note appearing under a field while "Send" is being pressed would have pushed the button away and lost the press. Both fixed; the second has a test that presses slowly |
 | 25 Dec | Small interactions, tests: three of 15 failed twice | First explanation (the page was still settling) was wrong. Measuring showed the pointer had been aimed at the empty corner beside a rounded button and at things below the visible screen. The tests now bring things into view first; the site needed no change |
 | 25 Dec | The ready-made `<Canvas>` of `@react-three/fiber` | Works, but pulls in all of three.js: 245 KB compressed instead of 186 KB. The scene is mounted with `createRoot` instead, and only the parts it uses are registered |
@@ -120,6 +128,10 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | **3D is skipped** when motion is off, the visitor saves data, the phone reports 2 GB of memory or less, WebGL 2 is missing or done in software, or more than half of the greeting's frames take over 90 ms | The drawing is a complete picture on its own; a slide show is worse than a drawing | Browsers do not all report memory or data saving |
 | **The burger draws only when something moves** | A picture at rest costs no battery. The hop turns it for about one second in every five while the hero is on screen; off screen nothing runs | |
 | **GSAP only where movement must be able to change its mind** (pointer, 3D pose), always loaded after the page, always through `src/lib/gsap.ts` | Entrances and hover effects are cheaper in the stylesheet, and one owner per element avoids fights. GSAP's clock is told to stop quickly so a page at rest asks for no frames | GSAP's licence is free for commercial sites like this one but is not an open-source licence |
+| **A phone number's code is replaced by a random label, not blanked** | The PDPA allows removing the link to a person instead of deleting. "How many different customers used this voucher" stays right, and no amount is touched | |
+| **Consent is recorded as a time, not as a copy of the text** | `consent_at` plus the dated page in Git shows what somebody agreed to. No new table was needed | Someone has to look it up in Git |
+| **Privacy Policy and Terms stay in English on every language version** | A translated legal text that nobody has reviewed could promise something wrong. The page says so in the reader's language, and the control inside it is translated | |
+| **The Instagram viewer still loads without asking** | It is part of the page the owner wants, it is disclosed, and it loads only when someone scrolls near it. Whether to ask first is a question for the legal review | Instagram may set its own cookie |
 | **Cards, buttons and the lamp do not use GSAP** | The stylesheet's own transitions already follow a moving target and can change their mind, so every page is spared a 27 KB download | |
 | **The contact form has its own few lines of checks** instead of sending the server's validation library to every phone | A courtesy should not cost a download. A unit test runs the same samples through both, so they cannot drift apart | Two places to change if a rule changes |
 | **One column of 73rem for header, content and footer** | 73rem is the least the navigation needs in Tamil, the longest language | |
@@ -205,11 +217,13 @@ The title overpromises: no list prevents a claim. Each point was checked against
 
 | Data | When | Kept for | Who can see it |
 |---|---|---|---|
-| Name, email, optional phone, topic, outlet, message, time of consent, scrambled internet address | A visitor sends the contact form and ticks the consent box | 2 years (rule being corrected in this round) | Staff with the "enquiries" permission |
+| Name, email, optional phone, topic, outlet, message, time of consent, scrambled internet address | A visitor sends the contact form and ticks the consent box | 2 years after its last update, then deleted automatically | Staff with the "enquiries" permission |
 | Anonymous page and dish clicks, device type, search words | Only after the visitor presses "Allow" | 25 months | Staff, as totals |
 | Language choice (cookie `a1_locale`) | The visitor picks a language | 1 year | Not used for statistics |
-| Scrambled phone number | Staff enter it for a voucher limited per customer | Kept with the redemption | Never shown |
-| Staff sign-in records | Staff sign in | Security records | Administrators |
+| Statistics answer and motion setting (browser storage) | The visitor makes the choice | Until they clear the browser | Never sent to us |
+| Scrambled phone number | Staff enter it for a voucher limited per customer | 12 months after the promotion ended | Never shown |
+| Scrambled internet address for limiting messages and statistics | Someone sends either | At most 3 days | Never shown |
+| Staff sign-in attempts: e-mail typed, internet address, time, result | Someone tries to sign in to the admin | No automatic end (see section 10) | Administrators |
 
 Not collected: customer accounts, payments, locations, marketing lists, content posted by users.
 
@@ -235,6 +249,17 @@ Not collected: customer accounts, payments, locations, marketing lists, content 
 | Marketing messages | Need a working unsubscribe route and Do Not Call checks | [Spam Control Act](https://sso.agc.gov.sg/Act/SCA2007) | Excerpt. Not applicable today |
 | Visitors in the EU | A website that can merely be opened there is not enough to bring it under the GDPR; targeting EU customers would be | [GDPR recital 23](https://gdpr-info.eu/recitals/no-23/) | Excerpt |
 
+### What was done, by how binding it is
+
+The first column follows the excerpts above. A lawyer has not confirmed it.
+
+| | What the website does now | Still open |
+|---|---|---|
+| **Required by law**, as far as we could check | Purpose told before consent, and consent never pre-ticked. Consent can be withdrawn (enquiry: on request; statistics: one press). Personal data is deleted when its purpose is over. Ways to see, correct and complain are described. Reasonable security. No halal or food safety claim, no invented "limited time" offer | **The owner must name a responsible person and publish a business contact.** The owner must accept the data protection terms of the service providers |
+| **Recommended** | Asking before anonymous statistics (the law may not require it). Equal weight for yes and no. A list of everything the browser remembers. Naming every outside company. Telling staff that sign-ins are recorded. Written steps for requests and leaks. Tests that compare the policy with the code | An end date for staff sign-in records. Deleting receipts after their "keep until" date |
+| **Optional, lowers risk** | Contents list and section links. One place for all periods. Google's font servers no longer allowed. Wording for children and for visitors abroad | Asking before the Instagram viewer loads. A bot check on the contact form (Turnstile is built in, needs keys) |
+| **For a lawyer** | | The whole wording of the policy and terms. "By using the website you agree" (is that enough?). The limitation of liability. The 30-day promise. Rights to dish photos taken by others and to the press logo shown under "As featured in". Whether Instagram's cookies need consent |
+
 ### Which documents apply
 
 | Document | Applies? | How it is covered |
@@ -245,8 +270,9 @@ Not collected: customer accounts, payments, locations, marketing lists, content 
 | Third-party services, how long data is kept, deletion requests, complaints, children, overseas processing | **Yes** | Sections of `/privacy` |
 | Acceptable use, copyright, disclaimer, liability | **Yes**, short | Sections of `/terms` |
 | Allergen, halal, pricing and photo notices | **Yes** | `/notices`, edited in the admin |
-| Security and incident steps | **Yes**, internal | Internal document, not a public page |
-| Refunds, customer accounts, content posted by users, marketing consent | **No** | Nothing on the site does this. Revisit if that changes |
+| Security and incident steps | **Yes**, internal | `docs/PRIVACY_GUIDE.md`, not a page of the website |
+| Refund and cancellation | **Only to say that it does not apply** | One section of `/terms`: no orders or payments here; what to do at the stall and on GrabFood |
+| Customer accounts and registration, content posted by users, marketing consent | **No** | Nothing on the site does this. Revisit if that changes |
 
 ## 9. Testing and verification
 
@@ -271,6 +297,7 @@ See `PROJECT_LOG.md` section 5 for the setup. The browser tests can run as three
 1. `admin-flow admin-nav security public responsive`
 2. `header hero logo-home parity burger3d`
 3. `menu-tabs motion motion-switch interactions`
+4. `privacy` (quick; fits beside any of them)
 
 Stop and restart the server after a new build; the tests reuse a running one without checking its age.
 
@@ -278,10 +305,11 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 
 | Severity | Issue | Who |
 |---|---|---|
-| **High** | No public contact for privacy questions: the "contact email" setting is empty in the test data and must be checked on the live site. The law asks for one, and only the owner can supply it (Admin → Settings) | Owner |
+| **High** | No public contact for privacy questions: the "Public email" setting is empty, and the live policy shows none either. The law asks for one, and only the owner can supply it (Admin → Settings; steps in `docs/PRIVACY_GUIDE.md`, section 1). Until then the policy points to the contact form and Security overview shows a reminder | Owner |
 | Medium | Several dishes have no photo or price yet, including four of the six on the home page. Real photos will help more than any animation | Owner |
 | Medium | Chinese, Malay and Tamil wording has not been reviewed by fluent speakers | Owner |
-| Medium | Legal pages have not been reviewed by a lawyer | Owner |
+| Medium | Legal pages have not been reviewed by a lawyer. The questions to ask are in section 8, last row of "by how binding it is" | Owner |
+| Medium | Data protection terms with the service providers (Vercel, Supabase, and Resend, Cloudflare, Anthropic if in use) cannot be checked from the code | Owner |
 | Low | Staff sign-in records have no automatic clean-up. They are protected from deletion on purpose; a retention rule needs a decision | Owner and developer |
 | Low | Documents store a "keep until" date, but nothing deletes them when it passes | Developer |
 | Low | Found on 25 Dec, older than this round: the proxy names a language for admin pages too, so the root layout gives them `data-site` and smooth scrolling, which were meant for public pages only. Nothing is broken by it and the admin has always run that way, so it was left alone; only the comments were corrected | Developer |
@@ -294,6 +322,8 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 3. Ask the owner for permission before moving `main`.
 
 ## 12. Last updated
+
+**25 December 2026 (late night):** step 6 (privacy) is finished and tested. Next: step 7, the full test run and a last look at every size and language.
 
 **25 December 2026 (night):** step 5 (small interactions) is finished and tested. Next: step 6, privacy.
 

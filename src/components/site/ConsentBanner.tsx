@@ -4,13 +4,17 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/client";
 import { around } from "@/i18n/messages";
-import { CONSENT_KEY, getConsent, track } from "./analytics";
+import { getConsent, setConsent, subscribeConsent, track, type Consent } from "./analytics";
 import { button } from "../ui/styles";
 
+/**
+ * Asks, on the first visit, whether anonymous visits may be counted. Nothing is counted before the answer, and both answers are one
+ * press away and look the same: a "no" that is harder to find than the "yes" would not be a free choice.
+ */
 export function ConsentBanner() {
   // Read the stored choice from localStorage without a hydration mismatch:
   // the server snapshot ("ssr") never shows the banner.
-  const stored = useSyncExternalStore(subscribeStorage, getConsent, () => "ssr" as const);
+  const stored = useSyncExternalStore(subscribeConsent, getConsent, () => "ssr" as const);
   const [dismissed, setDismissed] = useState(false);
   const show = stored === null && !dismissed;
   const pathname = usePathname();
@@ -30,12 +34,10 @@ export function ConsentBanner() {
     return () => { observer.disconnect(); root.style.removeProperty("--notice-h"); };
   }, [show]);
   if (!show) return null;
-  const choose = (v: "granted" | "denied") => {
-    try {
-      localStorage.setItem(CONSENT_KEY, v);
-    } catch {}
+  const choose = (answer: Consent) => {
+    setConsent(answer);
     setDismissed(true);
-    if (v === "granted") track("page_view");
+    if (answer === "granted") track("page_view");
   };
   return (
     <div ref={box} role="dialog" aria-live="polite" aria-label={t.consent.label} className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-2xl border border-line bg-paper p-4 shadow-[var(--shadow-lift)] safe-bottom sm:p-5">
@@ -43,14 +45,9 @@ export function ConsentBanner() {
         {around(t.consent.text, "privacy")[0]}<Link className="underline" href={href("/privacy")}>{t.consent.privacy}</Link>{around(t.consent.text, "privacy")[1]}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button className={button("primary", "sm")} onClick={() => choose("granted")}>{t.consent.allow}</button>
-        <button className={button("outline", "sm")} onClick={() => choose("denied")}>{t.consent.deny}</button>
+        <button type="button" className={button("outline", "sm")} onClick={() => choose("granted")}>{t.consent.allow}</button>
+        <button type="button" className={button("outline", "sm")} onClick={() => choose("denied")}>{t.consent.deny}</button>
       </div>
     </div>
   );
-}
-
-function subscribeStorage(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
 }

@@ -11,13 +11,14 @@ import { db } from "@/lib/db";
 import { fmtDateTime } from "@/lib/format";
 import { PAGE_SIZE, pageInfo, redirectIfPastEnd } from "@/lib/list";
 import { enquiryFilters } from "@/lib/lists/enquiries";
+import { KEEP } from "@/lib/retention";
 import { enquiryBulkAction } from "./actions";
 
 export const metadata = { title: "Enquiries" };
 
 const BULK: BulkOp[] = [
   { op: "in_progress", label: "In progress", confirm: { title: "Mark these enquiries as in progress?", confirmLabel: "Mark in progress" } },
-  { op: "closed", label: "Close", confirm: { title: "Close these enquiries?", description: "Closed enquiries are deleted automatically after 2 years.", confirmLabel: "Close" } },
+  { op: "closed", label: "Close", confirm: { title: "Close these enquiries?", description: `They are deleted automatically in ${KEEP.enquiryYears} years.`, confirmLabel: "Close" } },
   { op: "spam", label: "Spam", confirm: { title: "Mark these enquiries as spam?", confirmLabel: "Mark as spam" } },
   { op: "delete", label: "Delete", tone: "danger", confirm: { title: "Delete these enquiries permanently?", description: "The customer's message and contact details are erased. Use this for spam or when a customer asks for their data to be deleted. This can't be undone.", confirmLabel: "Delete permanently" } },
 ];
@@ -35,7 +36,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
                           where ${f.where} order by ${f.order} limit ${PAGE_SIZE} offset ${(info.page - 1) * PAGE_SIZE}`;
   return (
     <>
-      <PageHeader title="Customer enquiries" description="Messages from the website contact form. Personal data here is protected under the PDPA, so use it only to reply. Closed and spam enquiries are deleted automatically after 2 years." />
+      <PageHeader title="Customer enquiries" description={`Messages from the website contact form. Personal data here is protected under the PDPA, so use it only to reply. An enquiry is deleted automatically ${KEEP.enquiryYears} years after its status was last updated, or after it arrived if it never was.`} />
       <AdminList toolbar={<>
         <SearchBox placeholder="Name, email or message" />
         <FilterSelect name="status" label="Status" options={[{ value: "new", label: "New" }, { value: "in_progress", label: "In progress" }, { value: "closed", label: "Closed" }, { value: "spam", label: "Spam" }]} />

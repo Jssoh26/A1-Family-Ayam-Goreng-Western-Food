@@ -17,6 +17,7 @@ Both halves share one PostgreSQL database (Supabase in production) through a sin
 | [`SECURITY.md`](SECURITY.md) | Security model, controls, known limitations |
 | [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Tables, invariants, triggers, roles |
 | [`docs/ADMIN_GUIDE.md`](docs/ADMIN_GUIDE.md) | How the owner and staff use the admin; financial definitions |
+| [`docs/PRIVACY_GUIDE.md`](docs/PRIVACY_GUIDE.md) | What to do when someone asks about their data, or if data may have leaked |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Supabase + Vercel set-up, environment variables, first admin |
 | [`.env.example`](.env.example) | Every environment variable, with placeholders only |
 

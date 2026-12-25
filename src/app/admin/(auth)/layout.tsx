@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <span className="font-display text-xl font-bold text-charcoal">A1 Family · Admin</span>
         </Link>
         <div className="rounded-[var(--radius-card)] border border-line/70 bg-paper p-6 shadow-[var(--shadow-card)] sm:p-8">{children}</div>
-        <p className="mt-6 text-center text-xs text-muted">Authorised staff only. Sign-ins are logged.</p>
+        <p className="mt-6 text-center text-xs text-muted">Authorised staff only. Sign-ins are logged (see our <Link href="/privacy#collect" className="underline underline-offset-4 hover:text-charcoal">Privacy Policy</Link>).</p>
       </div>
     </main>
   );

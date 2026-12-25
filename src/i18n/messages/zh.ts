@@ -86,6 +86,7 @@ export const zh: DeepPartial<Messages> = {
     privacy: "隐私政策",
     allow: "允许匿名分析",
     deny: "不用了，谢谢",
+    now: { none: "你还没有选择，所以目前没有进行任何统计。", granted: "你已允许我们匿名统计你的浏览。", denied: "你的浏览不会被统计。" },
   },
   home: {
     metaTitle: "自2000年起的新加坡怀旧西餐",
@@ -384,6 +385,7 @@ export const zh: DeepPartial<Messages> = {
   legal: {
     lastUpdated: "最后更新：{date}",
     englishOnly: "本页的法律内容以英文为准，目前只提供英文版本。",
+    onThisPage: "本页内容",
     noticesTitle: "过敏原、价格与其他通告",
     noticesMetaTitle: "过敏原、价格与通告",
     noticesMetaDescription: "A1 Family 的过敏原资料、价格、照片说明及第三方服务通告。",
@@ -392,7 +394,7 @@ export const zh: DeepPartial<Messages> = {
     pricingHeading: "价格、消费税与优惠",
     photoHeading: "食物照片与描述",
     cookiesHeading: "Cookie 与分析",
-    cookiesBody: "本网站不使用广告或追踪 cookie。经你同意后，网站会在不使用 cookie 的情况下记录匿名互动（例如浏览了哪些菜）。如果你选择了语言，一个小 cookie 会记住你的选择。Instagram 的帖子查看器可能会设置 Instagram 自己的 cookie。详情请看隐私政策。",
+    cookiesBody: "本网站不使用广告或追踪 cookie。如果你选择了语言，一个小 cookie 会记住你的选择。你对匿名统计的选择，以及动画是开还是关，只保存在你自己的浏览器里。经你同意后，网站会在不使用 cookie 的情况下记录匿名互动（例如浏览了哪些菜）。Instagram 的帖子查看器可能会设置 Instagram 自己的 cookie。你可以在我们的{privacy}中查看详情并更改你的选择。",
     thirdHeading: "地图、点餐及其他第三方服务",
     thirdBody: "分店地图由 OneMap（新加坡土地管理局）提供，导航路线会在 Google 地图中打开。社交链接会连到 Instagram 和 Facebook，“在 GrabFood 点餐”会连到 Grab。这些服务受它们各自的条款和隐私政策约束。",
     copyrightHeading: "版权",

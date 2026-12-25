@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/messages";
 import { cx } from "../ui/styles";
 import { track } from "./analytics";
+import { CheckIcon } from "./Icons";
 
 export function CopyCode({ code, promotionId }: { code: string; promotionId: string }) {
   const [copied, setCopied] = useState(false);
@@ -27,7 +28,7 @@ export function CopyCode({ code, promotionId }: { code: string; promotionId: str
     >
       <span>{code}</span>
       <span className="inline-flex items-center gap-1 font-sans text-xs font-semibold tracking-normal text-leaf-deep" aria-live="polite">
-        {copied && <svg viewBox="0 0 24 24" className="check-pop size-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>}
+        {copied && <CheckIcon className="check-pop size-3.5" />}
         {copied ? t.promos.copied : t.promos.tapToCopy}
       </span>
     </button>

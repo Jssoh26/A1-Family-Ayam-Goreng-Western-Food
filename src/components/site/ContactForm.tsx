@@ -9,17 +9,14 @@ import { FormMessage, FormPendingContext, SubmitButton, useSubmitKeepingValues }
 import { SuccessCheck } from "../ui/SuccessCheck";
 import { input, label } from "../ui/styles";
 import { track } from "./analytics";
+import { CheckIcon } from "./Icons";
 
 type Control = HTMLInputElement | HTMLTextAreaElement;
 /** What the form would send for this control. */
 const valueOf = (el: Control) => (el.type === "checkbox" ? ((el as HTMLInputElement).checked ? "on" : "") : el.value);
 
 /** Beside the label of a field that is filled in correctly. Decorative: a field that needs another look says so in words. */
-const Tick = () => (
-  <svg viewBox="0 0 20 20" className="check-pop ml-1.5 inline-block size-4 align-[-0.15em] text-leaf" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4.5 10.5l3.5 3.5 7.5-8" />
-  </svg>
-);
+const Tick = () => <CheckIcon className="check-pop ml-1.5 inline-block size-4 align-[-0.15em] text-leaf" />;
 
 /** Replaces the form once the message is sent. It takes the focus the form had, so keyboard and screen-reader users land on the answer. */
 function Sent({ children }: { children: React.ReactNode }) {
