@@ -112,6 +112,7 @@ Nothing is half finished. What is left needs the owner (sections 10 and 11).
 
 | Date | What | Outcome |
 |---|---|---|
+| 26 Dec | First check of the live site after the release: in the test browser some pages came without style or with buttons that did not react | Not the site. Vercel's protection against bots refused some of its files (status 403 with the header `x-vercel-mitigated`). First explanation, "I started five browsers at once", was incomplete: single visits were refused later as well, and so was a visit to Vercel's own website from the same computer. That computer reaches the internet through a proxy that opens and re-encrypts the connection, and its browser is a scripted one; that is what the protection looks for. The old check script also counted refused files of our own site as "someone else's", which hid the cause for a while; corrected. How to do it properly is in section 9, "After a release" |
 | 25 Dec | First version of the switch's tests: 3 of 22 failed | Two were real findings (the analytics notice covered the switch; admin pages carry the public-site attributes), one was a test that did not wait for an entrance already under way. The first is fixed, the second is recorded in section 10, the third was corrected in the test |
 | 25 Dec | Layout step, browser tests: 1 of 212 failed (a block near the bottom edge of the first screen) | The test moved the block with one fixed margin, which does not work inside the vertically centred column it now stands in. The test now closes in on the position; the site was right |
 | 25 Dec | 3D burger, first try: the quarter turn never happened | The script listened below the element that sends the "bounce repeats" event. Fixed, and a test now waits for a real hop |
@@ -358,6 +359,13 @@ The browser tests need a fresh `npm run build`. One after another their parts ad
 
 Stop and restart the server after a new build; the tests reuse a running one without checking its age. A test that fails only sometimes has a reason: every one found so far measured before the page had come to rest.
 
+### After a release: checking the live site
+
+- **Read only.** Never press "Allow anonymous analytics" (it would count), never open a dish, never send the form, never sign in.
+- **Calmly.** One browser, one screen size at a time, pauses between pages. Vercel refuses files to computers that look like bots. A refused file has status 403 and the header `x-vercel-mitigated`; the page then looks undressed or does not react. Count such answers in every check, and when they appear, stop, wait ten minutes and start again. Do not try to get around the protection. `curl` is always refused; use a real browser.
+- **What to look at:** the first screen, the 3D burger, the footer switch (off, still off on another page, on again), the logo, the menu tabs, every page once, and the closed doors (admin page, export and clean-up job without signing in).
+- **If something is wrong:** tell the owner at once. The version before can be made live again within seconds: Vercel → the project's overview → Production Deployment → **Instant Rollback** (on Vercel's free plan only the version directly before; so do not push anything else to `main` until the check is done). After a rollback new versions no longer go live by themselves until one is promoted again.
+
 ## 10. Outstanding issues
 
 | Severity | Issue | Who |
@@ -369,9 +377,11 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 | Medium | Data protection terms with the service providers (Vercel, Supabase, and Resend, Cloudflare, Anthropic if in use) cannot be checked from the code | Owner |
 | Medium | The 3D burger has never been seen on a real phone or a real graphics chip (the test browser draws it with the processor). After the release, open the home page on an iPhone and on an older Android phone. On a phone that is too slow the drawing stays, or comes back by itself | Owner, then developer |
 | Medium | The deletions promised in the Privacy Policy (enquiries after 2 years, voucher codes 12 months after a promotion) are done by a daily job that runs only if `CRON_SECRET` is set in Vercel. It was one of the three values copied when the site was first set up, but that cannot be seen from the code: Vercel → the project → Settings → Environment Variables | Owner |
+| Medium | It cannot be seen from here whether Vercel's protection against bots ever holds back a real visitor. Very unlikely, but such a visitor would see a page without style. To look: Vercel → the project → Firewall → Traffic, filter by the action "Challenge", group by country. Entries from the United States on 26 December 2026 from about 03:05 Singapore time are the check after the release (section 5) | Owner, once |
 | Low | `npm audit` lists 3 known weaknesses (2 high, 1 moderate) inside `exceljs`: in `unzipper`, which it uses only to read Excel files, and in functions of `uuid` that it does not use. The site only writes Excel files (the admin's export), so neither can be reached. The only automatic "fix" is a step back to a version of January 2019, so do not run `npm audit fix --force`; update `exceljs` when a new version comes out | Developer |
 | Low | The button that copies a voucher code says nothing if the browser refuses to copy, as some browsers inside other apps do. The code stays readable beside it | Developer |
 | Low | On the two smallest screens (375×548 and 320×568) both hero buttons need a short scroll. Accepted: the headline and the picture are there | |
+| Low | Chromium writes a harmless note into its console where the Instagram post is ("Allow attribute will take precedence over 'allowfullscreen'"). Older than this round: `InstagramEmbed.tsx` says the same thing twice; remove `allowFullScreen` the next time the file is changed | Developer |
 | Low | Staff sign-in records have no automatic clean-up. They are protected from deletion on purpose; a retention rule needs a decision | Owner and developer |
 | Low | Documents store a "keep until" date, but nothing deletes them when it passes | Developer |
 | Low | Found on 25 Dec, older than this round: the proxy names a language for admin pages too, so the root layout gives them `data-site` and smooth scrolling, which were meant for public pages only. Nothing is broken by it and the admin has always run that way, so it was left alone; only the comments were corrected | Developer |
