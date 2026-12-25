@@ -681,7 +681,9 @@ Build, lint and types clean; unit 309 of 309; integration 33 of 33; SQL check 42
 
 ### Release (26 Dec 2026, about 03:05 Singapore time)
 
-`main` moved forward from `194634c` to `e218173` (the tested code; only documents and one comment changed after `a194961`). Vercel's production build succeeded. The live site was then checked read only at five screen sizes: 85 of 85 for the new features, 48 of 48 for the logo and the menu tabs, and all pages answered from a second network too. A first try was spoiled by Vercel's protection against bots; what happened and how to check calmly is in `handover.md`, sections 5, 9 and 12.
+`main` moved forward from `194634c` to `e218173` (the tested code; only documents and one comment changed after `a194961`). Vercel's production build succeeded. The live site was then checked read only at five screen sizes: 85 of 85 checks passed (new features, 12 more pages, closed doors). The logo and menu tabs passed at each of four sizes, spread over two runs, because Vercel's protection against bots spoiled a first try. From a second network, 13 pages answered. What happened and how to check calmly is in `handover.md`, sections 5, 9 and 12.
+
+**Found in the pictures of the live site, corrected on the branch, not yet released:** on touch phones 320 px wide (360 px in Tamil) the words of "Allow anonymous analytics" stood out of their button above and below. One rule in `ConsentBanner.tsx`; the test for it now looks at the height as well. A sweep over every button of 10 public pages in four languages and of 33 admin pages found no other. Repeated with the correction: 350 of 350 browser tests, 309 of 309 unit tests, 33 of 33 integration tests, types, lint, SQL check and production build.
 
 ### Owner actions
 

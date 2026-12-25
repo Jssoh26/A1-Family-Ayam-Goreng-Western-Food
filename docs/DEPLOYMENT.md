@@ -69,6 +69,8 @@ Instagram needs no environment variable: an admin pastes each account's long-liv
 3. `vercel.json` schedules two daily jobs, both authenticated with `CRON_SECRET`:
    - `/api/cron/maintenance` at 19:30 UTC (03:30 Singapore time), for retention clean-up;
    - `/api/cron/instagram` at 22:15 UTC (06:15 Singapore time), which renews Instagram tokens when due and fetches new posts.
+
+   On Vercel's free plan a job starts at any moment within its hour (03:00 to 04:00 and 06:00 to 07:00 Singapore time), and its log is kept for one hour only. Whether the secret is set can be seen at any time in Admin → Security overview.
 4. Add your domain and set `SITE_URL` to it.
 5. Open `https://<domain>/api/health`. It shows `{"ok":true,"database":"ok"}` when the app can reach the database. Otherwise it shows a short error code and a hint (for example `28P01`, a wrong password), never the connection string; the full error is in Vercel → Logs.
 
