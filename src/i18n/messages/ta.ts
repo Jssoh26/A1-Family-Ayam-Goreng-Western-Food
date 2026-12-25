@@ -67,6 +67,9 @@ export const ta: DeepPartial<Messages> = {
     rights: "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
     orderGrab: "GrabFood-இல் ஆர்டர் செய்யுங்கள்",
     grabNewTab: "(GrabFood புதிய தாவலில் திறக்கும்)",
+    motion: "அசைவூட்டம் & 3D",
+    motionDevice: "உங்கள் சாதனம் குறைந்த அசைவைக் கேட்பதால் அணைக்கப்பட்டுள்ளது.",
+    backToTop: "மேலே செல்ல",
   },
   grab: {
     heading: "வீட்டிலேயே A1 Family சாப்பிட ஆசையா?",

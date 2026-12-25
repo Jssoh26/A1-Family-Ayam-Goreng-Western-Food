@@ -8,7 +8,7 @@ const css = read("src/app/globals.css");
 const source = read("src/components/site/CursorFollower.tsx");
 
 /** The cursor part of the stylesheet. */
-const block = css.slice(css.indexOf("Desktop cursor accent (components/site/CursorFollower.tsx)"), css.indexOf("display: none; } }", css.indexOf(".cursor-ring, .cursor-dot {")) + 20);
+const block = css.slice(css.indexOf("Desktop cursor accent (components/site/CursorFollower.tsx)"), css.indexOf("display: none; }", css.indexOf('html[data-motion="off"] :is(.cursor-ring')) + 20);
 
 describe("cursor accent: style", () => {
   it("is a golden ring and a yolk dot, each with a dark edge so it reads on light and dark backgrounds", () => {
@@ -25,8 +25,10 @@ describe("cursor accent: style", () => {
     }
   });
 
-  it("is hidden on touch screens and for visitors who prefer reduced motion", () => {
-    expect(block).toMatch(/@media \(hover: none\), \(pointer: coarse\), \(prefers-reduced-motion: reduce\) \{ \.cursor-ring, \.cursor-dot \{ display: none; \} \}/);
+  // Since 25 Dec 2026 "motion off" is the site's own setting (the footer switch or, without a choice, the device's preference: lib/motion-pref.ts).
+  it("is hidden on touch screens and whenever motion is off", () => {
+    expect(block).toMatch(/@media \(hover: none\), \(pointer: coarse\) \{ \.cursor-ring, \.cursor-dot \{ display: none; \} \}/);
+    expect(block).toMatch(/html\[data-motion="off"\] :is\(\.cursor-ring, \.cursor-dot\) \{ display: none; \}/);
   });
 
   it("moves nothing but opacity and colour in CSS (the position is a transform set by the script)", () => {
@@ -42,9 +44,10 @@ describe("cursor accent: behaviour", () => {
     expect(source).not.toMatch(/cursor\s*[:=]\s*["']?none|user-select|userSelect|preventDefault|stopPropagation/);
   });
 
-  it("runs only for a mouse (a precise, hovering pointer) and not when motion is reduced", () => {
+  it("runs only for a mouse (a precise, hovering pointer) and not while motion is off, and follows the footer switch at once", () => {
     expect(source).toContain('(hover: hover) and (pointer: fine)');
-    expect(source).toContain("(prefers-reduced-motion: reduce)");
+    expect(source).toMatch(/if \(calmMotion\.matches\) return stop\(\);/);
+    expect(source).toMatch(/calmMotion\.addEventListener\("change", sync\)/);
     expect(source).toMatch(/pointerType !== "mouse"\) return/);
   });
 

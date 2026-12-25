@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { centreDelta, parallaxShift } from "@/lib/motion";
+import { calmMotion } from "@/lib/motion-pref";
 import { requestScrollUpdate, subscribeScroll } from "./scroll-engine";
 
-/** Parallax is switched off (not just slowed) for reduced motion, touch devices and small screens, where it would only cost battery and risk clipping. */
-const OFF = "(prefers-reduced-motion: reduce), (pointer: coarse), (max-width: 767px)";
+/** Parallax is switched off (not just slowed) on touch devices and small screens, where it would only cost battery and risk clipping, and whenever motion is off. */
+const NOT_HERE = "(pointer: coarse), (max-width: 767px)";
 
 /**
  * Subtle parallax: moves its content vertically by `speed` × its distance from the middle of the viewport
@@ -21,7 +22,8 @@ export function Parallax({ children, speed = 0.12, className = "", max = 60 }: {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const off = window.matchMedia(OFF);
+    const device = window.matchMedia(NOT_HERE);
+    const isOff = () => device.matches || calmMotion.matches;
     let onScreen = false;
     let applied = 0; // the shift currently on the element (getBoundingClientRect includes it)
     let stop: (() => void) | null = null;
@@ -41,8 +43,11 @@ export function Parallax({ children, speed = 0.12, className = "", max = 60 }: {
       el.style.willChange = "";
     };
     const sync = () => {
-      if (!off.matches && !stop) stop = subscribeScroll(read);
-      if (off.matches && stop) {
+      if (!isOff() && !stop) {
+        stop = subscribeScroll(read);
+        el.style.willChange = onScreen ? "transform" : "";
+      }
+      if (isOff() && stop) {
         stop();
         stop = null;
         reset();
@@ -51,17 +56,19 @@ export function Parallax({ children, speed = 0.12, className = "", max = 60 }: {
     const io = new IntersectionObserver(
       ([e]) => {
         onScreen = e.isIntersecting;
-        el.style.willChange = onScreen && !off.matches ? "transform" : "";
+        el.style.willChange = onScreen && !isOff() ? "transform" : "";
         if (onScreen) requestScrollUpdate();
       },
       { rootMargin: "120px 0px" },
     );
     io.observe(el);
-    off.addEventListener("change", sync);
+    device.addEventListener("change", sync);
+    calmMotion.addEventListener("change", sync);
     sync();
     return () => {
       io.disconnect();
-      off.removeEventListener("change", sync);
+      device.removeEventListener("change", sync);
+      calmMotion.removeEventListener("change", sync);
       stop?.();
       reset();
     };

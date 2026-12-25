@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
 import { headers } from "next/headers";
 import { DEFAULT_LOCALE, LANG_TAG, LOCALE_HEADER, isLocale } from "@/i18n/config";
+import { MOTION_SCRIPT } from "@/lib/motion-pref";
 import "./globals.css";
 
 const display = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", axes: ["SOFT", "WONK", "opsz"] });
@@ -36,13 +37,20 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // The proxy also tells us the page's language (public pages; admin is English).
   const h = await headers();
   const lang = h.get(LOCALE_HEADER);
-  // Only public pages carry a locale header. `data-site` scopes the customer-site motion (smooth anchors, hover lifts,
-  // cursor) so the admin keeps its plain behaviour; `data-scroll-behavior` is the opt-in Next.js asks for when the CSS
+  // `data-site` switches on the site's motion (smooth anchors, hover lifts); `data-scroll-behavior` is the opt-in Next.js asks for when the CSS
   // sets `scroll-behavior: smooth` (it then switches smooth scrolling off for its own scroll-to-top on page changes).
+  // Note: the proxy names a language for EVERY page it handles, and the admin counts as English, so admin pages carry both as well.
+  // They were meant for public pages only; the admin has always run with them and works well, so that is left as it is (handover.md, section 10).
   const publicSite = isLocale(lang);
   return (
+    // suppressHydrationWarning: the script below adds `data-motion` to this element before React takes over (this element only, not its children).
     <html lang={LANG_TAG[isLocale(lang) ? lang : DEFAULT_LOCALE]} className={`${display.variable} ${sans.variable}`}
-      data-site={publicSite ? "" : undefined} data-scroll-behavior={publicSite ? "smooth" : undefined}>
+      data-site={publicSite ? "" : undefined} data-scroll-behavior={publicSite ? "smooth" : undefined} suppressHydrationWarning>
+      <head>
+        {/* Decides "motion on or off" before the first paint, so nothing starts to move and then stops (lib/motion-pref.ts). The script is a
+            constant in our own code; browsers hide a nonce from the page once they have read it, hence the second suppressHydrationWarning. */}
+        <script nonce={h.get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+      </head>
       <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );

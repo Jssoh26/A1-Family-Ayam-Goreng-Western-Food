@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Tailwind's `motion-reduce:` follows the site's one motion setting too (see "Calm version" below), not only the device's. */
+@custom-variant motion-reduce (html[data-motion="off"] &);
+
 /* =========================================================
    A1 Family design tokens — derived from the logo:
    chick yellow, A1 green, beak orange, charcoal outline,
@@ -70,10 +73,10 @@
 }
 
 html { -webkit-text-size-adjust: 100%; }
-/* Smooth anchor scrolling, public pages only (the root layout sets these attributes; admin pages keep instant jumps).
+/* Smooth anchor scrolling (the root layout sets these attributes).
    Native CSS smooth scrolling: the browser still owns the wheel, trackpad and touch, so scrolling is never hijacked.
    `data-scroll-behavior` also tells Next.js not to animate its own scroll-to-top when changing pages.
-   The reduced-motion block below turns it off. */
+   The calm version below turns it off. */
 html[data-scroll-behavior="smooth"] { scroll-behavior: smooth; }
 /* Anchor targets (#id, /outlets#slug, the section dots) stop below the sticky header (4rem on phones, 4.5rem from sm) plus a little air. */
 html[data-site] { scroll-padding-top: 5rem; }
@@ -372,10 +375,10 @@ body {
 /* Touch screens and small windows get no parallax drift (it is only a nicety), the arrival itself stays. */
 @media (hover: none), (pointer: coarse) { .j-step { --j-drift: 0px; } }
 
-/* Reduced motion: the timeline still follows the scroll (the text fades in, the markers and the gold line fill as far as the reader has scrolled),
+/* Motion off: the timeline still follows the scroll (the text fades in, the markers and the gold line fill as far as the reader has scrolled),
    but nothing slides, grows or drifts. The fades and the line are the calm part: a line that fills exactly as far as you have scrolled is a progress
    bar, not an animation of its own. The drift number is also kept at 0 here (this beats anything already written inline). */
-@media (prefers-reduced-motion: reduce) {
+html[data-motion="off"] {
   .j-step { --d: 0 !important; }
   .j-year, .j-part, .j-dot::before, .j-photo img { translate: none; scale: none; }
 }
@@ -430,7 +433,7 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
 .a1-map[data-seen] .a1-pin-drop svg { animation: pin-drop 600ms var(--ease-brand) var(--pd, 0ms) backwards; }
 .a1-pin-active svg { transform: scale(1.16); }
 
-/* Small UI motions (admin dialogs, toasts, panels). Disabled by the reduced-motion rule below. */
+/* Small UI motions (admin dialogs, toasts, panels). Disabled by the calm version below. */
 @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .dialog-pop[open] { animation: pop-in 180ms var(--ease-brand) both; }
@@ -440,6 +443,38 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
 /* A loading placeholder that pulses a few times (5 × 2s) and then rests, so a stalled third-party embed never animates for ever. */
 @keyframes skeleton-pulse { 50% { opacity: 0.5; } }
 .skeleton-pulse { animation: skeleton-pulse 2s var(--ease-std) 5; }
+
+/* The "Motion & 3D" switch in the footer (components/site/MotionSwitch.tsx). `data-motion` decides which side it shows. */
+html:not([data-motion]) .motion-switch { display: none; } /* no JavaScript: nothing to switch */
+.motion-track {
+  position: relative; flex: none; width: 2.75rem; height: 1.5rem; border-radius: 9999px; border: 1.5px solid var(--color-yolk); background: var(--color-yolk);
+  transition: background-color var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std);
+}
+.motion-knob {
+  position: absolute; left: 2px; top: 50%; width: 1.0625rem; height: 1.0625rem; margin-top: -0.53125rem; border-radius: 9999px; background: var(--color-charcoal);
+  transform: translateX(1.1875rem); transition: transform var(--dur-base) var(--ease-brand), background-color var(--dur-base) var(--ease-std);
+}
+html[data-motion="off"] .motion-track { background: transparent; border-color: rgb(255 248 234 / 0.55); }
+html[data-motion="off"] .motion-knob { transform: none; background: var(--color-cream); }
+@media (hover: hover) { .motion-switch button:hover .motion-track { border-color: var(--color-cream); } }
+@media (forced-colors: active) { .motion-knob { background: ButtonText !important; forced-color-adjust: none; } }
+
+/* Short facts on one line with a "·" between them: <p class="dot-list"><span><span>One</span> <span>Two</span></span></p>.
+   Every item carries its dot on its left, and the row is shifted so that the dot of an item that STARTS a line falls outside and is clipped. */
+.dot-list { overflow-x: clip; }
+.dot-list > span { display: flex; flex-wrap: wrap; margin-left: -0.875em; }
+.dot-list > span > span { position: relative; padding-left: 0.875em; }
+.dot-list > span > span::before { content: "·"; position: absolute; left: 0.25em; font-weight: 700; }
+
+/* While the analytics notice is open it covers the bottom of the screen (components/site/ConsentBanner.tsx measures it into --notice-h).
+   The footer keeps that much room free, so its last line can still be read and pressed, and a control that gets keyboard focus is
+   scrolled clear of the notice. */
+html[data-site] { scroll-padding-bottom: var(--notice-h, 0px); }
+#site-footer { padding-bottom: var(--notice-h, 0px); }
+
+/* The public site's one content column: the header, every section and the footer share these two edges. */
+.site-wrap { width: 100%; max-width: 72rem; margin-inline: auto; padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+@media (min-width: 96rem) { .site-wrap { max-width: 80rem; } }
 
 .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 .safe-x { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
@@ -454,14 +489,25 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
   .brand-name { font-size: 1.125rem; }
 }
 
-/* Reduced motion: no travelling, no looping, no smooth scrolling. Everything is simply there (and still gets its colour changes). */
-@media (prefers-reduced-motion: reduce) {
-  html[data-scroll-behavior="smooth"] { scroll-behavior: auto; }
+/* Calm version: no travelling, no looping, no smooth scrolling, no 3D. Everything is simply there (and still gets its colour changes).
+   `data-motion` is the site's one answer to "may things move?" (lib/motion-pref.ts): the visitor's choice in the footer or, without one,
+   the device's own setting. It is on <html> before the first paint. */
+html[data-motion="off"] {
+  &[data-scroll-behavior="smooth"] { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
   .reveal, .reveal.is-armed, .reveal.is-armed [data-s], .reveal.is-armed [data-settle], .reveal.is-armed [data-stars] > svg, .reveal.is-armed [data-deco], .a1-map:not([data-seen]) .a1-pin-drop svg { opacity: 1 !important; transform: none !important; clip-path: none !important; }
   .reveal.is-armed [data-deco] { rotate: var(--deco-rot, 0deg) !important; scale: 1 !important; }
   [data-parallax] { transform: none !important; }
   .float-loop, .motion-loop, .mascot-blink, .mascot-hello { animation: none !important; }
+}
+/* Where nobody has given that answer (a browser with JavaScript off, or the page shown when everything else has failed), the device's setting
+   decides by itself. Nothing is hidden, looped or moved by a script there, so switching off animations, transitions and smooth scrolling is
+   all it takes. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) {
+    &[data-scroll-behavior="smooth"] { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
+  }
 }
 
 /* Admin tables scroll horizontally on small screens instead of overflowing the page */
@@ -505,11 +551,12 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
 
 /* Desktop cursor accent (components/site/CursorFollower.tsx): a golden ring and a yolk-yellow dot, each with a thin dark edge so they read
    on cream, white, photos and the dark hero alike. It sits on top of the normal cursor (never replaces it), ignores the pointer, and is
-   hidden until a mouse moves; never on touch or with reduced motion. */
+   hidden until a mouse moves; never on touch or with motion off. */
 .cursor-ring { position: fixed; left: 0; top: 0; z-index: 90; width: 26px; height: 26px; border-radius: 9999px; pointer-events: none; opacity: 0;
   border: 2px solid var(--color-yolk-deep); box-shadow: 0 0 0 1.5px rgb(29 26 22 / 0.85); transition: opacity .25s ease, background-color .2s ease, border-color .2s ease; }
 .cursor-ring[data-state="link"] { background-color: rgb(255 210 63 / 0.35); }
 .cursor-ring[data-state="card"] { background-color: rgb(255 210 63 / 0.22); border-color: var(--color-leaf-deep); }
 .cursor-dot { position: fixed; left: 0; top: 0; z-index: 91; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 9999px; pointer-events: none; opacity: 0;
   background: var(--color-yolk); box-shadow: 0 0 0 1.5px rgb(29 26 22 / 0.95); transition: opacity .25s ease; }
-@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) { .cursor-ring, .cursor-dot { display: none; } }
+@media (hover: none), (pointer: coarse) { .cursor-ring, .cursor-dot { display: none; } }
+html[data-motion="off"] :is(.cursor-ring, .cursor-dot) { display: none; }

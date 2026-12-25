@@ -175,9 +175,10 @@ describe("journey timeline stylesheet", () => {
     expect(step).toMatch(/--d:\s*0/);
     expect(step).toMatch(/--f:\s*1/);
   });
-  it("reduced motion cancels every slide, zoom and drift, but leaves the fades and the line following the scroll", () => {
-    const m = css.match(/@media \(prefers-reduced-motion: reduce\) \{\s*\.j-step \{([^}]*)\}\s*([^{]+)\{([^}]*)\}\s*\}/);
-    expect(m, "the reduced-motion block of the Journey").not.toBeNull();
+  // "Motion off" is the site's one setting since 25 Dec 2026 (data-motion on <html>, lib/motion-pref.ts); before, this block asked the device directly.
+  it("motion off cancels every slide, zoom and drift, but leaves the fades and the line following the scroll", () => {
+    const m = css.match(/html\[data-motion="off"\] \{\s*\.j-step \{([^}]*)\}\s*([^{]+)\{([^}]*)\}\s*\}/);
+    expect(m, "the motion-off block of the Journey").not.toBeNull();
     const [, step, selectors, declarations] = m!;
     expect(step).toMatch(/--d:\s*0\s*!important/); // the drift stays at 0, even over a value already written by the script
     expect(step).not.toMatch(/--p|--f/); // the two numbers behind the fade and the line are not forced: the script keeps writing them
@@ -186,8 +187,9 @@ describe("journey timeline stylesheet", () => {
     expect(declarations).toMatch(/scale:\s*none/);
     expect(declarations).not.toMatch(/opacity|transform/); // the fades and the line fill are not switched off here
   });
-  it("the script keeps following the scroll under reduced motion, without the drift", () => {
+  it("the script keeps following the scroll with motion off, without the drift", () => {
     const src = readFileSync("src/components/site/JourneyTimeline.tsx", "utf8");
+    expect(src).toMatch(/const reduced = calmMotion;/);
     expect(src).not.toMatch(/if \(reduced\.matches\) return;/);
     expect(src).toMatch(/const d = reduced\.matches \? null/);
   });

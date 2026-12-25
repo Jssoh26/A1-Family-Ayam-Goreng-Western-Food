@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { staggerDelay } from "@/lib/motion";
+import { calmMotion } from "@/lib/motion-pref";
 
 /** "stagger" hides nothing itself: it only starts the `data-s` children inside it, one after another. */
 export type RevealVariant = "up" | "fade" | "left" | "right" | "scale" | "mask" | "stagger";
@@ -25,7 +26,7 @@ export type RevealVariant = "up" | "fade" | "left" | "right" | "scale" | "mask" 
  *    until the reader first scrolls, a second observer with no margin shows any armed block that overlaps the screen at all.
  *  - `enter`: content the reader has just asked for (the menu's category tabs) is mounted on screen after the page has arrived,
  *    so it is hidden for a moment and enters, staggered, like content scrolled into view.
- *  - With prefers-reduced-motion nothing is ever hidden.
+ *  - With motion off (the footer switch, or a device that asks for less motion) nothing is ever hidden.
  */
 let observer: IntersectionObserver | null = null; // the scroll observer
 let arrivalObserver: IntersectionObserver | null = null; // see getArrivalObserver
@@ -99,7 +100,7 @@ function arm(el: HTMLElement, enter: boolean) {
 function flush() {
   const batch = pending.splice(0);
   document.documentElement.classList.add("js-reveal"); // the script is running (the end-to-end tests wait for this)
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; // nothing is ever hidden
+  if (calmMotion.matches) return; // nothing is ever hidden
   const vh = window.innerHeight;
   const arrived = arriving();
   const measured = batch.map(({ el, enter }) => {

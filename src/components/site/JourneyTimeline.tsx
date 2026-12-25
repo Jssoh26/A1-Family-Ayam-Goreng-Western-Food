@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { appear, drift, gapFills, headLine } from "@/lib/journey-scroll";
+import { calmMotion } from "@/lib/motion-pref";
 import type { TimelineEntry } from "@/lib/public-data";
 import { ExternalIcon } from "./Icons";
 import { requestScrollUpdate, subscribeScroll } from "./scroll-engine";
@@ -20,13 +21,12 @@ import { requestScrollUpdate, subscribeScroll } from "./scroll-engine";
  * Measuring is cached (positions are recomputed only when the layout changes: resize, fonts, images, language), so a scroll frame
  * costs one layout read. Before JavaScript runs nothing is written and everything stays plainly visible.
  *
- * Reduced motion keeps the same scrubbing but only the calm part of it: the numbers that drive fades and the gold line and markers
+ * With motion off (the footer switch, or a device that asks for less) it keeps the same scrubbing but only the calm part of it: the numbers that drive fades and the gold line and markers
  * filling are still written (--p, --f), the one that drives the sideways drift is not (--d), and globals.css cancels every slide, zoom
  * and drift. So the line still fills as far as the reader has scrolled and the text still fades in, but nothing moves.
  */
 export interface TimelineLabels { today: string; photoCredit: string; sourceLink: string; link: string; newTab: string }
 
-const REDUCED = "(prefers-reduced-motion: reduce)";
 /** Smallest change worth writing to the page. The end values (0 and 1) are always written exactly. */
 const EPSILON = 0.002;
 
@@ -59,7 +59,7 @@ export function JourneyTimeline({ entries, tone = "light", labels }: { entries: 
     const steps = Array.from(list.children) as HTMLElement[];
     const dots = steps.map((li) => li.querySelector<HTMLElement>(".j-dot"));
     const fills = steps.map((li) => li.querySelector<HTMLElement>(".j-seg-fill"));
-    const reduced = window.matchMedia(REDUCED);
+    const reduced = calmMotion;
     const lastP = steps.map(() => -1), lastD = steps.map(() => -9), lastF = steps.map(() => -1);
     let rel: number[] = []; // centre of each marker, relative to the top of the list
     let length = 0; // height of the list (the line ends there)

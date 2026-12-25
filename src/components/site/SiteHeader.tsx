@@ -192,9 +192,8 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
           open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0")}>
         <div className="safe-x mx-auto max-h-[calc(100dvh-4rem)] max-w-7xl overflow-y-auto pt-3 pb-6 sm:pt-5 sm:pb-8">
           {/* Portrait phones (under 480px): the bar has no room for the language button, so the list is the first thing in the panel
-              (at the bottom it could sit under the analytics notice on a short screen). From 480px the button is in the bar and the list is at the bottom.
-              The "/" separators are hidden here: the row wraps on a narrow screen and a separator must not start a line. */}
-          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 pb-3 text-sm text-cream/70 min-[480px]:hidden [&_li>span]:hidden">{languages}</div>
+              (at the bottom it could sit under the analytics notice on a short screen). From 480px the button is in the bar and the list is at the bottom. */}
+          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 pb-3 text-sm text-cream/70 min-[480px]:hidden">{languages}</div>
           <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3 lg:gap-2">
             {nav.map((n, i) => (
               <li key={n.href} style={{ transitionDelay: open ? `${60 + i * 35}ms` : "0ms" }}

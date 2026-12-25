@@ -1,3 +1,5 @@
+import { calmMotion } from "./motion-pref";
+
 /**
  * Page scrolling for the public site: where to scroll so that something lands clear of the bars stuck to the top of the
  * screen, and a scroll that glides for most visitors but jumps for anyone whose device asks for less motion.
@@ -17,9 +19,9 @@ export function scrollTargetBelow(elementTop: number, scrollY: number, stuckBott
   return Math.max(0, Math.round(elementTop + scrollY - stuckBottom - gap));
 }
 
-/** True when the visitor's device asks websites to cut back on motion. */
+/** True when the site must keep still: the visitor switched motion off, or their device asks for less of it (motion-pref.ts). */
 export function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return calmMotion.matches;
 }
 
 /** Scrolls the page to `top` px from its start: a smooth glide, or an instant jump when the visitor asked for reduced motion. */

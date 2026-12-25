@@ -67,6 +67,9 @@ export const ms: DeepPartial<Messages> = {
     rights: "Hak cipta terpelihara.",
     orderGrab: "Pesan di GrabFood",
     grabNewTab: "(membuka GrabFood dalam tab baharu)",
+    motion: "Animasi & 3D",
+    motionDevice: "Dimatikan kerana peranti anda meminta kurang animasi.",
+    backToTop: "Kembali ke atas",
   },
   grab: {
     heading: "Teringin A1 Family di rumah?",

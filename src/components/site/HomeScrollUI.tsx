@@ -7,12 +7,13 @@ import { subscribeScroll } from "./scroll-engine";
 /**
  * Orientation aids for the home page. Neither takes over scrolling: the page scrolls natively.
  * - A thin progress line under the header (all screen sizes), moved with transform only.
- * - Section dots on large screens: show where you are, and jump to a section (smooth scroll, which the
- *   browser turns off for prefers-reduced-motion; `html[data-site]` has a scroll padding that clears the sticky header).
+ * - Section dots on large screens: show where you are, and jump to a section (smooth scroll, unless motion is off; `html[data-site]`
+ *   has a scroll padding that clears the sticky header). They leave when the footer reaches them, which is not one of the sections.
  * One IntersectionObserver finds the current section; the shared scroll scheduler (scroll-engine.ts) drives the line.
  */
 export function HomeScrollUI({ items, label }: { items: { id: string; label: string }[]; label: string }) {
   const bar = useRef<HTMLDivElement>(null);
+  const dots = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState(items[0]?.id);
   const [shown, setShown] = useState(false);
 
@@ -23,11 +24,13 @@ export function HomeScrollUI({ items, label }: { items: { id: string; label: str
       for (const e of entries) if (e.isIntersecting) setCurrent(e.target.id);
     }, { rootMargin: "-40% 0px -59% 0px" });
     els.forEach((e) => io.observe(e));
+    const footer = document.getElementById("site-footer");
     const stop = subscribeScroll(() => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const y = window.scrollY;
       const p = max > 0 ? clamp(y / max, 0, 1) : 0;
-      const show = y > window.innerHeight * 0.35;
+      const clearOfFooter = !footer || footer.getBoundingClientRect().top > (window.innerHeight + (dots.current?.offsetHeight ?? 0)) / 2;
+      const show = y > window.innerHeight * 0.35 && clearOfFooter;
       return () => {
         if (bar.current) bar.current.style.transform = `scaleX(${p.toFixed(4)})`;
         setShown(show);
@@ -41,7 +44,7 @@ export function HomeScrollUI({ items, label }: { items: { id: string; label: str
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px]">
         <div ref={bar} className="h-full origin-left scale-x-0 bg-yolk-deep" />
       </div>
-      <nav aria-label={label}
+      <nav ref={dots} aria-label={label}
         className={cx("fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 transition-opacity duration-300 lg:block", shown ? "opacity-100" : "pointer-events-none opacity-0")}>
         <ul className="flex flex-col items-end gap-1">
           {items.map((i) => {

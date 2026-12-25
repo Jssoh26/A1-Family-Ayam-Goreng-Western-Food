@@ -44,8 +44,9 @@ describe("hero stylesheet", () => {
     expect(css).toMatch(/\[data-loop\]\[data-on\]\s+\.motion-loop\s*\{\s*animation-play-state:\s*running/);
   });
 
-  it("switches the loops off for reduced motion", () => {
-    const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)", css.indexOf(".float-loop, .motion-loop")));
+  // Keyed on the site's one motion setting since 25 Dec 2026 (footer switch, or the device's preference without a choice: lib/motion-pref.ts).
+  it("switches the loops off when motion is off", () => {
+    const reduced = css.slice(css.lastIndexOf('html[data-motion="off"] {', css.indexOf(".float-loop, .motion-loop")));
     expect(reduced).toMatch(/\.motion-loop[^}]*animation:\s*none\s*!important/);
   });
 });

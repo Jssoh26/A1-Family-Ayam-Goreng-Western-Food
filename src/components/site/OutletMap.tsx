@@ -3,6 +3,7 @@ import "leaflet/dist/leaflet.css";
 import type { Map as LMap, Marker } from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { outletStatus, type OutletState, type PublicHoliday } from "@/lib/hours";
+import { prefersReducedMotion } from "@/lib/page-scroll";
 import { cx } from "../ui/styles";
 import { STATE_STYLE, type StatusInput, type StatusLabels } from "./OutletStatus";
 import { track } from "./analytics";
@@ -124,7 +125,7 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
   function focus(id: string, scroll = false) {
     const m = map.current, mk = markers.current.get(id), o = outlets.find((x) => x.id === id);
     if (!m || !mk || !o) return;
-    if (scroll) box.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    if (scroll) box.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
     m.setView([o.lat, o.lng], Math.max(m.getZoom(), 16));
     mk.openPopup();
     select(id);

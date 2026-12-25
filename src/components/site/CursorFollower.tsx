@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { calmMotion } from "@/lib/motion-pref";
 
 /**
  * A small cursor accent for desktop visitors only: a dot that sticks to the pointer and a ring that trails a little behind it.
  * It is decoration on top of the normal cursor: the real cursor is never hidden, both shapes ignore pointer events (so clicks,
  * text selection and keyboard use are untouched), and nothing depends on it.
- * - Only runs with a precise hovering pointer (not touch) and without prefers-reduced-motion.
+ * - Only runs with a precise hovering pointer (not touch) and while motion is on (motion-pref.ts); the footer switch stops and restarts it at once.
  * - The ring grows over links and buttons, more over dish cards ([data-cursor="card"]), and shrinks over text fields.
  * - Over a dish card it also tells the card where the pointer is (--mx / --my) so the card can light up under it.
  * - Moves with transform only; the animation loop stops as soon as the ring has caught up with the pointer.
@@ -17,8 +18,7 @@ export function CursorFollower() {
     const ringEl = ring.current, dotEl = dot.current;
     if (!ringEl || !dotEl) return;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!fine.matches || reduce.matches) return;
+    if (!fine.matches) return;
     let tx = -100, ty = -100; // where the pointer is
     let dx = -100, dy = -100; // the dot (sticks close)
     let rx = -100, ry = -100, scale = 1, tscale = 1; // the ring (trails)
@@ -51,13 +51,29 @@ export function CursorFollower() {
     };
     const onLeave = () => { ringEl.style.opacity = "0"; dotEl.style.opacity = "0"; seen = false; };
     const onDown = () => { tscale *= 0.8; kick(); };
-    document.addEventListener("pointermove", onMove, { passive: true });
-    document.addEventListener("pointerdown", onDown, { passive: true });
-    document.documentElement.addEventListener("pointerleave", onLeave);
-    return () => {
+    let running = false;
+    const stop = () => {
+      if (!running) return;
+      running = false;
       document.removeEventListener("pointermove", onMove); document.removeEventListener("pointerdown", onDown);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      onLeave();
+    };
+    const sync = () => {
+      if (calmMotion.matches) return stop();
+      if (running) return;
+      running = true;
+      document.addEventListener("pointermove", onMove, { passive: true });
+      document.addEventListener("pointerdown", onDown, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onLeave);
+    };
+    calmMotion.addEventListener("change", sync);
+    sync();
+    return () => {
+      calmMotion.removeEventListener("change", sync);
+      stop();
     };
   }, []);
   return (

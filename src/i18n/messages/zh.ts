@@ -67,6 +67,9 @@ export const zh: DeepPartial<Messages> = {
     rights: "版权所有。",
     orderGrab: "在 GrabFood 点餐",
     grabNewTab: "（在新分页打开 GrabFood）",
+    motion: "动画与 3D",
+    motionDevice: "已关闭：您的设备设定为减少动态效果。",
+    backToTop: "返回顶部",
   },
   grab: {
     heading: "想在家吃 A1 Family？",

@@ -89,17 +89,16 @@ export function LanguageMenu({ className, light = false }: { className?: string;
   );
 }
 
-/** Inline list, for the footer and the mobile menu panel. */
-export function LanguageList({ className, linkClassName, activeClassName }: { className?: string; linkClassName?: string; activeClassName?: string }) {
+/** Inline list, for the footer and the menu panel. No separators between the languages: the row wraps, and a "/" must not start a line. */
+export function LanguageList({ className, listClassName = "gap-x-1 gap-y-1", linkClassName, activeClassName }: { className?: string; listClassName?: string; linkClassName?: string; activeClassName?: string }) {
   const { locale, t } = useI18n();
   const pathname = usePathname();
   const pick = useSwitch();
   return (
     <nav aria-label={t.lang.choose} className={className}>
-      <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">
-        {LOCALES.map((l, i) => (
+      <ul className={cx("flex flex-wrap items-center", listClassName)}>
+        {LOCALES.map((l) => (
           <li key={l} className="flex items-center">
-            {i > 0 && <span aria-hidden className="mx-1 opacity-40">/</span>}
             <Option l={l} current={locale} pathname={pathname} onPick={pick} className={cx(linkClassName, l === locale && activeClassName)} />
           </li>
         ))}

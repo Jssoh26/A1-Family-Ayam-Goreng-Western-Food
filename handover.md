@@ -54,6 +54,9 @@ The owner's brief for this round, "Visual enhancement, 3D experience, applicatio
 |---|---|---|---|
 | 25 Dec | Whole project inspected, baseline checks run, live and local pages photographed at seven screen sizes, five videos studied with sound, Singapore privacy rules looked up | none changed | Baseline results in section 9 |
 | 25 Dec | This handover file created | `handover.md` | |
+| 25 Dec | **One "Motion & 3D" setting for the whole site, on by default.** `data-motion` on `<html>` is the single answer; a tiny script sets it before the first paint; the visitor's own choice wins, otherwise the device's "reduce motion" setting is respected. All six places that used to ask the device on their own now read it, and so does the stylesheet. Works on every page and language, after a reload, in other open tabs, and in the admin | `src/lib/motion-pref.ts` (new), `src/app/layout.tsx`, `src/app/globals.css`, `CursorFollower`, `Parallax`, `Reveal`, `JourneyTimeline`, `OutletMap`, `src/lib/page-scroll.ts` | Yes: 24 new browser tests, 6 new unit tests |
+| 25 Dec | **Footer rebuilt around the switch.** Phones and upright tablets: the brand on top, the two link columns side by side (about 500 px shorter on a phone). From 1024 px three columns. Last bar: the legal line on one side, the switch and "Back to top" on the other. The motto breaks between its sentences; the languages no longer have "/" signs that could start a line; the home page's section dots leave when the footer arrives | `SiteFooter`, `MotionSwitch` (new), `Sentences` (new), `LanguageSelector`, `HomeScrollUI`, `Icons`, the four message files | Yes: layout checked at six widths in English, Malay and Tamil |
+| 25 Dec | **The analytics notice no longer covers the end of the footer.** Its height is measured and the footer keeps that much room free while it is open; keyboard focus is scrolled clear of it too | `ConsentBanner`, `globals.css` (`--notice-h`) | Yes: phone and laptop |
 
 Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar (commit `194634c`), was released on 21 December 2026.
 
@@ -65,8 +68,8 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 
 | Step | What | State |
 |---|---|---|
-| 1 | One shared "Motion & 3D" setting, on by default, remembered in the browser, applied before the page is first painted. Every animation check reads it | planned |
-| 2 | Footer rebuilt around it: balanced columns, clean language list, the switch in the bottom bar, back to top | planned |
+| 1 | One shared "Motion & 3D" setting, on by default, remembered in the browser, applied before the page is first painted. Every animation check reads it | **done** |
+| 2 | Footer rebuilt around it: balanced columns, clean language list, the switch in the bottom bar, back to top | **done** |
 | 3 | One page width for header, content and footer; remove large empty bands; phone hero with both buttons on the first screen; calmer Journey heading gap; consistent page headers; better empty states | planned |
 | 4 | The hero's drawn burger becomes a real 3D burger in the same cartoon style: it turns towards the pointer and opens as you scroll | planned |
 | 5 | Small interactions: tilting dish cards, magnetic main buttons, warm light on the Journey band, page skeletons, help while filling in the contact form | planned |
@@ -87,6 +90,7 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 
 | Date | What | Outcome |
 |---|---|---|
+| 25 Dec | First version of the switch's tests: 3 of 22 failed | Two were real findings (the analytics notice covered the switch; admin pages carry the public-site attributes), one was a test that did not wait for an entrance already under way. The first is fixed, the second is recorded in section 10, the third was corrected in the test |
 | 25 Dec | Opening Singapore Statutes Online and the PDPC website directly to read the law in full | **Not possible from this environment** (its network only allows certain sites). The rules in section 8 were taken from search results that quote those official pages. They are marked "excerpt" and the full text should be opened before relying on exact wording |
 | 24 Dec | Speech recognition models from two usual download sites, to transcribe the videos | Blocked. A model published on GitHub worked, so all five videos were heard as well as watched |
 | 24 Dec | A command to show the ends of two log files at once failed | Harmless; the files were read one at a time |
@@ -260,6 +264,8 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 | Medium | Legal pages have not been reviewed by a lawyer | Owner |
 | Low | Staff sign-in records have no automatic clean-up. They are protected from deletion on purpose; a retention rule needs a decision | Owner and developer |
 | Low | Documents store a "keep until" date, but nothing deletes them when it passes | Developer |
+| Low | Found on 25 Dec, older than this round: the proxy names a language for admin pages too, so the root layout gives them `data-site` and smooth scrolling, which were meant for public pages only. Nothing is broken by it and the admin has always run that way, so it was left alone; only the comments were corrected | Developer |
+| Low | The Chinese, Malay and Tamil wording of the switch, its explanation and "Back to top" is a draft like the rest of the translations | Owner |
 
 ## 11. Next steps
 
@@ -269,4 +275,6 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 
 ## 12. Last updated
 
-**25 December 2026:** file created. Baseline recorded, videos analysed, plan written. No site code changed yet.
+**25 December 2026:** the "Motion & 3D" setting and the new footer are finished and tested (steps 1 and 2 of the plan). Next: step 3, layout.
+
+**25 December 2026 (earlier):** file created. Baseline recorded, videos analysed, plan written. No site code changed yet.

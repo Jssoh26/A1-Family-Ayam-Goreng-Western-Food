@@ -62,6 +62,9 @@ export const en = {
     rights: "All rights reserved.",
     orderGrab: "Order on GrabFood",
     grabNewTab: "(opens GrabFood in a new tab)",
+    motion: "Motion & 3D",
+    motionDevice: "Off because your device asks for less motion.",
+    backToTop: "Back to top",
   },
   grab: {
     heading: "Craving A1 Family at home?",
