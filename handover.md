@@ -1,0 +1,272 @@
+# A1 Family website: handover
+
+> **Read this first, before any work, and keep it updated while you work.** It is a permanent requirement from the owner.
+> Add to it; never replace useful notes with a general summary, and never remove a failed attempt from section 5.
+> The detailed history of earlier rounds is in [`PROJECT_LOG.md`](PROJECT_LOG.md). How movement works is in [`docs/MOTION.md`](docs/MOTION.md). Security is in [`SECURITY.md`](SECURITY.md).
+>
+> This repository is **public**. Never write passwords, keys, private addresses, personal details or step-by-step security weaknesses in this file.
+
+## 1. Project overview
+
+| | |
+|---|---|
+| **Name** | A1 Family Ayam Goreng & Western Food: website and admin platform |
+| **Purpose** | Show customers the menu, outlets, story and promotions of a Singapore coffeeshop Western food stall, and give the owner one private place to run the menu, sales, expenses, documents, content and enquiries |
+| **Live site** | https://a1-family.vercel.app |
+| **Status** | Live. Round 6 (this document's first entry) is being built on the branch `claude/premium-motion-3d-policies` and is not live |
+
+**Architecture.** One Next.js 16 app (App Router, React 19, TypeScript, Tailwind CSS 4) serves both the public site and `/admin`. Browsers never talk to the database: every read and write goes through server code that connects to PostgreSQL (Supabase) as a restricted role with row-level security. Vercel hosts it and publishes the `main` branch automatically.
+
+**Integrations**
+
+| Service | Used for | Where |
+|---|---|---|
+| Supabase | PostgreSQL database, private file storage | Server only |
+| Vercel | Hosting, daily scheduled jobs (`vercel.json`) | |
+| OneMap (Singapore Land Authority) | Map pictures on the outlets map | Visitor's browser |
+| Instagram (Meta) | Official post viewer on the home page; optional official sync | Visitor's browser and server |
+| Google Maps, GrabFood, Facebook | Links only | |
+| Anthropic API | Admin only: reading uploaded receipts and menu files, drafting translations. A person always approves the result | Server only |
+| Email provider (Resend), Cloudflare Turnstile | Optional: enquiry notice to the owner, spam check | Server; Turnstile also in the browser when switched on |
+
+**Languages:** English, Chinese, Malay, Tamil. Legal pages stay in English.
+
+**Releasing.** Work happens on a feature branch. The owner approves each release; only then is `main` moved forward. If a release needs a database change, the owner first runs the SQL file in the Supabase SQL Editor. The owner is not a programmer: give plain, numbered steps.
+
+## 2. Original goals
+
+The owner's brief for this round, "Visual enhancement, 3D experience, application policies and project handover":
+
+1. **Keep what works.** No needless rewrites, no lost features, no changed brand identity, no placeholders, no unnecessary packages or paid services, no claim that something is done unless it was built and tested.
+2. **Study five supplied videos** and use only what suits this brand (section 7).
+3. **Improve the look** without a redesign: hierarchy, spacing, alignment, a stronger first screen, consistent sections, purposeful small interactions.
+4. **Motion and 3D on by default** for every visitor, with good-looking controls in the footer to turn them off. If no good place exists for the controls, they go, and motion stays on. The choice is remembered and the same on every page. Respect a device's own "reduce motion" setting with a calmer version. 3D must add something, load late, never block the first screen, and fall back gracefully.
+5. **Work well at every size**, from small phones to large desktops, each designed on purpose.
+6. **Privacy and policies for Singapore**, based on what the site really does. Separate legal duties from good practice and from matters for a lawyer. No invented legal requirements.
+7. **Test everything** and report honestly.
+8. **Keep this file** as the permanent handover.
+
+## 3. Work completed
+
+### Round 6 (from 24 December 2026)
+
+| Date | What | Files | Tested |
+|---|---|---|---|
+| 25 Dec | Whole project inspected, baseline checks run, live and local pages photographed at seven screen sizes, five videos studied with sound, Singapore privacy rules looked up | none changed | Baseline results in section 9 |
+| 25 Dec | This handover file created | `handover.md` | |
+
+Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar (commit `194634c`), was released on 21 December 2026.
+
+## 4. Work in progress
+
+### Plan for round 6
+
+**What must not change:** the logo artwork, mascot, colours, typefaces, page addresses, menu data and its admin editing, the four languages, the consent rules, admin sign-in and permissions, the audit log, the money records, the Journey timeline, the hero drawing's build-up animation, and the search-engine setup.
+
+| Step | What | State |
+|---|---|---|
+| 1 | One shared "Motion & 3D" setting, on by default, remembered in the browser, applied before the page is first painted. Every animation check reads it | planned |
+| 2 | Footer rebuilt around it: balanced columns, clean language list, the switch in the bottom bar, back to top | planned |
+| 3 | One page width for header, content and footer; remove large empty bands; phone hero with both buttons on the first screen; calmer Journey heading gap; consistent page headers; better empty states | planned |
+| 4 | The hero's drawn burger becomes a real 3D burger in the same cartoon style: it turns towards the pointer and opens as you scroll | planned |
+| 5 | Small interactions: tilting dish cards, magnetic main buttons, warm light on the Journey band, page skeletons, help while filling in the contact form | planned |
+| 6 | Privacy: enquiry clean-up that matches the policy, a control to change the analytics choice, updated policy pages | planned |
+| 7 | Full test run, pictures at every size, documents finished | planned |
+
+### Risks found before starting, and how they are handled
+
+| Risk | How it is handled |
+|---|---|
+| 3D libraries are large (three.js alone is several times the size of a normal page's code) | Loaded only on the home page, only after the page is usable, only while the hero is on screen. Never on data-saver connections or without 3D support |
+| A 3D scene that redraws all the time drains phone batteries | It draws a frame only when something in it moves. A test counts frames while the page is still |
+| Six separate places in the code check "reduce motion" on their own | They all read one shared setting instead |
+| Two animation systems moving the same element fight each other | One owner per element. GSAP drives only new pointer effects and the 3D scene. Scrolling keeps the site's single shared listener; ScrollTrigger is not used |
+| The strict security policy blocks files from other sites | The 3D models are built in code; nothing is fetched from elsewhere |
+
+## 5. Failed attempts and issues
+
+| Date | What | Outcome |
+|---|---|---|
+| 25 Dec | Opening Singapore Statutes Online and the PDPC website directly to read the law in full | **Not possible from this environment** (its network only allows certain sites). The rules in section 8 were taken from search results that quote those official pages. They are marked "excerpt" and the full text should be opened before relying on exact wording |
+| 24 Dec | Speech recognition models from two usual download sites, to transcribe the videos | Blocked. A model published on GitHub worked, so all five videos were heard as well as watched |
+| 24 Dec | A command to show the ends of two log files at once failed | Harmless; the files were read one at a time |
+
+## 6. Technical decisions
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| **One switch for motion and 3D**, not two | The brief rules out several independent motion settings. 3D without motion would be a contradictory state | A visitor cannot keep 2D motion and turn off only 3D |
+| **A device's "reduce motion" setting is respected until the visitor chooses otherwise** | The brief asks for it, and movement can make some people ill | The site looks calm on a computer with that setting on. One press of the footer switch turns everything on and is remembered |
+| **The setting lives in the browser's local storage**, not in a cookie | It is never sent anywhere, so it needs no consent banner. It is listed in the Privacy Policy | It is per browser, not per person |
+| **3D for the hero burger only** | One well-made object that reacts to the visitor is worth its download. More would slow the page and compete with the real food photos | |
+| **The drawn (SVG) burger stays** | It appears with the first paint, plays its build-up, and is the fallback without 3D | Two versions of the burger must be kept alike |
+| **The five packages the owner listed are installed** (`gsap`, `@gsap/react`, `three`, `@react-three/fiber`, `@react-three/drei`), plus `@types/three` for development | The owner asked for them. Only the parts used are imported, and only where needed | More packages to keep updated |
+| **No database change in this round** | `consent_at` with dated policy versions kept in this repository is enough evidence for a contact form | |
+
+## 7. Video analysis
+
+All five files played and were studied in full, with sound.
+
+### Video 1: ten website animations to ask for (54 seconds)
+
+| Technique | Decision for this site |
+|---|---|
+| Magnetic button (pulled towards the mouse, springs back) | **Use** on the main buttons, mouse only, at most 10 px |
+| Cursor spotlight on dark areas | **Use** on the dark Journey band. Not in the hero, which stays clean by an earlier decision |
+| Tilting card | **Use** on dish cards, a few degrees, mouse only |
+| Scroll reveal, once only | Already on the site |
+| Sticky menu bar that shrinks | Already sticky and frosted. **Shrinking rejected:** the owner asked earlier for the bar to keep exactly the same size |
+| Hover feedback, dropdown menus, custom cursor, smooth scrolling | Already on the site |
+| Back to top | **Use** in the footer, so it never covers content |
+
+### Video 2: thirteen small interactions, "same design, only the motion changes" (60 seconds)
+
+| Technique | Decision |
+|---|---|
+| Button press that gives and springs back | Already there |
+| Tab indicator that slides | **Rejected:** if it ever failed, the chosen menu tab could be left without its highlight |
+| Counting numbers | **Rejected:** the numbers here are years and facts. A year must never count up |
+| Expanding cards, buttons with labels on hover | Not needed: labels are always visible, which is clearer |
+| Magnetic buttons, spotlight | See video 1 |
+| Icon that changes shape | Already there (menu button into a cross) |
+| Direction-aware slides, interruptible animations | Principle adopted: every new effect starts from where the element is now, so it can be interrupted |
+| Animated sorting, drag and drop | Not applicable: visitors have nothing to sort or drag |
+| Animated undo | Only named; the clip ends before showing it |
+
+### Video 3: five tips for publishing on the App Store (51 seconds)
+
+This is **not about design**. It covers Apple's review rules, a developer's address becoming public in the EU, Apple's Small Business Program, showing an "update needed" screen in old versions, and nominating an app to be featured. None of it applies to a website. Keep it for the mobile app the owner plans later. The point about addresses matches an existing decision not to publish the registered address.
+
+### Video 4: ten rules behind apps that feel fast (33 seconds)
+
+| Rule | Decision |
+|---|---|
+| Accept any input format and tidy it for the user | **Use** for the phone number on the contact form |
+| Show choices instead of making people remember | Already there (topic and outlet lists, language names) |
+| "Labour illusion": show steps of work, even invented ones | **Rejected when invented.** Only real progress is ever shown |
+| Check a field when the visitor leaves it | **Use** on the contact form |
+| Show details step by step | Already there |
+| Grey page outlines while loading | **Use** in place of the spinner |
+| Show the result before the server answers | Not for enquiries: "sent" must mean it was really received |
+| Respond within a tenth of a second | Checked in testing |
+| Pre-selected choices | **Never for consent.** Fine for harmless settings |
+| Say how long a wait will be | Not needed: no long waits for visitors |
+
+### Video 5: twenty things so an app "doesn't get sued" (37 seconds)
+
+The title overpromises: no list prevents a claim. Each point was checked against what this site really does.
+
+| Point | Here |
+|---|---|
+| Privacy policy | Exists; to be updated (section 8) |
+| Terms of service | Exist; to be updated |
+| Refund policy | Not applicable: the site takes no orders or payments. Voucher conditions are in the Terms |
+| Cookie policy, cookie banner | The site sets no advertising or tracking cookies. Statistics need the visitor's permission first. Cookies are explained in the Privacy Policy instead of a separate page |
+| Check consent on forms | Contact form: a required box that is **not** ticked in advance; the time of consent is stored |
+| Collect only what is needed | Followed: the phone number is optional, statistics are anonymous |
+| Audit outside code | Listed in section 1 and in the Privacy Policy |
+| No dark patterns, hidden fees, fake reviews or unsupported claims | Followed: no invented reviews or claims, prices missing from the menu say "Ask at stall" |
+| Alt text, contrast, keyboard use | Checked in section 9 |
+| Business details | Name and registration number are in the footer. A public contact for privacy questions is still missing (section 10) |
+| Children's consent | No accounts, and nothing aimed at children. To be explained in the Privacy Policy |
+| Unsubscribe link | Not applicable: no marketing messages are sent. Needed if that ever starts |
+| Licensed pictures | Rights to some supplied dish pictures need the owner's confirmation (section 8) |
+| Delete my data | Possible today: an administrator can permanently delete an enquiry. To be explained in the Privacy Policy |
+
+## 8. Legal and compliance status
+
+> This section was written by a software assistant, **not a lawyer**. It is not legal advice, and nothing here proves that the site complies with the law or protects against claims.
+
+### What the site really collects
+
+| Data | When | Kept for | Who can see it |
+|---|---|---|---|
+| Name, email, optional phone, topic, outlet, message, time of consent, scrambled internet address | A visitor sends the contact form and ticks the consent box | 2 years (rule being corrected in this round) | Staff with the "enquiries" permission |
+| Anonymous page and dish clicks, device type, search words | Only after the visitor presses "Allow" | 25 months | Staff, as totals |
+| Language choice (cookie `a1_locale`) | The visitor picks a language | 1 year | Not used for statistics |
+| Scrambled phone number | Staff enter it for a voucher limited per customer | Kept with the redemption | Never shown |
+| Staff sign-in records | Staff sign in | Security records | Administrators |
+
+Not collected: customer accounts, payments, locations, marketing lists, content posted by users.
+
+### Rules looked up, and how sure we are
+
+"Excerpt" means the wording was seen in search results quoting the official page; the full page could not be opened from here.
+
+| Topic | What it says | Source | Seen as |
+|---|---|---|---|
+| Data protection contact | At least one person must be made responsible, and the business contact details of at least one must be public | [PDPA 2012](https://sso.agc.gov.sg/Act/PDPA2012) s 11 | Excerpt |
+| Consent | Consent counts only if the person was told the purpose first. It can be withdrawn at any time with reasonable notice | PDPA ss 14, 16, 20 | Excerpt |
+| How long to keep data | Stop keeping personal data once the purpose is over and there is no legal or business need. No fixed period is set | PDPA s 25, [Key Concepts guidelines](https://www.pdpc.gov.sg/-/media/files/pdpc/pdf-files/advisory-guidelines/ag-on-key-concepts/advisory-guidelines-on-key-concepts-in-the-pdpa-17-may-2022.pdf) | Excerpt |
+| Access and correction | People can ask to see or correct their data. If it takes longer than 30 days, tell them within that time when they will get an answer | PDPA ss 21, 22 | Excerpt |
+| Overseas processing | Data may go abroad only with protection comparable to the PDPA, for example through a contract with the provider | PDPA s 26 | Excerpt |
+| Data breaches | Assess quickly. Tell the PDPC within 3 calendar days of deciding that a breach is notifiable (likely significant harm, or 500 or more people) | [Breach regulations 2021](https://sso.agc.gov.sg/SL/PDPA2012-S64-2021) | Excerpt |
+| Cookies | Consent is not needed for cookies that hold no personal data, or for something the visitor clearly asked for, such as a language preference | [Selected Topics guidelines](https://www.pdpc.gov.sg/-/media/files/pdpc/pdf-files/advisory-guidelines/ag-on-selected-topics/advisory-guidelines-on-the-pdpa-for-selected-topics-(revised-may-2024).pdf) | Excerpt, from an earlier edition |
+| Children | From 13 a child may consent if the wording is easy to understand. Under 13, a parent or guardian consents | [PDPC children's guidelines, March 2024](https://www.pdpc.gov.sg/-/media/files/pdpc/pdf-files/advisory-guidelines/advisory-guidelines-on-the-pdpa-for-children's-personal-data-in-the-digital-environment_mar24.pdf) | Excerpt |
+| Name and number on invoices | Invoices and official letters of a registered business must show its registered name and number | Business Names Registration Regulations 2015, reg 7 ([statutes site](https://sso.agc.gov.sg/SL/BNRA2014-S825-2015)) | Excerpt. Nothing found that covers websites; the site shows both anyway |
+| Misleading claims | False or misleading claims, and false "limited time" offers, are unfair practices | [Consumer Protection (Fair Trading) Act](https://sso.agc.gov.sg/Act/CPFTA2003) | Excerpt |
+| Allergens | Labelling rules cover pre-packed food. Sellers of other food should give the same information when asked | [Singapore Food Agency](https://www.sfa.gov.sg/regulatory-standards-frameworks-guidelines/food-labelling-packaging-guidelines/labelling-requirements-for-food) | Excerpt |
+| Halal | Using a halal mark or certificate without MUIS approval is an offence | [AMLA s 88A](https://sso.agc.gov.sg/Act/AMLA1966?ProvIds=pr88A-) | Excerpt. The site makes no halal claim |
+| Commissioned photos | Since 21 November 2021 the photographer owns the copyright unless a contract says otherwise, and should be credited | [IPOS factsheet](https://www.ipos.gov.sg/docs/default-source/resources-library/copyright/copyright-act-factsheet.pdf) | Excerpt |
+| Marketing messages | Need a working unsubscribe route and Do Not Call checks | [Spam Control Act](https://sso.agc.gov.sg/Act/SCA2007) | Excerpt. Not applicable today |
+| Visitors in the EU | A website that can merely be opened there is not enough to bring it under the GDPR; targeting EU customers would be | [GDPR recital 23](https://gdpr-info.eu/recitals/no-23/) | Excerpt |
+
+### Which documents apply
+
+| Document | Applies? | How it is covered |
+|---|---|---|
+| Privacy Policy, including the data protection notice | **Yes** | `/privacy` |
+| Terms of use | **Yes** | `/terms` |
+| Cookie information | **Yes**, short | A section of `/privacy`, and `/notices` |
+| Third-party services, how long data is kept, deletion requests, complaints, children, overseas processing | **Yes** | Sections of `/privacy` |
+| Acceptable use, copyright, disclaimer, liability | **Yes**, short | Sections of `/terms` |
+| Allergen, halal, pricing and photo notices | **Yes** | `/notices`, edited in the admin |
+| Security and incident steps | **Yes**, internal | Internal document, not a public page |
+| Refunds, customer accounts, content posted by users, marketing consent | **No** | Nothing on the site does this. Revisit if that changes |
+
+## 9. Testing and verification
+
+### Baseline before any change (commit `194634c`, 25 December 2026)
+
+| Check | Result |
+|---|---|
+| Production build | Passed, 16 seconds |
+| Lint (`npx eslint .`) | Passed |
+| Types (`npx tsc --noEmit`) | Passed |
+| Unit tests | 238 of 238 |
+| Database (integration) tests | 30 of 30 |
+| SQL check (`node scripts/check-sql.mjs`) | 427 statements, no errors |
+| Browser tests | 261 of 261 (Chromium) |
+
+**Not covered by the browser tests:** Safari and Firefox, real phones, real graphics chips. The test browser draws 3D in software.
+
+### How to run everything
+
+See `PROJECT_LOG.md` section 5 for the setup. The browser tests can run as three groups at the same time against one server, each with its own `--output` folder:
+
+1. `admin-flow admin-nav security public responsive`
+2. `header hero logo-home parity`
+3. `menu-tabs motion`
+
+Stop and restart the server after a new build; the tests reuse a running one without checking its age.
+
+## 10. Outstanding issues
+
+| Severity | Issue | Who |
+|---|---|---|
+| **High** | No public contact for privacy questions: the "contact email" setting is empty in the test data and must be checked on the live site. The law asks for one, and only the owner can supply it (Admin → Settings) | Owner |
+| Medium | Several dishes have no photo or price yet, including four of the six on the home page. Real photos will help more than any animation | Owner |
+| Medium | Chinese, Malay and Tamil wording has not been reviewed by fluent speakers | Owner |
+| Medium | Legal pages have not been reviewed by a lawyer | Owner |
+| Low | Staff sign-in records have no automatic clean-up. They are protected from deletion on purpose; a retention rule needs a decision | Owner and developer |
+| Low | Documents store a "keep until" date, but nothing deletes them when it passes | Developer |
+
+## 11. Next steps
+
+1. Finish the plan in section 4, in order, updating this file after each step.
+2. Run every check in section 9 again and record the real results.
+3. Ask the owner for permission before moving `main`.
+
+## 12. Last updated
+
+**25 December 2026:** file created. Baseline recorded, videos analysed, plan written. No site code changed yet.
