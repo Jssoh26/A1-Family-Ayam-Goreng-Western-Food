@@ -127,7 +127,7 @@ test.describe("Hero layout", () => {
         const burger = rect(".hero-stage .kb");
         const pan = rect(".hero-stage .kp");
         const buttons = [...document.querySelectorAll<HTMLElement>("#hero a.hero-cta")].map((a) => {
-          a.scrollIntoView({ block: "center", behavior: "instant" }); // on a phone the buttons start below the first screen
+          a.scrollIntoView({ block: "center", behavior: "instant" }); // on the smallest phones the buttons start below the first screen
           const r = a.getBoundingClientRect();
           const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
           return { covered: !top || !a.contains(top), h: r.height };

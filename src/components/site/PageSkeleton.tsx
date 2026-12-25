@@ -39,7 +39,7 @@ export function PageSkeleton({ path, label }: { path: string; label: string }) {
 function outline(path: string) {
   if (path === "/") return (
     <div className="screen-section bg-charcoal text-cream">
-      <div className="site-wrap my-auto grid items-center gap-[clamp(0.75rem,2.4svh,2rem)] py-[clamp(0.75rem,2.4svh,2rem)] sm:gap-10 sm:py-20 md:grid-cols-[1.25fr_1fr] md:py-28 lg:items-start">
+      <div className="site-wrap my-auto grid items-center gap-[clamp(0.75rem,2.4svh,2rem)] pb-[clamp(0.75rem,2.4svh,2rem)] pt-1 sm:gap-10 sm:py-20 md:grid-cols-[1.25fr_1fr] md:py-28 lg:items-start">
         <div className="order-2 md:order-none">
           <Bar className="h-3 w-56 max-w-full" />
           <span className="mt-6 block space-y-4"><Bar className="h-10 w-4/5 sm:h-14" /><Bar className="h-10 w-full max-w-md sm:h-14" /></span>

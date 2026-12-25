@@ -42,6 +42,8 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
   const [active, setActive] = useState<string | null>(null);
   const activeRef = useRef<string | null>(null);
   const dropped = useRef(false); // pins drop in only the first time they are drawn, not on every status redraw
+  const zooming = useRef(false);
+  const waiting = useRef<(() => void) | null>(null); // the view asked for during a zoom (see show)
   const states = useStates(outlets, holidays);
 
   // Create the map once, when it nears the screen.
@@ -64,13 +66,15 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
       // Wheel zoom only after the visitor clicks into the map, so scrolling the page never gets stuck.
       m.on("click focus", () => m.scrollWheelZoom.enable());
       m.on("mouseout blur", () => m.scrollWheelZoom.disable());
+      m.on("zoomstart", () => { zooming.current = true; });
+      m.on("zoomend", () => { zooming.current = false; const go = waiting.current; waiting.current = null; go?.(); });
       map.current = m;
       fitAll(m, outlets);
       setReady(true);
     }, { rootMargin: "300px 0px" });
     io.observe(el);
     const markerMap = markers.current;
-    return () => { cancelled = true; io.disconnect(); map.current?.remove(); map.current = null; markerMap.clear(); };
+    return () => { cancelled = true; io.disconnect(); map.current?.remove(); map.current = null; markerMap.clear(); zooming.current = false; waiting.current = null; };
   }, [outlets]);
 
   // (Re)draw the pins whenever a status changes.
@@ -121,12 +125,17 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
     return () => io.disconnect();
   }, [outlets]);
 
+  // Leaflet ignores a new view while it is still zooming to the last one, so a quick second press did nothing. The latest one waits its turn.
+  function show(view: () => void) {
+    if (zooming.current) waiting.current = view;
+    else view();
+  }
   function select(id: string) { setActive(id); }
   function focus(id: string, scroll = false) {
     const m = map.current, mk = markers.current.get(id), o = outlets.find((x) => x.id === id);
     if (!m || !mk || !o) return;
     if (scroll) box.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
-    m.setView([o.lat, o.lng], Math.max(m.getZoom(), 16));
+    show(() => m.setView([o.lat, o.lng], Math.max(m.getZoom(), 16)));
     mk.openPopup();
     select(id);
   }
@@ -159,7 +168,7 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
           className="a1-map h-[22rem] w-full overflow-hidden rounded-[var(--radius-card)] bg-cream-deep shadow-[var(--shadow-card)] ring-1 ring-black/5 sm:h-[28rem]" />
         {/* On the map itself, like its zoom buttons: on its own in the row above it wrapped onto a line by itself. */}
         {outlets.length > 1 && (
-          <button type="button" onClick={() => { if (map.current) { map.current.closePopup(); fitAll(map.current, outlets); } setActive(null); }}
+          <button type="button" onClick={() => { const m = map.current; if (m) { m.closePopup(); show(() => fitAll(m, outlets)); } setActive(null); }}
             className="absolute right-3 top-3 z-10 rounded-full bg-paper px-4 py-2 text-sm font-semibold text-leaf-deep shadow-[var(--shadow-card)] ring-1 ring-line transition-colors hover:bg-charcoal hover:text-cream pointer-coarse:min-h-11">
             {labels.showAll}
           </button>

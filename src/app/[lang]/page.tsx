@@ -118,18 +118,18 @@ export default async function HomePage({ params }: Props) {
       {/* ---------------- Hero ---------------- */}
       <section id="hero" className="screen-section relative isolate overflow-hidden bg-charcoal text-cream" aria-labelledby="hero-title">
         {/* Plain brand colour behind the text; the picture on the right (mascot and the kitchen beside it) is HeroStage. On narrow screens it comes first. */}
-        <div className="site-wrap my-auto grid items-center gap-[clamp(0.75rem,2.4svh,2rem)] py-[clamp(0.75rem,2.4svh,2rem)] sm:gap-10 sm:py-20 md:grid-cols-[1.25fr_1fr] md:py-28 lg:items-start">
+        <div className="site-wrap my-auto grid items-center gap-[clamp(0.75rem,2.4svh,2rem)] pb-[clamp(0.75rem,2.4svh,2rem)] pt-1 sm:gap-10 sm:py-20 md:grid-cols-[1.25fr_1fr] md:py-28 lg:items-start">
           <div className="order-2 md:order-none">
             <p style={sIndex(0)} lang={hero?.eyebrow ? enLang("eyebrow") : undefined} className="hero-item text-[0.7rem] font-bold uppercase tracking-[0.14em] text-yolk sm:text-sm sm:tracking-[0.25em] md:max-lg:text-xs md:max-lg:tracking-[0.16em]"><Sentences text={hero?.eyebrow ?? brand?.supporting ?? ""} /></p>
             <h1 id="hero-title" lang={hero?.headline ? enLang("headline") : undefined} className="hero-title mt-3 font-display text-[min(2.6rem,12.4vw)] font-bold leading-[1.05] tracking-tight text-balance sm:mt-4 sm:text-6xl md:text-[3.25rem] lg:text-7xl 2xl:text-[5.25rem]">
               {hero?.headline ?? h.heroFallback}
             </h1>
             {hero?.subheadline && <p style={sIndex(2)} lang={enLang("subheadline")} className="hero-item mt-4 max-w-xl leading-relaxed text-pretty text-cream/85 sm:mt-6 sm:text-xl md:max-lg:text-lg">{hero.subheadline}</p>}
-            <div style={sIndex(3)} className="hero-item mt-5 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
-              <Link href={href("/menu")} data-magnet className={button("yolk", "lg", "hero-cta max-sm:px-5")}>
+            <div style={sIndex(3)} className="hero-item mt-5 flex flex-wrap gap-2.5 max-[24.35rem]:gap-2 sm:mt-8 sm:gap-3">
+              <Link href={href("/menu")} data-magnet className={button("yolk", "lg", "hero-cta max-sm:px-5 max-[24.35rem]:px-4")}>
                 {primaryCta} <ArrowIcon />
               </Link>
-              <Link href={href("/our-story")} data-magnet className={button("outline", "lg", "hero-cta max-sm:px-5 border-cream/70 text-cream hover:bg-cream hover:text-charcoal")}>
+              <Link href={href("/our-story")} data-magnet className={button("outline", "lg", "hero-cta max-sm:px-5 max-[24.35rem]:px-4 border-cream/70 text-cream hover:bg-cream hover:text-charcoal")}>
                 {secondaryCta}
               </Link>
             </div>

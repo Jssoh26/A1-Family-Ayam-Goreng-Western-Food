@@ -67,6 +67,11 @@ The owner's brief for this round, "Visual enhancement, 3D experience, applicatio
 | 25 Dec | **Privacy Policy, Terms and Notices rewritten around what the site really does**, with a list of contents beside the text (folded up on phones) and an address for every section. New: everything the browser remembers, by name; every outside company, by name; data outside Singapore; children; complaints; orders and refunds; what not to do with the site | `LegalPage`, the three pages, four message files | Yes: 4 browser tests, 8 unit tests that compare the policy with the code |
 | 25 Dec | **A guide for the owner and staff**: who must be named, what to do when someone asks for their data, what to do if data may have leaked, what to plan before adding accounts, orders or newsletters | `docs/PRIVACY_GUIDE.md` (new) | Read against the admin's real buttons |
 | 25 Dec | Admin: Security overview reminds the owner until a public e-mail address is set; the enquiries page states the real deletion rule; the sign-in page links to the Privacy Policy; badges no longer stretch. The browser rule that allowed Google's font servers is gone (the fonts have always come from our own site) | `security`, `enquiries`, `settings` pages, `(auth)/layout`, `src/proxy.ts` | Yes: admin and security browser tests, looked at in pictures |
+| 25 Dec | **The first screen is complete on real phones.** Picture, headline, text and both buttons fit the height the browser really leaves (664 px on an iPhone 12 to 16, 640 px on a small Galaxy). The picture gives way first; at 360 px the two buttons now share a row | hero in `[lang]/page.tsx`, `.hero-stage-box` in `globals.css`, `PageSkeleton` | Yes: `layout.spec.ts`, 4 phones, 4 languages |
+| 25 Dec | **The question about statistics no longer covers the welcome.** On a phone it hid the headline and both buttons from every first-time visitor. On the home page it now waits until they scroll on; on other pages it comes at once. Its two answers share one row in equal halves on phones | `ConsentBanner` | Yes: 5 browser tests |
+| 25 Dec | Outlet map: a button pressed while the map is still zooming is carried out afterwards; before, it was lost | `OutletMap` | Yes: 1 browser test, repeated 4 times |
+| 25 Dec | English words on a Chinese or Tamil page keep English letter and line spacing (the rule went by the page, not by the text) | `globals.css` | Looked at in pictures |
+| 25 Dec | Tests for the shared page edges: logo, page title and footer start on one line, and the menu button and "Back to top" end on one line | `tests/e2e/layout.spec.ts` (new) | 5 widths, 6 pages each |
 
 Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar (commit `194634c`), was released on 21 December 2026.
 
@@ -105,6 +110,9 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | 25 Dec | 3D burger, first try: the quarter turn never happened | The script listened below the element that sends the "bounce repeats" event. Fixed, and a test now waits for a real hop |
 | 25 Dec | 3D burger, first try: its download started while the drawing was still building itself, which could make the drawing stutter on slow phones | It now waits until the drawing has finished, and builds its shapes in small steps |
 | 25 Dec | 3D burger, tests: three of the first twelve failed | The tests took the short pause before the greeting for the burger being at rest. Corrected in the tests |
+| 25 Dec | "Both hero buttons fit the first screen" was checked at 390×844 | That is the phone's full height. With Safari's bars, 664 px are left, and the main button was cut in half. Check phones at the height the browser leaves: 390×664, 360×640, 430×739, 412×785. On the two smallest screens (375×548, 320×568) the button still needs a short scroll; the headline and picture are there |
+| 25 Dec | Test of "Show both outlets" failed | A real fault, found by a fast click: Leaflet ignores a new view during its quarter-second zoom. `show()` in `OutletMap` now keeps the last request |
+| 25 Dec | Tailwind: `max-sm:px-5` won over `max-[389px]:px-4` | Tailwind can only sort breakpoints with the same unit. Use rem: `max-[24.35rem]:` |
 | 25 Dec | Reading the code against the old Privacy Policy | Seven differences, all older than this round, all fixed: enquiries were not deleted as promised; voucher codes of phone numbers were kept for ever and not mentioned; the scrambled internet address stored with an enquiry, the one used to limit statistics, and the full address kept with staff sign-in attempts were not mentioned; the map was said to be on the Outlets page only (it is on the home page too); and the only way to change the statistics answer was to clear the browser |
 | 25 Dec | The settings page says a public e-mail address is "shown once marked verified" | Not true, and never was: it shows as soon as it is saved. The wording was corrected, not the behaviour |
 | 25 Dec | Privacy browser tests: one failed on laptops at first | The test looked before the page had finished gliding upwards. It now waits for the final position |
@@ -297,7 +305,7 @@ See `PROJECT_LOG.md` section 5 for the setup. The browser tests can run as three
 1. `admin-flow admin-nav security public responsive`
 2. `header hero logo-home parity burger3d`
 3. `menu-tabs motion motion-switch interactions`
-4. `privacy` (quick; fits beside any of them)
+4. `privacy layout` (quick; fit beside any of them)
 
 Stop and restart the server after a new build; the tests reuse a running one without checking its age.
 

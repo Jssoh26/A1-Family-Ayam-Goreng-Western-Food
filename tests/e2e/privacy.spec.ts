@@ -16,7 +16,8 @@ const go = async (page: Page, label: string) => { await page.locator("#site-foot
 
 test("the first question: both answers look the same, and nothing is counted before there is one", async ({ page }) => {
   const sent = counted(page);
-  await page.goto("/");
+  await page.goto("/"); // here it waits for the visitor to scroll on (layout.spec.ts), and nothing is counted meanwhile
+  await page.mouse.wheel(0, 600);
   await expect(notice(page)).toBeVisible();
   const looks = await notice(page).getByRole("button").evaluateAll((all) => all.map((e) => {
     const s = getComputedStyle(e);
@@ -32,7 +33,7 @@ test("the first question: both answers look the same, and nothing is counted bef
 
 test("a no is respected on every page", async ({ page }) => {
   const sent = counted(page);
-  await page.goto("/");
+  await page.goto("/outlets");
   await notice(page).getByRole("button", { name: "No thanks" }).click();
   await expect(notice(page)).toHaveCount(0);
   for (const label of ["Menu", "Contact us"]) { await go(page, label); await page.waitForTimeout(400); }
@@ -44,7 +45,7 @@ test("a no is respected on every page", async ({ page }) => {
 
 test("a yes can be taken back in the Privacy Policy: counting stops at once and the tab forgets", async ({ page }) => {
   const sent = counted(page);
-  await page.goto("/");
+  await page.goto("/outlets");
   await notice(page).getByRole("button", { name: "Allow anonymous analytics" }).click();
   await expect.poll(() => sent.length).toBeGreaterThan(0);
   await page.evaluate(() => sessionStorage.setItem("a1_open:some-dish", "1")); // noted for real visitors only, not in automated browsers
@@ -69,7 +70,7 @@ test("the control and the notice are one answer, also in another tab", async ({ 
   await page.goto("/privacy");
   await expect(control(page).getByRole("status")).toHaveText("You haven’t chosen yet, so nothing is counted.");
   const other = await context.newPage();
-  await other.goto("/");
+  await other.goto("/outlets");
   await expect(notice(other)).toBeVisible();
   await control(page).getByRole("button", { name: "No thanks" }).click();
   await expect(notice(page)).toHaveCount(0);
@@ -77,11 +78,11 @@ test("the control and the notice are one answer, also in another tab", async ({ 
 });
 
 test("the browser keeps only what the policy lists", async ({ page, context }) => {
-  await page.goto("/zh");
+  await page.goto("/zh/reviews");
   await page.getByRole("dialog").getByRole("button").first().click();
   await page.locator("#site-footer").getByRole("switch").click(); // Motion & 3D
   await page.locator("#site-footer").getByRole("link", { name: "Bahasa Melayu" }).click();
-  await expect(page).toHaveURL(/\/ms$/);
+  await expect(page).toHaveURL(/\/ms\/reviews$/);
   for (const path of ["/ms/menu", "/ms/contact", "/ms/outlets"]) await page.goto(path);
   const { local, tab } = await kept(page);
   const own = (await context.cookies()).filter((c) => c.domain === "localhost").map((c) => c.name);
@@ -100,7 +101,7 @@ test("with storage blocked the site still works, and counts nothing", async ({ p
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   const sent = counted(page);
-  await page.goto("/");
+  await page.goto("/outlets");
   await notice(page).getByRole("button", { name: "Allow anonymous analytics" }).click();
   await expect(notice(page)).toHaveCount(0);
   await go(page, "Privacy Policy");

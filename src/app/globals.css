@@ -212,8 +212,9 @@ body {
    --------------------------------------------------------------------- */
 /* One fixed-proportion box: everything inside is placed in percentages, so the picture looks the same at every size and the space is
    reserved before the mascot loads (no layout shift). On wide screens it is also kept short enough to fit the first screen. */
-/* Phones: as large as leaves room for the headline and the main button on the first screen, never under 15.25rem. */
-.hero-stage-box { width: min(100%, clamp(15.25rem, calc((100svh - 24.5rem) * 0.926), 17.5rem)); }
+/* Phones: as large as leaves room for the headline, the text and both buttons on the first screen. That is the height the browser
+   really gives (svh: with its address bar), about 180px less than the phone's own: 664px on an iPhone 12 to 16. Never under 12.5rem. */
+.hero-stage-box { width: min(100%, clamp(12.5rem, calc((100svh - 26.25rem) * 0.926), 17.5rem)); }
 @media (min-width: 640px) { .hero-stage-box { width: min(100%, 24rem); } }
 @media (min-width: 768px) { .hero-stage-box { width: min(100%, 36rem, max(18rem, calc((100svh - 13.5rem) * 0.926))); } }
 .hero-stage { position: relative; aspect-ratio: 100 / 108; }
@@ -509,6 +510,7 @@ html[data-motion="off"] .motion-knob { transform: none; background: var(--color-
 .dot-list > span > span { position: relative; padding-left: 0.875em; }
 .dot-list > span > span::before { content: "·"; position: absolute; left: 0.25em; font-weight: 700; }
 
+.notice { animation: rise var(--dur-slow) var(--ease-brand) both; } /* it arrives while the page scrolls: glide in, not pop up */
 /* While the analytics notice is open it covers the bottom of the screen (components/site/ConsentBanner.tsx measures it into --notice-h).
    The footer keeps that much room free, so its last line can still be read and pressed, and a control that gets keyboard focus is
    scrolled clear of the notice. */
@@ -594,10 +596,11 @@ html[data-motion="off"] {
    Wide letter-spacing and tight line-height suit Latin capitals, not these
    scripts: relax them. (Unlayered, so these win over utility classes.)
    --------------------------------------------------------------------- */
-:lang(zh) [class*="tracking-["], :lang(ta) [class*="tracking-["], :lang(zh) .tracking-wider, :lang(ta) .tracking-wider { letter-spacing: 0.04em; }
-:lang(zh) .italic, :lang(ta) .italic { font-style: normal; }
-:lang(ta) h1, :lang(ta) h2, :lang(ta) h3 { line-height: 1.35; overflow-wrap: anywhere; }
-:lang(zh) h1, :lang(zh) h2 { line-height: 1.25; }
+/* The language of the words themselves (lang on the element, or inherited): English shown on a Tamil page keeps its English spacing. */
+[class*="tracking-["]:lang(zh), [class*="tracking-["]:lang(ta), .tracking-wider:lang(zh), .tracking-wider:lang(ta) { letter-spacing: 0.04em; }
+.italic:lang(zh), .italic:lang(ta) { font-style: normal; }
+h1:lang(ta), h2:lang(ta), h3:lang(ta) { line-height: 1.35; overflow-wrap: anywhere; }
+h1:lang(zh), h2:lang(zh) { line-height: 1.25; }
 :lang(ta) body, :lang(ms) h1 { overflow-wrap: break-word; }
 
 /* Desktop cursor accent (components/site/CursorFollower.tsx): a golden ring and a yolk-yellow dot, each with a thin dark edge so they read
