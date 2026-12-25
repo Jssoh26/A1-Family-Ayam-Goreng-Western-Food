@@ -13,7 +13,7 @@
 | **Name** | A1 Family Ayam Goreng & Western Food: website and admin platform |
 | **Purpose** | Show customers the menu, outlets, story and promotions of a Singapore coffeeshop Western food stall, and give the owner one private place to run the menu, sales, expenses, documents, content and enquiries |
 | **Live site** | https://a1-family.vercel.app |
-| **Status** | Round 6 (this document's first entry) was released to the live site on 26 December 2026, Singapore time, with the owner's go-ahead: `main` moved forward from `194634c`. No SQL and no new environment variable were needed. The result of the check of the live site is written into section 12 right after the release; if it is missing in your copy, it is on the branch `claude/premium-motion-3d-policies` and reaches `main` with the next release |
+| **Status** | Round 6 (this document's first entry) was released to the live site on 26 December 2026, Singapore time, with the owner's go-ahead: `main` moved forward from `194634c`. No SQL and no new environment variable were needed. The live site was checked right after (section 12). These last notes are on the branch `claude/premium-motion-3d-policies` and reach `main` with the next release |
 
 **Architecture.** One Next.js 16 app (App Router, React 19, TypeScript, Tailwind CSS 4) serves both the public site and `/admin`. Browsers never talk to the database: every read and write goes through server code that connects to PostgreSQL (Supabase) as a restricted role with row-level security. Vercel hosts it and publishes the `main` branch automatically.
 
@@ -112,7 +112,7 @@ Nothing is half finished. What is left needs the owner (sections 10 and 11).
 
 | Date | What | Outcome |
 |---|---|---|
-| 26 Dec | First check of the live site after the release: in the test browser some pages came without style or with buttons that did not react | Not the site. Vercel's protection against bots refused some of its files (status 403 with the header `x-vercel-mitigated`). First explanation, "I started five browsers at once", was incomplete: single visits were refused later as well, and so was a visit to Vercel's own website from the same computer. That computer reaches the internet through a proxy that opens and re-encrypts the connection, and its browser is a scripted one; that is what the protection looks for. The old check script also counted refused files of our own site as "someone else's", which hid the cause for a while; corrected. How to do it properly is in section 9, "After a release" |
+| 26 Dec | First check of the live site after the release: in the test browser some pages came without style or with buttons that did not react | Not the site. Vercel's protection against bots refused some of its files to the build computer (status 403, header `x-vercel-mitigated: challenge`). It began when I started five browsers at once, and single visits were still refused seven minutes later; after fourteen they were not, and the check then passed 85 of 85. Two of my explanations were wrong: "only because of too many at once" (single visits were refused too) and "this computer is refused everywhere" (a page of Vercel's own documentation came through whole). What settled it: fetched from another network, all 14 pages and the very files refused here came normally; and in the checks of 15 and 21 December, one browser at a time, nothing was refused here. The old check script also counted refused files of our own site as "someone else's", which hid the cause for a while; corrected. How to do it properly is in section 9, "After a release" |
 | 25 Dec | First version of the switch's tests: 3 of 22 failed | Two were real findings (the analytics notice covered the switch; admin pages carry the public-site attributes), one was a test that did not wait for an entrance already under way. The first is fixed, the second is recorded in section 10, the third was corrected in the test |
 | 25 Dec | Layout step, browser tests: 1 of 212 failed (a block near the bottom edge of the first screen) | The test moved the block with one fixed margin, which does not work inside the vertically centred column it now stands in. The test now closes in on the position; the site was right |
 | 25 Dec | 3D burger, first try: the quarter turn never happened | The script listened below the element that sends the "bounce repeats" event. Fixed, and a test now waits for a real hop |
@@ -362,7 +362,8 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 ### After a release: checking the live site
 
 - **Read only.** Never press "Allow anonymous analytics" (it would count), never open a dish, never send the form, never sign in.
-- **Calmly.** One browser, one screen size at a time, pauses between pages. Vercel refuses files to computers that look like bots. A refused file has status 403 and the header `x-vercel-mitigated`; the page then looks undressed or does not react. Count such answers in every check, and when they appear, stop, wait ten minutes and start again. Do not try to get around the protection. `curl` is always refused; use a real browser.
+- **Calmly.** One browser, one screen size at a time, pauses between pages. Vercel refuses files to computers that look like bots. A refused file has status 403 and the header `x-vercel-mitigated`; the page then looks undressed or does not react. Count such answers in every check, and when they appear, stop: what follows says nothing about the site. Do not try to get around the protection. `curl` is always refused from the build computer; use a real browser there.
+- **From a second network too.** A web-fetch tool that runs elsewhere shows whether the pages answer for others (status, heading, `/api/health`), and whether a refusal is only about your own computer.
 - **What to look at:** the first screen, the 3D burger, the footer switch (off, still off on another page, on again), the logo, the menu tabs, every page once, and the closed doors (admin page, export and clean-up job without signing in).
 - **If something is wrong:** tell the owner at once. The version before can be made live again within seconds: Vercel → the project's overview → Production Deployment → **Instant Rollback** (on Vercel's free plan only the version directly before; so do not push anything else to `main` until the check is done). After a rollback new versions no longer go live by themselves until one is promoted again.
 
@@ -376,8 +377,8 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 | Medium | Legal pages have not been reviewed by a lawyer. The questions to ask are in section 8, last row of "by how binding it is" | Owner |
 | Medium | Data protection terms with the service providers (Vercel, Supabase, and Resend, Cloudflare, Anthropic if in use) cannot be checked from the code | Owner |
 | Medium | The 3D burger has never been seen on a real phone or a real graphics chip (the test browser draws it with the processor). After the release, open the home page on an iPhone and on an older Android phone. On a phone that is too slow the drawing stays, or comes back by itself | Owner, then developer |
-| Medium | The deletions promised in the Privacy Policy (enquiries after 2 years, voucher codes 12 months after a promotion) are done by a daily job that runs only if `CRON_SECRET` is set in Vercel. It was one of the three values copied when the site was first set up, but that cannot be seen from the code: Vercel → the project → Settings → Environment Variables | Owner |
-| Medium | It cannot be seen from here whether Vercel's protection against bots ever holds back a real visitor. Very unlikely, but such a visitor would see a page without style. To look: Vercel → the project → Firewall → Traffic, filter by the action "Challenge", group by country. Entries from the United States on 26 December 2026 from about 03:05 Singapore time are the check after the release (section 5) | Owner, once |
+| Medium | The deletions promised in the Privacy Policy (enquiries after 2 years, voucher codes 12 months after a promotion) are done by a daily job that runs only if `CRON_SECRET` is set in Vercel. It was one of the three values copied when the site was first set up, but that cannot be seen from the code. The best proof is the job's own log: Vercel → the project → Observability → Schedules → Cron Jobs → **View Logs** beside `/api/cron/maintenance` (daily from 03:30 Singapore time). 200: it works. 401: the secret is missing or wrong (Settings → Environment Variables, then deploy again). 500: a part failed | Owner |
+| Low | It cannot be seen from here whether Vercel's protection against bots ever holds back a real visitor; such a visitor would see a page without style. Nothing points to it: another network got every page and file. To look: Vercel → the project → Firewall → Traffic, filter by the action "Challenge", group by country. Entries from the United States on 26 December 2026 from about 03:05 Singapore time are the check after the release (section 5). Whether Bot Protection is Off, Log or Challenge is under Firewall → Rules → Bot Management | Owner, once |
 | Low | `npm audit` lists 3 known weaknesses (2 high, 1 moderate) inside `exceljs`: in `unzipper`, which it uses only to read Excel files, and in functions of `uuid` that it does not use. The site only writes Excel files (the admin's export), so neither can be reached. The only automatic "fix" is a step back to a version of January 2019, so do not run `npm audit fix --force`; update `exceljs` when a new version comes out | Developer |
 | Low | The button that copies a voucher code says nothing if the browser refuses to copy, as some browsers inside other apps do. The code stays readable beside it | Developer |
 | Low | On the two smallest screens (375×548 and 320×568) both hero buttons need a short scroll. Accepted: the headline and the picture are there | |
@@ -390,7 +391,7 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 ## 11. Next steps
 
 1. **Owner:** set a public e-mail address for privacy questions (Admin → Settings → Public email). The law asks for one; it is the only high item in section 10.
-2. **Owner:** open the live home page on a real iPhone and an older Android phone, and check that `CRON_SECRET` is set in Vercel (section 10).
+2. **Owner:** open the live home page on a real iPhone and an older Android phone, and look once at the log of the daily clean-up in Vercel (section 10).
 3. **Owner:** real photos and prices, first for the four home-page dishes that have none. This will do more for the site than any animation.
 4. **Owner:** have the Chinese, Malay and Tamil texts read by fluent speakers, and the legal pages by a lawyer (questions in section 8).
 5. **Developer:** the low items in section 10.
@@ -398,6 +399,20 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 ## 12. Last updated
 
 **26 December 2026, Singapore time (release):** the owner approved round 6 and `main` was moved forward to it, which makes Vercel publish it. From now on the daily clean-up (03:30 Singapore time) follows the Privacy Policy: enquiries go 2 years after their last update, voucher phone codes 12 months after a promotion ended. The site is only weeks old, so nothing is due yet.
+
+Checked on the live site afterwards, read only, in Chromium, one screen size at a time:
+
+| What | Result |
+|---|---|
+| Production build at Vercel (`e218173`) | Succeeded |
+| New features at 320×568, 390×664, 768×1024, 1366×768 and 1920×1080: first screen, 3D burger, footer switch (off, still off on another page, on again), statistics question only after scrolling, nothing counted, no error of our own in the console | **85 of 85** |
+| Page moves by itself, while loading and while scrolling to the end | 0 at all five sizes (0.05 to 0.15 while scrolling before this release) |
+| 12 more pages, English and three other languages, at 390 and 1366 px | All open, none too wide |
+| Logo and menu tabs at 390, 768, 1366 and 1920 px | 48 of 48, over two runs (section 5 says why two) |
+| Closed doors: admin page, export and clean-up job without signing in | Sign-in page, 401, 401 |
+| The same pages fetched from another network | 14 of 14 answered; 48 dishes, both outlets, database healthy |
+
+Not checked: a real phone, Safari, Firefox, and anything behind the admin's sign-in.
 
 **25 December 2026 (end of round 6):** everything in the plan is done, tested and recorded (section 9). The last step compared the final build with the live site and found two things worth fixing: the 3D burger held up slow phones, and the Instagram post pushed the page. Both are fixed. Next: the owner's decision about the release, and the owner's items in sections 10 and 11.
 

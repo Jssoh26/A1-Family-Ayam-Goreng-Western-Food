@@ -679,6 +679,10 @@ Build, lint and types clean; unit 309 of 309; integration 33 of 33; SQL check 42
 
 **Not covered:** Safari, Firefox, real phones, a real graphics chip, and the live admin.
 
+### Release (26 Dec 2026, about 03:05 Singapore time)
+
+`main` moved forward from `194634c` to `e218173` (the tested code; only documents and one comment changed after `a194961`). Vercel's production build succeeded. The live site was then checked read only at five screen sizes: 85 of 85 for the new features, 48 of 48 for the logo and the menu tabs, and all pages answered from a second network too. A first try was spoiled by Vercel's protection against bots; what happened and how to check calmly is in `handover.md`, sections 5, 9 and 12.
+
 ### Owner actions
 
 1. Set a public e-mail address for privacy questions (Admin → Settings). The law asks for one.
