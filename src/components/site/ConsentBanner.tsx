@@ -9,8 +9,11 @@ import { getConsent, setConsent, subscribeConsent, track, type Consent } from ".
 import { subscribeScroll } from "./scroll-engine";
 import { button } from "../ui/styles";
 
-/** Phones: the two answers share one row in halves, and a long one (Tamil) breaks its line instead of leaving the notice. */
-const ANSWER = button("outline", "sm", "max-sm:h-auto max-sm:min-h-11 max-sm:px-3 max-sm:py-1.5 max-sm:leading-tight");
+/**
+ * Phones: the two answers share one row in halves, and a long one (Tamil) breaks its line instead of leaving the notice. The button
+ * grows with it; that has to be said for touch screens as well, where a small button is otherwise exactly 44 px high.
+ */
+const ANSWER = button("outline", "sm", "max-sm:h-auto max-sm:pointer-coarse:h-auto max-sm:min-h-11 max-sm:px-3 max-sm:py-1.5 max-sm:leading-tight");
 
 /**
  * Asks, on the first visit, whether anonymous visits may be counted. Nothing is counted before the answer, and both answers are one

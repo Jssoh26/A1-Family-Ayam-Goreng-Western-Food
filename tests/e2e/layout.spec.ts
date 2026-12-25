@@ -102,7 +102,13 @@ test.describe("the notice about statistics", () => {
         await notice(page).waitFor({ state: "visible" });
         await page.waitForTimeout(700); // it glides in
         const { box, buttons } = await notice(page).evaluate((n) => {
-          const r = (e: Element) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: Math.round(b.width), h: Math.round(b.height), spills: e.scrollWidth > e.clientWidth + 1 }; };
+          const r = (e: Element) => {
+            const b = e.getBoundingClientRect();
+            const held = document.createRange();
+            held.selectNodeContents(e);
+            const words = held.getBoundingClientRect(); // also upwards and downwards: three lines in a button made for two
+            return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: Math.round(b.width), h: Math.round(b.height), spills: words.left < b.left || words.right > b.right || words.top < b.top || words.bottom > b.bottom };
+          };
           return { box: r(n), buttons: [...n.querySelectorAll("button")].map(r) };
         });
         const [yes, no] = buttons;
