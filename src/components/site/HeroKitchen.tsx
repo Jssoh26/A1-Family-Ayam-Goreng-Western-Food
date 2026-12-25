@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { MASCOT_SERVING } from "@/lib/mascot-assets";
+import { HeroBurger } from "./HeroBurger";
 import { LoopScope } from "./LoopScope";
 import { Mascot } from "./Mascot";
 import { Parallax } from "./Parallax";
@@ -24,56 +25,54 @@ export function BurgerBuilder({ className = "" }: { className?: string }) {
   const line = { stroke: OUT, strokeWidth: 4, strokeLinejoin: "round" } as const;
   return (
     <svg viewBox="0 0 200 176" className={`kb ${className}`} aria-hidden="true" focusable="false">
-      <g className="kb-whole motion-loop">
-        {/* bottom bun */}
-        <g className="kb-layer" style={idx(0)}>
-          <path d="M27 150H173Q177 171 151 171H49Q23 171 27 150Z" fill="#e8a23a" {...line} />
-          <path d="M44 163Q70 167 96 165" fill="none" stroke="#f6c978" strokeWidth="3.5" strokeLinecap="round" />
+      {/* bottom bun */}
+      <g className="kb-layer" style={idx(0)}>
+        <path d="M27 150H173Q177 171 151 171H49Q23 171 27 150Z" fill="#e8a23a" {...line} />
+        <path d="M44 163Q70 167 96 165" fill="none" stroke="#f6c978" strokeWidth="3.5" strokeLinecap="round" />
+      </g>
+      {/* patty */}
+      <g className="kb-layer" style={idx(1)}>
+        <path d="M19 133Q19 127 27 127H173Q181 127 181 133V145Q181 155 171 155H29Q19 155 19 145Z" fill="#8f4a25" {...line} />
+        <g fill="#b56a33">
+          <ellipse cx="46" cy="139" rx="7" ry="2.6" />
+          <ellipse cx="88" cy="146" rx="8" ry="2.6" />
+          <ellipse cx="124" cy="138" rx="7" ry="2.6" />
+          <ellipse cx="156" cy="146" rx="6" ry="2.4" />
         </g>
-        {/* patty */}
-        <g className="kb-layer" style={idx(1)}>
-          <path d="M19 133Q19 127 27 127H173Q181 127 181 133V145Q181 155 171 155H29Q19 155 19 145Z" fill="#8f4a25" {...line} />
-          <g fill="#b56a33">
-            <ellipse cx="46" cy="139" rx="7" ry="2.6" />
-            <ellipse cx="88" cy="146" rx="8" ry="2.6" />
-            <ellipse cx="124" cy="138" rx="7" ry="2.6" />
-            <ellipse cx="156" cy="146" rx="6" ry="2.4" />
-          </g>
-        </g>
-        {/* cheese, hanging over the edge */}
-        <g className="kb-layer" style={idx(2)}>
-          <path d="M17 119H183L177 131H152L140 152L128 131H23Z" fill="#ffcc33" {...line} />
-          <path d="M28 124H68" fill="none" stroke="#fff0a6" strokeWidth="3.5" strokeLinecap="round" />
-        </g>
-        {/* lettuce */}
-        <g className="kb-layer" style={idx(3)}>
-          <path
-            d="M13 112C16 100 27 98 33 107C37 98 49 97 54 106C59 97 71 96 76 105C82 96 93 96 98 105C104 96 116 96 121 105C127 96 139 97 144 106C150 98 162 99 167 107C173 99 184 101 187 112Q188 124 176 125H24Q12 124 13 112Z"
-            fill="#5fbf47"
-            {...line}
-          />
-          <path d="M28 114Q40 108 52 114T76 114T100 114T124 114T148 114T172 114" fill="none" stroke="#97dc78" strokeWidth="3" strokeLinecap="round" />
-        </g>
-        {/* tomato */}
-        <g className="kb-layer" style={idx(4)}>
-          <ellipse cx="64" cy="103" rx="30" ry="8.5" fill="#e8473a" {...line} />
-          <ellipse cx="136" cy="103" rx="30" ry="8.5" fill="#e8473a" {...line} />
-          <ellipse cx="64" cy="103" rx="18" ry="3.6" fill="#f4705f" />
-          <ellipse cx="136" cy="103" rx="18" ry="3.6" fill="#f4705f" />
-        </g>
-        {/* top bun with sesame */}
-        <g className="kb-layer" style={idx(5)}>
-          <path d="M21 90C21 46 55 22 100 22C145 22 179 46 179 90Q179 98 171 98H29Q21 98 21 90Z" fill="#eea74a" {...line} />
-          <path d="M40 72Q47 48 79 36" fill="none" stroke="#ffd98f" strokeWidth="6" strokeLinecap="round" />
-          <g fill="#fff2cd">
-            <ellipse cx="76" cy="55" rx="6" ry="3" transform="rotate(-28 76 55)" />
-            <ellipse cx="103" cy="43" rx="6" ry="3" transform="rotate(8 103 43)" />
-            <ellipse cx="130" cy="53" rx="6" ry="3" transform="rotate(30 130 53)" />
-            <ellipse cx="152" cy="70" rx="6" ry="3" transform="rotate(52 152 70)" />
-            <ellipse cx="97" cy="70" rx="6" ry="3" transform="rotate(-12 97 70)" />
-            <ellipse cx="60" cy="80" rx="5.5" ry="2.8" transform="rotate(-40 60 80)" />
-            <ellipse cx="124" cy="78" rx="6" ry="3" transform="rotate(18 124 78)" />
-          </g>
+      </g>
+      {/* cheese, hanging over the edge */}
+      <g className="kb-layer" style={idx(2)}>
+        <path d="M17 119H183L177 131H152L140 152L128 131H23Z" fill="#ffcc33" {...line} />
+        <path d="M28 124H68" fill="none" stroke="#fff0a6" strokeWidth="3.5" strokeLinecap="round" />
+      </g>
+      {/* lettuce */}
+      <g className="kb-layer" style={idx(3)}>
+        <path
+          d="M13 112C16 100 27 98 33 107C37 98 49 97 54 106C59 97 71 96 76 105C82 96 93 96 98 105C104 96 116 96 121 105C127 96 139 97 144 106C150 98 162 99 167 107C173 99 184 101 187 112Q188 124 176 125H24Q12 124 13 112Z"
+          fill="#5fbf47"
+          {...line}
+        />
+        <path d="M28 114Q40 108 52 114T76 114T100 114T124 114T148 114T172 114" fill="none" stroke="#97dc78" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      {/* tomato */}
+      <g className="kb-layer" style={idx(4)}>
+        <ellipse cx="64" cy="103" rx="30" ry="8.5" fill="#e8473a" {...line} />
+        <ellipse cx="136" cy="103" rx="30" ry="8.5" fill="#e8473a" {...line} />
+        <ellipse cx="64" cy="103" rx="18" ry="3.6" fill="#f4705f" />
+        <ellipse cx="136" cy="103" rx="18" ry="3.6" fill="#f4705f" />
+      </g>
+      {/* top bun with sesame */}
+      <g className="kb-layer" style={idx(5)}>
+        <path d="M21 90C21 46 55 22 100 22C145 22 179 46 179 90Q179 98 171 98H29Q21 98 21 90Z" fill="#eea74a" {...line} />
+        <path d="M40 72Q47 48 79 36" fill="none" stroke="#ffd98f" strokeWidth="6" strokeLinecap="round" />
+        <g fill="#fff2cd">
+          <ellipse cx="76" cy="55" rx="6" ry="3" transform="rotate(-28 76 55)" />
+          <ellipse cx="103" cy="43" rx="6" ry="3" transform="rotate(8 103 43)" />
+          <ellipse cx="130" cy="53" rx="6" ry="3" transform="rotate(30 130 53)" />
+          <ellipse cx="152" cy="70" rx="6" ry="3" transform="rotate(52 152 70)" />
+          <ellipse cx="97" cy="70" rx="6" ry="3" transform="rotate(-12 97 70)" />
+          <ellipse cx="60" cy="80" rx="5.5" ry="2.8" transform="rotate(-40 60 80)" />
+          <ellipse cx="124" cy="78" rx="6" ry="3" transform="rotate(18 124 78)" />
         </g>
       </g>
     </svg>
@@ -141,7 +140,7 @@ export function HeroStage({ alt }: { alt: string }) {
       <LoopScope className="hero-stage">
         <div className="pointer-events-none" aria-hidden="true">
           <div className="hero-disc" />
-          <div className="kitchen-burger"><BurgerBuilder /></div>
+          <div className="kitchen-burger"><div className="kb-whole motion-loop"><HeroBurger><BurgerBuilder /></HeroBurger></div></div>
           <div className="kitchen-pan"><SizzlePan /></div>
         </div>
         <div className="hero-mascot">

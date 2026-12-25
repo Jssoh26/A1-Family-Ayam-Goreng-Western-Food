@@ -221,7 +221,8 @@ body {
 .hero-stage .float-loop { --float-dy: -6px; }
 .hero-disc { position: absolute; right: 0; bottom: 3%; width: 86%; aspect-ratio: 1; border-radius: 9999px; background: rgb(31 107 42 / 0.7); animation: disc-in 0.9s var(--ease-brand) 0.1s both; }
 @keyframes disc-in { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
-.kitchen-burger { position: absolute; left: 0; top: 4%; width: 38%; }
+/* It reaches out of the picture a little on the left, where every layout has room for it. */
+.kitchen-burger { position: absolute; left: -7%; top: 1.5%; width: 45%; }
 .kitchen-pan { position: absolute; left: -2%; bottom: 5%; width: 37%; }
 .kb, .kp { display: block; width: 100%; height: auto; overflow: visible; }
 
@@ -229,11 +230,19 @@ body {
 .kb-layer { animation: kb-drop 0.8s cubic-bezier(0.34, 1.4, 0.64, 1) both; animation-delay: calc(550ms + var(--i, 0) * 230ms); }
 @keyframes kb-bounce {
   0%, 78%, 100% { transform: none; }
-  84% { transform: translateY(-7px) scale(1.01, 1.025); }
+  84% { transform: translateY(-4%) scale(1.01, 1.025); }
   90% { transform: translateY(0) scale(1.025, 0.965); }
   95% { transform: scale(0.995, 1.01); }
 }
-.kb-whole { transform-box: fill-box; transform-origin: 50% 100%; animation: kb-bounce 5.2s var(--ease-flow) infinite; }
+.kb-whole { transform-origin: 50% 97%; animation: kb-bounce 5.2s var(--ease-flow) infinite; }
+/* The same burger in 3D (HeroBurger.tsx, burger3d/). Its canvas has the proportions of VIEW in burger3d/geometry.ts around the middle of
+   the drawing, so both show the burger at the same size; it is taller, so the layers have room to come apart. It fades in over the drawing,
+   which is hidden only once it is fully covered. */
+.kb-box { position: relative; }
+.kb-3d { position: absolute; left: -10%; top: 50%; width: 120%; aspect-ratio: 2.4 / 3.6; transform: translateY(-50%); opacity: 0; transition: opacity 0.24s linear; }
+.kb-3d canvas { display: block; }
+.kb-box[data-3d] .kb-3d { opacity: 1; }
+.kb-box[data-3d] .kb { visibility: hidden; transition: visibility 0s 0.24s; }
 
 @keyframes kp-in { from { opacity: 0; transform: translateY(26px) scale(0.9); } to { opacity: 1; transform: none; } }
 .kitchen-pan { animation: kp-in 0.8s var(--ease-brand) 0.9s both; }

@@ -57,6 +57,8 @@ The owner's brief for this round, "Visual enhancement, 3D experience, applicatio
 | 25 Dec | **One "Motion & 3D" setting for the whole site, on by default.** `data-motion` on `<html>` is the single answer; a tiny script sets it before the first paint; the visitor's own choice wins, otherwise the device's "reduce motion" setting is respected. All six places that used to ask the device on their own now read it, and so does the stylesheet. Works on every page and language, after a reload, in other open tabs, and in the admin | `src/lib/motion-pref.ts` (new), `src/app/layout.tsx`, `src/app/globals.css`, `CursorFollower`, `Parallax`, `Reveal`, `JourneyTimeline`, `OutletMap`, `src/lib/page-scroll.ts` | Yes: 24 new browser tests, 6 new unit tests |
 | 25 Dec | **Footer rebuilt around the switch.** Phones and upright tablets: the brand on top, the two link columns side by side (about 500 px shorter on a phone). From 1024 px three columns. Last bar: the legal line on one side, the switch and "Back to top" on the other. The motto breaks between its sentences; the languages no longer have "/" signs that could start a line; the home page's section dots leave when the footer arrives | `SiteFooter`, `MotionSwitch` (new), `Sentences` (new), `LanguageSelector`, `HomeScrollUI`, `Icons`, the four message files | Yes: layout checked at six widths in English, Malay and Tamil |
 | 25 Dec | **The analytics notice no longer covers the end of the footer.** Its height is measured and the footer keeps that much room free while it is open; keyboard focus is scrolled clear of it too | `ConsentBanner`, `globals.css` (`--notice-h`) | Yes: phone and laptop |
+| 25 Dec | **Layout: everything shares two edges.** Header, content and footer line up at every width (`.site-wrap`: up to 73rem of content, 80rem on big screens). Inner pages open the same way, empty lists look the same. The home page lost two screenfuls of empty space (Heritage, Reviews), dark bands end like a stall's awning, the first phone screen holds the whole message and both buttons. Dishes stand two to a row on phones; dishes without a photo show an empty plate, and Chef's Picks with a photo come first. "Show both outlets" sits on the map and a map notice no longer covers the zoom buttons | `globals.css` (`.site-wrap`, `.awning-above`, `.hero-stage-box`), `PageHeader` (new), `EmptyState` (new), `SectionHeading`, `Sentences` (`WholeWords`), `FoodImage`, `SiteHeader`, `GrabFoodCta`, `MenuBrowser`, `OutletMap`, `OutletCard`, `LegalPage`, all public pages | Yes: 212 browser tests around it, pictures at nine sizes, Tamil and English |
+| 25 Dec | **The hero burger is a real 3D object.** The drawing builds itself as before; about half a second after it has finished, the same burger takes over in 3D without a visible change, opens and turns once, looks towards the mouse, comes apart as the page is scrolled and makes a quarter turn with each hop. Same six layers, same colours, same line. It is also larger than before (45 % of the picture instead of 38 %) | `HeroBurger` (new: decides whether and when), `burger3d/` (new: `geometry` shapes, `toon` paint, `Burger` layers, `BurgerScene` movement), `src/lib/webgl.ts` (new), `src/lib/gsap.ts` (new), `HeroKitchen`, `globals.css` (`.kb-box`, `.kb-3d`) | Yes: 12 new browser tests that read the real pixels, 18 new unit tests |
 
 Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar (commit `194634c`), was released on 21 December 2026.
 
@@ -70,8 +72,8 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 |---|---|---|
 | 1 | One shared "Motion & 3D" setting, on by default, remembered in the browser, applied before the page is first painted. Every animation check reads it | **done** |
 | 2 | Footer rebuilt around it: balanced columns, clean language list, the switch in the bottom bar, back to top | **done** |
-| 3 | One page width for header, content and footer; remove large empty bands; phone hero with both buttons on the first screen; calmer Journey heading gap; consistent page headers; better empty states | planned |
-| 4 | The hero's drawn burger becomes a real 3D burger in the same cartoon style: it turns towards the pointer and opens as you scroll | planned |
+| 3 | One page width for header, content and footer; remove large empty bands; phone hero with both buttons on the first screen; calmer Journey heading gap; consistent page headers; better empty states | **done** |
+| 4 | The hero's drawn burger becomes a real 3D burger in the same cartoon style: it turns towards the pointer and opens as you scroll | **done** |
 | 5 | Small interactions: tilting dish cards, magnetic main buttons, warm light on the Journey band, page skeletons, help while filling in the contact form | planned |
 | 6 | Privacy: enquiry clean-up that matches the policy, a control to change the analytics choice, updated policy pages | planned |
 | 7 | Full test run, pictures at every size, documents finished | planned |
@@ -91,6 +93,11 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | Date | What | Outcome |
 |---|---|---|
 | 25 Dec | First version of the switch's tests: 3 of 22 failed | Two were real findings (the analytics notice covered the switch; admin pages carry the public-site attributes), one was a test that did not wait for an entrance already under way. The first is fixed, the second is recorded in section 10, the third was corrected in the test |
+| 25 Dec | Layout step, browser tests: 1 of 212 failed (a block near the bottom edge of the first screen) | The test moved the block with one fixed margin, which does not work inside the vertically centred column it now stands in. The test now closes in on the position; the site was right |
+| 25 Dec | 3D burger, first try: the quarter turn never happened | The script listened below the element that sends the "bounce repeats" event. Fixed, and a test now waits for a real hop |
+| 25 Dec | 3D burger, first try: its download started while the drawing was still building itself, which could make the drawing stutter on slow phones | It now waits until the drawing has finished, and builds its shapes in small steps |
+| 25 Dec | 3D burger, tests: three of the first twelve failed | The tests took the short pause before the greeting for the burger being at rest. Corrected in the tests |
+| 25 Dec | The ready-made `<Canvas>` of `@react-three/fiber` | Works, but pulls in all of three.js: 245 KB compressed instead of 186 KB. The scene is mounted with `createRoot` instead, and only the parts it uses are registered |
 | 25 Dec | Opening Singapore Statutes Online and the PDPC website directly to read the law in full | **Not possible from this environment** (its network only allows certain sites). The rules in section 8 were taken from search results that quote those official pages. They are marked "excerpt" and the full text should be opened before relying on exact wording |
 | 24 Dec | Speech recognition models from two usual download sites, to transcribe the videos | Blocked. A model published on GitHub worked, so all five videos were heard as well as watched |
 | 24 Dec | A command to show the ends of two log files at once failed | Harmless; the files were read one at a time |
@@ -103,7 +110,13 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | **A device's "reduce motion" setting is respected until the visitor chooses otherwise** | The brief asks for it, and movement can make some people ill | The site looks calm on a computer with that setting on. One press of the footer switch turns everything on and is remembered |
 | **The setting lives in the browser's local storage**, not in a cookie | It is never sent anywhere, so it needs no consent banner. It is listed in the Privacy Policy | It is per browser, not per person |
 | **3D for the hero burger only** | One well-made object that reacts to the visitor is worth its download. More would slow the page and compete with the real food photos | |
-| **The drawn (SVG) burger stays** | It appears with the first paint, plays its build-up, and is the fallback without 3D | Two versions of the burger must be kept alike |
+| **The drawn (SVG) burger stays** | It appears with the first paint, plays its build-up, and is the fallback without 3D | Two versions of the burger must be kept alike. A unit test compares their colours and measurements |
+| **The 3D burger is painted with three flat colours per layer and a dark outline** (`toon.ts`, drei's `Outlines`), not with lights and shadows | It has to stand beside a flat cartoon chicken. Realistic shading would look like a different website, and flat paint is cheaper for phones | |
+| **3D is skipped** when motion is off, the visitor saves data, the phone reports 2 GB of memory or less, WebGL 2 is missing or done in software, or more than half of the greeting's frames take over 90 ms | The drawing is a complete picture on its own; a slide show is worse than a drawing | Browsers do not all report memory or data saving |
+| **The burger draws only when something moves** | A picture at rest costs no battery. The hop turns it for about one second in every five while the hero is on screen; off screen nothing runs | |
+| **GSAP only where movement must be able to change its mind** (pointer, 3D pose), always loaded after the page, always through `src/lib/gsap.ts` | Entrances and hover effects are cheaper in the stylesheet, and one owner per element avoids fights. GSAP's clock is told to stop quickly so a page at rest asks for no frames | GSAP's licence is free for commercial sites like this one but is not an open-source licence |
+| **One column of 73rem for header, content and footer** | 73rem is the least the navigation needs in Tamil, the longest language | |
+| **Two dishes per row on phones** | Four of the six home dishes have no photo yet; one per row made the page very long | Names wrap to two or three lines on 320 px |
 | **The five packages the owner listed are installed** (`gsap`, `@gsap/react`, `three`, `@react-three/fiber`, `@react-three/drei`), plus `@types/three` for development | The owner asked for them. Only the parts used are imported, and only where needed | More packages to keep updated |
 | **No database change in this round** | `consent_at` with dated policy versions kept in this repository is enough evidence for a contact form | |
 
@@ -249,8 +262,8 @@ Not collected: customer accounts, payments, locations, marketing lists, content 
 See `PROJECT_LOG.md` section 5 for the setup. The browser tests can run as three groups at the same time against one server, each with its own `--output` folder:
 
 1. `admin-flow admin-nav security public responsive`
-2. `header hero logo-home parity`
-3. `menu-tabs motion`
+2. `header hero logo-home parity burger3d`
+3. `menu-tabs motion motion-switch`
 
 Stop and restart the server after a new build; the tests reuse a running one without checking its age.
 
@@ -274,6 +287,8 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 3. Ask the owner for permission before moving `main`.
 
 ## 12. Last updated
+
+**25 December 2026 (evening):** steps 3 (layout) and 4 (3D burger) are finished and tested. Next: step 5, small interactions, then the privacy work.
 
 **25 December 2026:** the "Motion & 3D" setting and the new footer are finished and tested (steps 1 and 2 of the plan). Next: step 3, layout.
 

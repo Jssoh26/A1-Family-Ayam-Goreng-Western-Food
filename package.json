@@ -16,14 +16,19 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@gsap/react": "^2.1.2",
     "@node-rs/argon2": "^2.2.2",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "exceljs": "^4.4.0",
+    "gsap": "^3.15.1",
     "leaflet": "^1.9.4",
     "next": "16.5.1",
     "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -33,6 +38,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.188.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",

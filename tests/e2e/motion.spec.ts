@@ -434,6 +434,14 @@ test.describe("Safeguards", () => {
       await page.goto(path);
       await page.locator("html.js-reveal").waitFor({ state: "attached" });
       await page.waitForTimeout(2500); // the entrance choreography has finished
+      if (path === "/") {
+        // The hero burger takes over in 3D now and says hello once (burger3d.spec.ts: afterwards it rests between its hops). Let it, and
+        // then look at the page below the hero, where nothing at all may be running.
+        await page.locator(".kb-box[data-3d]").waitFor({ timeout: 15_000 });
+        await page.waitForTimeout(2400);
+        await page.evaluate(() => document.querySelector("#heritage")!.scrollIntoView({ block: "start", behavior: "instant" }));
+        await page.waitForTimeout(1500);
+      }
       await page.evaluate(() => { (window as unknown as Counter).__frames = 0; });
       await page.waitForTimeout(1500);
       // A loop would be about 90 frames in 1.5s; a stray frame or two is not a loop.

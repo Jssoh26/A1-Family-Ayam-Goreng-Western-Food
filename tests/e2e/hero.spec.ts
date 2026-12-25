@@ -132,9 +132,10 @@ test.describe("Hero layout", () => {
           const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
           return { covered: !top || !a.contains(top), h: r.height };
         });
-        const inside = (a: { l: number; r: number; t: number; b: number }, s: typeof a) => a.l >= s.l - 12 && a.r <= s.r + 1 && a.t >= s.t - 1 && a.b <= s.b + 1;
+        // Both may reach out of the picture a little on the left (the burger since 25 Dec 2026, when it became larger), never elsewhere.
+        const inside = (a: { l: number; r: number; t: number; b: number }, s: typeof a & { w: number }) => a.l >= s.l - Math.max(12, s.w * 0.075) && a.r <= s.r + 1 && a.t >= s.t - 1 && a.b <= s.b + 1;
         return {
-          stage, h1, buttons, burgerInside: inside(burger, stage), panInside: inside(pan, stage),
+          stage, h1, burger, buttons, burgerInside: inside(burger, stage), panInside: inside(pan, stage),
           overflow: document.documentElement.scrollWidth - window.innerWidth, vw: window.innerWidth,
         };
       });
@@ -144,6 +145,8 @@ test.describe("Hero layout", () => {
       expect(m.stage.w / m.stage.h, "fixed proportions").toBeCloseTo(100 / 108, 2);
       expect(m.stage.w, "big enough to see").toBeGreaterThan(240);
       expect(m.burgerInside && m.panInside, "the food stays inside its picture").toBe(true);
+      expect(m.burger.l, "the burger is whole, even on the smallest phone").toBeGreaterThanOrEqual(0);
+      if (width >= 768) expect(m.burger.l, "and keeps clear of the headline").toBeGreaterThanOrEqual(m.h1.r);
       if (width < 768) expect(m.stage.b, "on narrow screens the picture comes first").toBeLessThanOrEqual(m.h1.t);
       else expect(m.stage.l, "on wider screens the picture is beside the text").toBeGreaterThanOrEqual(m.h1.r - 1);
       for (const b of m.buttons) { expect(b.covered, "nothing covers the buttons").toBe(false); expect(b.h).toBeGreaterThanOrEqual(44); }

@@ -120,6 +120,22 @@ The burger and the pan are **original hand-drawn vector cartoons** written as in
 
 **Tests.** `tests/unit/hero.test.ts` (the stylesheet: transform and opacity only, no glow or blur, the burger is finite and the rest loops only through `.motion-loop`, reduced motion; the markup: inline SVG only, `aria-hidden`, nothing sparkly, the real mascot at its real size, loops inside a `LoopScope`, the text-first/picture-first order, the top alignment on wide screens). `tests/e2e/hero.spec.ts`, in Chromium on the production build: the mascot and every hero picture really load, with the right proportions and no frame or filter; the drawn food is hidden from assistive technology, unfocusable and not clickable; the layout at 12 widths from 320 to 1920 px (no sideways scrolling, the picture inside the screen, fixed proportions, picture above the text on narrow screens and beside it on wide ones, buttons uncovered and at least 44 px tall) and on a wide, short screen; the burger really builds (starts out of sight and above its place, lands exactly in place, with in-between frames) on load and again after going to another page and back; the loops run on screen, the chicken really travels, and the loops stop when scrolled away; reduced motion; and layout shift under 0.05 on a phone and a desktop while the hero loads.
 
+### The burger in 3D
+
+The drawing builds itself with the first paint, as before. About half a second after it has finished, the same burger takes over as a real object (`HeroBurger.tsx` decides, `burger3d/` draws). It starts in exactly the drawing's pose, so the change cannot be seen, then says hello: it opens, turns once and closes (0.3 s pause, 1.9 s). After that:
+
+| What the visitor does | What the burger does |
+|---|---|
+| Moves the mouse over the hero | Looks towards it (up to 37 degrees sideways, 11 up and down), 0.9 s, can change its mind half way |
+| Scrolls | Comes apart, fully by the time it reaches the top of the screen, and closes on the way back |
+| Nothing | Hops every 5.2 s (`kb-bounce`, the same loop as the drawing's) and makes a quarter turn in the air |
+
+- **It is the drawing, in depth.** One unit in `geometry.ts` is 100 units of the drawing, `toon.ts` uses its colours, and `.kb-3d` in globals.css has the proportions of `VIEW`. Change one and the others must follow; `tests/unit/burger3d.test.ts` compares them.
+- **Three flat colours per layer, light from the upper left, dark outline.** No lights, shadows, reflections or textures.
+- **Frames only when something moves** (`frameloop: "demand"`): every GSAP tween calls `invalidate()`. No `useFrame` animation that runs on its own.
+- **Who may see it:** motion on, WebGL 2 with a graphics chip, no data saver, more than 2 GB of memory where the browser says. If more than half of the greeting's frames take over 90 ms, or the browser takes the graphics context away, the drawing comes back for the rest of the visit.
+- **What it costs:** one download of about 219 KB compressed (three.js, React Three Fiber, GSAP), asked for after the page has loaded and the drawing has finished. Under 80,000 triangles with outlines. Nothing on other pages.
+
 ## Logo and menu-tab jumps
 
 `src/lib/page-scroll.ts` holds the two things both jumps need: `scrollTargetBelow` (pure, unit-tested: the page position that puts an element a gap, 12 px, below the bars stuck to the top) and `scrollPageTo` (a smooth glide, or an instant jump when the visitor asked for reduced motion).
