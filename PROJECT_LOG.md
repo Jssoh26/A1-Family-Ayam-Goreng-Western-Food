@@ -659,7 +659,7 @@ Branch `claude/admin-sidebar-navigation`, from `main` at `bc4afcc`. **Status of 
 
 ## 2026-12-25: Visual enhancement, a 3D burger, one motion setting, privacy and policies, and the handover file
 
-Branch `claude/premium-motion-3d-policies`, from `main` at `194634c`. **Status of the entry above:** released to the live site on 21 Dec 2026 with the owner's go-ahead (`main` = `194634c`). **This entry is not live** until the owner approves it. No SQL and no new environment variable. Five packages the owner asked for were added (`gsap`, `@gsap/react`, `three`, `@react-three/fiber`, `@react-three/drei`, plus `@types/three` for development).
+Branch `claude/premium-motion-3d-policies`, from `main` at `194634c`. **Status of the entry above:** released to the live site on 21 Dec 2026 with the owner's go-ahead (`main` = `194634c`). **This entry was released to the live site on 26 Dec 2026 (Singapore time)** with the owner's go-ahead. No SQL and no new environment variable. Five packages the owner asked for were added (`gsap`, `@gsap/react`, `three`, `@react-three/fiber`, `@react-three/drei`, plus `@types/three` for development).
 
 **From this round on, [`handover.md`](handover.md) is the first file to read** (a permanent requirement of the owner): goals, everything done with its files and tests, failed attempts, decisions with their trade-offs, the analysis of the owner's five videos, the legal status, test results, open issues and next steps. This entry is only the summary.
 
@@ -682,5 +682,5 @@ Build, lint and types clean; unit 309 of 309; integration 33 of 33; SQL check 42
 ### Owner actions
 
 1. Set a public e-mail address for privacy questions (Admin → Settings). The law asks for one.
-2. Decide about the release.
+2. ~~Decide about the release.~~ Approved on 26 Dec 2026 (Singapore time).
 3. Everything else is listed in order in `handover.md`, section 11.

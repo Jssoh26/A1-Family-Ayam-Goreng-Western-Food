@@ -13,7 +13,7 @@
 | **Name** | A1 Family Ayam Goreng & Western Food: website and admin platform |
 | **Purpose** | Show customers the menu, outlets, story and promotions of a Singapore coffeeshop Western food stall, and give the owner one private place to run the menu, sales, expenses, documents, content and enquiries |
 | **Live site** | https://a1-family.vercel.app |
-| **Status** | Live at commit `194634c` (21 December 2026). Round 6 (this document's first entry) is finished and tested on the branch `claude/premium-motion-3d-policies`. It is **not live** until the owner says so. It needs no SQL and no new environment variable |
+| **Status** | Round 6 (this document's first entry) was released to the live site on 26 December 2026, Singapore time, with the owner's go-ahead: `main` moved forward from `194634c`. No SQL and no new environment variable were needed. The result of the check of the live site is written into section 12 right after the release; if it is missing in your copy, it is on the branch `claude/premium-motion-3d-policies` and reaches `main` with the next release |
 
 **Architecture.** One Next.js 16 app (App Router, React 19, TypeScript, Tailwind CSS 4) serves both the public site and `/admin`. Browsers never talk to the database: every read and write goes through server code that connects to PostgreSQL (Supabase) as a restricted role with row-level security. Vercel hosts it and publishes the `main` branch automatically.
 
@@ -331,7 +331,7 @@ Run on the final build, unless a line says otherwise; the pictures were taken al
 
 **Speed, home page, against the live version** (both builds on one computer, taking turns; middle value and, in brackets, lowest to highest):
 
-| | Live (`194634c`) | This round |
+| | Live until this release (`194634c`) | This round |
 |---|---|---|
 | Laptop: first paint | 164 ms (120 to 208) | 176 ms (164 to 200) |
 | Laptop: largest text or picture | 208 ms (164 to 476) | 176 ms (164 to 200) |
@@ -380,13 +380,14 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 ## 11. Next steps
 
 1. **Owner:** set a public e-mail address for privacy questions (Admin → Settings → Public email). The law asks for one; it is the only high item in section 10.
-2. **Owner:** say whether round 6 may go live. Then move `main` forward to the branch (no SQL, no new environment variable) and check the live site at four screen sizes, as after every release.
-3. **Owner:** after the release, open the home page on a real iPhone and an older Android phone, and check that `CRON_SECRET` is set in Vercel (section 10).
-4. **Owner:** real photos and prices, first for the four home-page dishes that have none. This will do more for the site than any animation.
-5. **Owner:** have the Chinese, Malay and Tamil texts read by fluent speakers, and the legal pages by a lawyer (questions in section 8).
-6. **Developer:** the low items in section 10.
+2. **Owner:** open the live home page on a real iPhone and an older Android phone, and check that `CRON_SECRET` is set in Vercel (section 10).
+3. **Owner:** real photos and prices, first for the four home-page dishes that have none. This will do more for the site than any animation.
+4. **Owner:** have the Chinese, Malay and Tamil texts read by fluent speakers, and the legal pages by a lawyer (questions in section 8).
+5. **Developer:** the low items in section 10.
 
 ## 12. Last updated
+
+**26 December 2026, Singapore time (release):** the owner approved round 6 and `main` was moved forward to it, which makes Vercel publish it. From now on the daily clean-up (03:30 Singapore time) follows the Privacy Policy: enquiries go 2 years after their last update, voucher phone codes 12 months after a promotion ended. The site is only weeks old, so nothing is due yet.
 
 **25 December 2026 (end of round 6):** everything in the plan is done, tested and recorded (section 9). The last step compared the final build with the live site and found two things worth fixing: the 3D burger held up slow phones, and the Instagram post pushed the page. Both are fixed. Next: the owner's decision about the release, and the owner's items in sections 10 and 11.
 
