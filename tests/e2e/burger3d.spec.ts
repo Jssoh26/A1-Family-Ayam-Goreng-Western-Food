@@ -40,17 +40,20 @@ const look = (page: Page) =>
     }
     return { opaque: opaque / (flat.width * flat.height), top: top / flat.height, bottom: bottom / flat.height, left: left / flat.width, right: right / flat.width, colours, print: String(print) };
   });
+/** Graphics programs: how many were made, and what was asked about one that was not done yet. */
+type Programs = { made: number; askedTooEarly: string[] };
 const height = (l: Look | null) => (l ? l.bottom - l.top : 0);
 const has3D = (page: Page) => page.locator(".hero-stage .kb-box[data-3d] canvas");
 /** The picture has stopped changing: the greeting is over (or the last movement has run out). */
 async function resting(page: Page): Promise<Look> {
-  let last = await look(page);
+  let last = await look(page), same = 0;
   await expect.poll(async () => {
+    await page.waitForTimeout(250); // `poll` asks the first time at once, and two looks within one frame are always the same
     const now = await look(page);
-    const same = now?.print === last?.print;
+    same = now?.print === last?.print ? same + 1 : 0;
     last = now;
     return same;
-  }, { intervals: [250], timeout: 12_000, message: "the burger comes to rest" }).toBe(true);
+  }, { intervals: [10], timeout: 12_000, message: "the burger comes to rest" }).toBeGreaterThanOrEqual(2);
   return last!;
 }
 /** It has taken over and said hello: it opens, closes and turns once, 0.3 s after the first frame, for 1.9 s (BurgerScene.tsx). */
@@ -159,6 +162,57 @@ test.describe("3D hero burger", () => {
     const busy = new Set(times.map((t) => Math.floor(t / 100))).size / ((to - from) / 100); // part of the time in which any frame was asked for
     expect(busy, "it moves for about a second in every five, and rests the rest of the time").toBeLessThan(0.45);
     expect(busy).toBeGreaterThan(0);
+  });
+
+  test("its graphics programs are made in the background: the page never waits for one", async ({ page }) => {
+    // Plays a browser that needs 400 ms for each program and can tell when it is done (the test browser cannot tell). Asking for anything
+    // else about a program that is not done yet is what makes a page stand still.
+    await page.addInitScript(() => {
+      const notes: Programs = { made: 0, askedTooEarly: [] };
+      (window as unknown as { __programs: Programs }).__programs = notes;
+      const gl = WebGL2RenderingContext.prototype;
+      const { linkProgram, getProgramParameter, getProgramInfoLog, useProgram } = gl;
+      const getExtension = gl.getExtension as (name: string) => unknown;
+      const IS_DONE = 0x91b1; // COMPLETION_STATUS_KHR
+      const ordered = new Map<WebGLProgram | null, number>();
+      const done = (p: WebGLProgram | null) => performance.now() - (ordered.get(p) ?? -Infinity) > 400;
+      const early = (what: string, p: WebGLProgram | null) => { if (!done(p)) notes.askedTooEarly.push(what); };
+      gl.getExtension = function (this: WebGL2RenderingContext, name: string) { return name === "KHR_parallel_shader_compile" ? { COMPLETION_STATUS_KHR: IS_DONE } : getExtension.call(this, name); } as typeof gl.getExtension;
+      gl.linkProgram = function (p) { notes.made++; ordered.set(p, performance.now()); linkProgram.call(this, p); };
+      gl.getProgramParameter = function (p, what) { if (what === IS_DONE) return done(p); early("its result", p); return getProgramParameter.call(this, p, what); };
+      gl.getProgramInfoLog = function (p) { early("its messages", p); return getProgramInfoLog.call(this, p); };
+      gl.useProgram = function (p) { early("to use it", p); useProgram.call(this, p); };
+    });
+    const said: string[] = [];
+    page.on("console", (m) => { if (m.text().startsWith("THREE.")) said.push(m.text()); });
+    await page.goto("/");
+    await expect(has3D(page), "the burger still takes over in 3D").toBeAttached({ timeout: 15_000 });
+    const programs = await page.evaluate(() => (window as unknown as { __programs: Programs }).__programs);
+    expect(programs.made).toBeGreaterThan(0);
+    expect(programs.askedTooEarly).toEqual([]);
+    expect(said, "nothing for the visitor's console").toEqual([]);
+  });
+
+  test("nothing is drawn once it has left the screen", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __drawn: number };
+      w.__drawn = 0;
+      const gl = WebGL2RenderingContext.prototype, clear = gl.clear; // once a frame
+      gl.clear = function (what) { w.__drawn++; clear.call(this, what); };
+    });
+    await openWith3D(page);
+    await resting(page);
+    const drawn = () => page.evaluate(() => (window as unknown as { __drawn: number }).__drawn);
+    const before = await drawn();
+    await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" }));
+    await expect.poll(drawn, { message: "it comes apart in sight" }).toBeGreaterThan(before + 3);
+    await page.evaluate(() => window.scrollTo({ top: 3000, behavior: "instant" })); // it is still on its way to being fully open
+    await page.waitForTimeout(150);
+    const gone = await drawn();
+    await page.waitForTimeout(900);
+    expect(await drawn(), "no work for something nobody can see").toBe(gone);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(drawn, { message: "it is drawn again when it comes back" }).toBeGreaterThan(gone);
   });
 
   test("the footer switch takes it away and brings it back", async ({ page }) => {

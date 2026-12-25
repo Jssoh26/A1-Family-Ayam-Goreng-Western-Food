@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { cx } from "../ui/styles";
 
 /**
+ * The room kept free for a post until Instagram says how tall it is: a picture of 4 : 5 and 208 px for Instagram's own bars. Measured to be
+ * exact at every width for Reels, which is what the site shows, so nothing on the page moves when the post arrives.
+ */
+const RESERVED = "calc(125% + 208px)"; // as padding, so the percentage is of the width
+
+/**
  * Instagram's official embed for one public post (the same player as "Embed" on
  * instagram.com). Videos and Reels play inside it, with Instagram's own controls.
  * The iframe is only created once it nears the screen and its width is known (Instagram
@@ -11,8 +17,8 @@ import { cx } from "../ui/styles";
  * through postMessage, so there is no inner scrollbar.
  * Instagram sets its own cookies inside the frame; the Privacy Policy says so.
  */
-export function InstagramEmbed({ shortcode, title, className, captioned = false, initialHeight = 560 }: {
-  shortcode: string; title: string; className?: string; captioned?: boolean; initialHeight?: number;
+export function InstagramEmbed({ shortcode, title, className, captioned = false }: {
+  shortcode: string; title: string; className?: string; captioned?: boolean;
 }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -51,14 +57,14 @@ export function InstagramEmbed({ shortcode, title, className, captioned = false,
   const safe = /^[A-Za-z0-9_-]{5,40}$/.test(shortcode) ? shortcode : null;
   if (!safe) return null;
   return (
-    <div ref={box} className={cx("relative overflow-hidden rounded-2xl bg-paper shadow-[var(--shadow-card)] ring-1 ring-line", className)} style={width ? undefined : { height: initialHeight }}>
+    <div ref={box} className={cx("relative overflow-hidden rounded-2xl bg-paper shadow-[var(--shadow-card)] ring-1 ring-line", className)} style={height === null ? { paddingBottom: RESERVED } : undefined}>
       {height === null && (
         <div aria-hidden className="skeleton-pulse absolute inset-0 bg-gradient-to-b from-cream-deep/60 to-paper" />
       )}
       {width > 0 && <iframe key={width} ref={ref} src={`https://www.instagram.com/p/${safe}/embed/${captioned ? "captioned/" : ""}`} title={title}
         allow="encrypted-media; fullscreen; picture-in-picture" allowFullScreen scrolling="no"
-        referrerPolicy="strict-origin-when-cross-origin" style={{ height: height ?? initialHeight }}
-        className="relative block w-full border-0 bg-transparent" />}
+        referrerPolicy="strict-origin-when-cross-origin" style={height === null ? undefined : { height }}
+        className={cx("block w-full border-0 bg-transparent", height === null ? "absolute inset-0 h-full" : "relative")} />}
     </div>
   );
 }

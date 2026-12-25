@@ -138,6 +138,28 @@ test("narrowest phones: an arrow stays with the last word of its link, and the f
   await context.close();
 });
 
+test("the Instagram post arrives without moving the page, and still gets more room when Instagram asks for it", async ({ page }) => {
+  // Instagram's frame, played: it reports its height as the real one does (measured in December 2026 at six widths: 1.25 times its width + 208 px).
+  let extra = 0;
+  await page.route("https://www.instagram.com/**", (route) => route.fulfill({
+    contentType: "text/html",
+    body: `<script>parent.postMessage(JSON.stringify({ type: "MEASURE", details: { height: innerWidth * 1.25 + 208 + ${extra} } }), "*")</script>`,
+  }));
+  for (const [width, more] of [[320, 0], [412, 0], [1366, 0], [412, 150]] as const) {
+    extra = more;
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await expect(page.locator("main h1")).toBeVisible();
+    const box = (await page.locator("div:has(> .skeleton-pulse)").elementHandle())!; // the post's place while it waits for Instagram
+    const height = () => box.evaluate((e) => (e as HTMLElement).offsetHeight); // the room it takes, whatever its entrance does to the picture of it
+    const kept = await height();
+    expect(kept, `${width}px: room for a post`).toBeGreaterThan(500);
+    await box.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(page.locator("div:has(> .skeleton-pulse)"), "the post has arrived").toHaveCount(0);
+    expect(Math.abs(await height() - kept - more), `${width}px: how far the page below it moved`).toBeLessThan(2);
+  }
+});
+
 test("texts without a translation say that they are English, and keep the spacing of English", async ({ page }) => {
   await page.addInitScript((k) => localStorage.setItem(k, "denied"), ANSWER);
   const look = (e: Element) => { const s = getComputedStyle(e); return { text: e.textContent, height: parseFloat(s.lineHeight) / parseFloat(s.fontSize), style: s.fontStyle }; };

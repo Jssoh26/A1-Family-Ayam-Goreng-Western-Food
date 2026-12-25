@@ -11,6 +11,11 @@ const sink = (el: Locator) => el.evaluate((e) => { const m = getComputedStyle(e)
 /** Brings an element to the middle of the screen and says where it is once it stands still: right after a page has arrived it may still be on its way in. */
 async function box(el: Locator) {
   await el.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+  // Its own entrance first: while that is still waiting its turn (on a busy computer) the element stands still too, only 24px too low.
+  await el.evaluate(async (e) => {
+    const ends = (a: Animation) => a.effect?.getComputedTiming().endTime !== Infinity;
+    for (let up: Element | null = e; up; up = up.parentElement) await Promise.all(up.getAnimations().filter(ends).map((a) => a.finished.catch(() => {})));
+  });
   let last = "", now = await el.boundingBox();
   for (let i = 0; i < 40 && JSON.stringify(now) !== last; i++) {
     last = JSON.stringify(now);

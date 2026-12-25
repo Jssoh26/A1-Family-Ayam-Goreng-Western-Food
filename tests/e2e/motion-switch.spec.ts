@@ -51,10 +51,14 @@ test.describe("using the switch", () => {
   test.use({ viewport: { width: 1366, height: 768 } });
 
   test("turns everything off and on at once, without a reload, and the page keeps its place", async ({ page }) => {
+    // The question about statistics is answered already: it arrives with the first scroll, and the footer then makes room for it.
+    await page.addInitScript(() => localStorage.setItem("a1_analytics_consent", "denied"));
     await page.goto("/");
     await expect.poll(async () => (await loops(page)).length).toBeGreaterThan(2);
     await toggle(page).scrollIntoViewIfNeeded();
-    const y = await page.evaluate(() => window.scrollY);
+    // The page glides there, and what arrives late on the way may make it longer: note the place once it has been the same for half a second.
+    let y = -1;
+    await expect.poll(async () => { const before = y; y = await page.evaluate(() => window.scrollY); return y === before; }, { intervals: [500] }).toBe(true);
     await toggle(page).click();
     expect(await attribute(page)).toBe("off");
     await expect(toggle(page)).toHaveAttribute("aria-checked", "false");
@@ -179,6 +183,7 @@ for (const [width, height] of [[390, 844], [1366, 768]] as const) {
   test(`the analytics notice never covers the end of the footer (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/contact");
+    await expect(page.locator("main h1")).toBeVisible(); // the page itself, not its loading outline, which is shorter
     const notice = page.getByRole("dialog", { name: "Analytics consent" });
     await expect(notice).toBeVisible();
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));

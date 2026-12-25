@@ -46,7 +46,7 @@ export function InstagramFeed({ data, l, locale, intro }: { data: PublicInstagra
             <span aria-hidden>★</span> {l.featured}
           </p>
           {featuredEmbed
-            ? <InstagramEmbed shortcode={featuredEmbed.shortcode} title={l.embedTitle} initialHeight={640} />
+            ? <InstagramEmbed shortcode={featuredEmbed.shortcode} title={l.embedTitle} />
             : leadPost && <InstagramPostCard p={leadPost} large l={l} locale={locale} />}
         </Reveal>
       </div>
@@ -62,7 +62,7 @@ export function InstagramFeed({ data, l, locale, intro }: { data: PublicInstagra
             <span aria-hidden>★</span> {l.featured}
           </p>
           {featuredEmbed
-            ? <InstagramEmbed shortcode={featuredEmbed.shortcode} title={l.embedTitle} initialHeight={640} />
+            ? <InstagramEmbed shortcode={featuredEmbed.shortcode} title={l.embedTitle} />
             : leadPost && <InstagramPostCard p={leadPost} large l={l} locale={locale} />}
         </Reveal>
 
@@ -81,7 +81,7 @@ export function InstagramFeed({ data, l, locale, intro }: { data: PublicInstagra
               <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0" aria-label={l.more}>
                 {moreEmbeds.slice(0, 4).map((e) => (
                   <li key={e.shortcode} className="w-[80%] shrink-0 snap-start sm:w-auto">
-                    <InstagramEmbed shortcode={e.shortcode} title={l.embedTitle} initialHeight={520} />
+                    <InstagramEmbed shortcode={e.shortcode} title={l.embedTitle} />
                   </li>
                 ))}
               </ul>

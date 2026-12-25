@@ -111,7 +111,7 @@ function PlayerDialog({ p, l, onClose }: { p: PublicInstagramPost; l: IgLabels; 
             <video src={p.videoUrl} poster={p.image} controls autoPlay playsInline preload="metadata" onError={() => setUseEmbed(true)}
               className="mx-auto block max-h-[72dvh] w-full bg-black object-contain" />
           ) : p.shortcode ? (
-            <InstagramEmbed shortcode={p.shortcode} title={`${l.videoFrom} @${p.username}`} className="rounded-none" initialHeight={620} />
+            <InstagramEmbed shortcode={p.shortcode} title={`${l.videoFrom} @${p.username}`} className="rounded-none" />
           ) : null}
         </div>
         <div className="space-y-2 px-4 py-3">

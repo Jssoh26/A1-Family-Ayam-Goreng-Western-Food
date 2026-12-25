@@ -13,8 +13,9 @@ import { OPEN_BY, VIEW } from "./geometry";
  * scrolled, and makes a quarter turn each time it hops (the hop itself is the stylesheet's `kb-bounce`, on a box around the canvas).
  *
  * HeroBurger.tsx loads this file after the page is usable, and keeps the drawing underneath until the first frame here is on screen.
+ *  - The graphics chip prepares its programs in the background first, so the page never stands still waiting for them.
  *  - It starts in exactly the pose of the drawing, so the hand-over cannot be seen; then the drawing "comes alive".
- *  - It draws only when something has moved (`frameloop: "demand"`). A burger at rest costs nothing.
+ *  - It draws only when something has moved (`frameloop: "demand"`) and it can be seen. A burger at rest or off the screen costs nothing.
  *  - If the device turns out to be too slow, or the browser takes the graphics context away, it says so and the drawing comes back.
  */
 export interface BurgerSceneProps {
@@ -36,6 +37,12 @@ const HOP_AFTER_MS = 4000;
 /** Half of the greeting's frames took longer than this (11 a second): a slide show, and the drawing is the better picture. */
 const TOO_SLOW_MS = 90;
 
+/**
+ * What three.js would say in every visitor's console although nothing is wrong: @react-three/fiber still makes a THREE.Clock, which it wants
+ * to rename and nothing here uses, and some browsers cannot tell when a graphics program is ready. Everything else it says is passed on.
+ */
+const NOT_FOR_VISITORS = ["THREE.Clock: This module has been deprecated", "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported"];
+
 extend({ Group, Mesh }); // only what the scene uses, so the rest of three.js can be left out of the download
 
 /** Every number that moves. `tilt`/`turn`/`open` belong to the greeting and the hop, `yaw`/`nod`/`lean` to the pointer, `scroll` to the page. */
@@ -43,6 +50,8 @@ const newPose = () => ({ tilt: 0, turn: 0, open: 0, yaw: 0, nod: 0, lean: 0, scr
 
 function Moving({ box, shapes, onShown, onGiveUp }: BurgerSceneProps & { box: HTMLElement }) {
   const invalidate = useThree((s) => s.invalidate);
+  const three = useThree((s) => s.get);
+  const [ready, setReady] = useState(false);
   const [pose] = useState(newPose);
   const tilted = useRef<Group>(null);
   const turned = useRef<Group>(null);
@@ -57,10 +66,32 @@ function Moving({ box, shapes, onShown, onGiveUp }: BurgerSceneProps & { box: HT
     layers.current.forEach((layer, i) => { if (layer) layer.position.y = OPEN_BY[i] * open; });
   });
 
+  // Left to the first frame, three.js asks for every program and the whole page waits for the answer, on some phones for a good part of a
+  // second. So it asks early, looks in now and then until all of them are done, and only then starts to draw.
+  useEffect(() => {
+    let wanted = true;
+    const { gl, scene, camera, setFrameloop } = three();
+    void gl.compileAsync(scene, camera).then(() => {
+      if (!wanted) return;
+      setFrameloop("demand");
+      setReady(true);
+    });
+    return () => { wanted = false; };
+  }, [three]);
+
   useGSAP((_context, contextSafe) => {
-    const onUpdate = () => invalidate();
+    if (!ready) return;
     const stage = box.closest<HTMLElement>("#hero") ?? box;
     const cleanUp: (() => void)[] = [];
+    // Off the screen the numbers go on moving, but nothing is drawn; when it comes back it is drawn as it stands by then.
+    let inView = true;
+    const watch = new IntersectionObserver((entries) => {
+      inView = entries.at(-1)!.isIntersecting;
+      if (inView) invalidate();
+    });
+    watch.observe(box);
+    cleanUp.push(() => watch.disconnect());
+    const onUpdate = () => { if (inView) invalidate(); };
     const listen = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window, type: K, fn: (e: HTMLElementEventMap[K]) => void) => {
       el.addEventListener(type, fn as EventListener, { passive: true });
       cleanUp.push(() => el.removeEventListener(type, fn as EventListener));
@@ -86,7 +117,7 @@ function Moving({ box, shapes, onShown, onGiveUp }: BurgerSceneProps & { box: HT
     // 2. A quarter turn with every hop. The bounce stops by itself while the hero is off screen, and so do these.
     let hop = 0;
     const quarterTurn = contextSafe!(() => {
-      if (stage.getBoundingClientRect().bottom <= 0) return; // the page was scrolled on while it was about to hop
+      if (!inView) return; // the page was scrolled on while it was about to hop
       gsap.to(pose, { turn: `+=${TAU / 4}`, duration: 1, ease: "power2.inOut", onUpdate });
     });
     listen(box.closest<HTMLElement>(".kb-whole") ?? box, "animationiteration", (e) => {
@@ -132,7 +163,7 @@ function Moving({ box, shapes, onShown, onGiveUp }: BurgerSceneProps & { box: HT
     }));
 
     return () => { for (const undo of cleanUp) undo(); };
-  });
+  }, { dependencies: [ready] });
 
   return (
     <group ref={tilted}>
@@ -152,10 +183,8 @@ export default function BurgerScene(props: BurgerSceneProps) {
   useEffect(() => {
     const box = host.current;
     if (!box) return;
-    // @react-three/fiber still makes a THREE.Clock, which three.js wants to rename. Nothing here uses it, and it is not a message for our
-    // visitors' consoles. Everything else three.js has to say is passed on.
     setConsoleFunction((type: "log" | "warn" | "error", message: string, ...rest: unknown[]) => {
-      if (!message.startsWith("THREE.Clock: This module has been deprecated")) console[type](message, ...rest);
+      if (!NOT_FOR_VISITORS.some((start) => message.startsWith(start))) console[type](message, ...rest);
     });
 
     const canvas = document.createElement("canvas"); // a fresh one each time: a canvas cannot be given a second context
@@ -167,7 +196,7 @@ export default function BurgerScene(props: BurgerSceneProps) {
     const measure = () => ({ width: box.clientWidth, height: box.clientHeight, top: 0, left: 0 });
     let resize: ResizeObserver | null = null;
     root.configure({
-      frameloop: "demand",
+      frameloop: "never", // until its programs are ready, then "demand" (see `Moving`)
       flat: true, // no film-like tone mapping: the colours are the drawing's
       dpr: [1, 2],
       size: measure(),
