@@ -549,7 +549,8 @@ test.describe("Safeguards", () => {
     await expect(block).toHaveCSS("opacity", "0"); // waiting out of sight, as it should while it is below the screen
     const where = await block.evaluate((el) => {
       const vh = window.innerHeight;
-      el.style.marginTop = `${vh * 0.96 - el.getBoundingClientRect().top}px`; // negative: it moves up
+      // A negative margin moves it up. Inside a vertically centred column it moves by less than the margin, so close in on the place.
+      for (let margin = 0, i = 0; i < 30; i++) el.style.marginTop = `${(margin += vh * 0.96 - el.getBoundingClientRect().top)}px`;
       const top = el.getBoundingClientRect().top;
       return { top, vh };
     });

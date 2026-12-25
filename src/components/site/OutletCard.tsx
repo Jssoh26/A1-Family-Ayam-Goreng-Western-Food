@@ -29,7 +29,7 @@ export async function OutletCard({ o, headingLevel = 2, holidays = [], onMap = f
     <article className="flex h-full flex-col rounded-[var(--radius-card)] bg-paper p-6 shadow-[var(--shadow-card)] ring-1 ring-black/5 sm:p-7" id={o.slug}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <H className="font-display text-2xl font-bold text-charcoal">{o.name}</H>
+          <H className="font-display text-[1.375rem] leading-tight font-bold text-balance text-charcoal sm:text-2xl">{o.name}</H>
           {o.coffeeshopName && <p className="font-semibold text-chili">{o.coffeeshopName}</p>}
         </div>
         <OutletStatusBadge outlet={{ openingHours: o.openingHours, exceptions: o.exceptions, temporarilyClosed: o.temporarilyClosed }} holidays={holidays} initial={initial} labels={STATUS} />

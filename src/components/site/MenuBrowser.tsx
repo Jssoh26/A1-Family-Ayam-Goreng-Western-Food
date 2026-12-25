@@ -12,6 +12,7 @@ import { cx } from "../ui/styles";
 import { track } from "./analytics";
 import { FoodImage } from "./FoodImage";
 import { Mascot } from "./Mascot";
+import { WholeWords } from "./Sentences";
 
 /**
  * Client-side browsing of the (server-provided, database-driven) menu.
@@ -92,7 +93,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
 
   return (
     <div>
-      <div ref={barRef} className="sticky top-16 z-30 -mx-4 border-b border-line bg-cream/95 px-4 pb-3 pt-4 backdrop-blur sm:top-18 sm:mx-0 sm:rounded-b-2xl">
+      <div ref={barRef} className="sticky top-16 z-30 -mx-4 border-b border-line bg-cream/95 px-4 pb-3 pt-4 backdrop-blur sm:top-18 sm:rounded-b-2xl">
         <label htmlFor="menu-search" className="sr-only">{t.menu.searchLabel}</label>
         <input
           id="menu-search"
@@ -141,7 +142,7 @@ export function MenuBrowser({ categories, items, initialCat = "all", initialQuer
               </h2>
               {c.description && <p className="mt-1 text-muted">{c.description}</p>}
               {ranked && <p className="mt-1 text-sm text-muted">{t.menu.rankedNote}</p>}
-              <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
                 {list.map((i, n) => <Reveal as="li" key={i.id} index={n} cols={3} enter={entering}><MenuCard item={i} rank={ranked && ranks[i.id] <= 3 ? ranks[i.id] : undefined} /></Reveal>)}
               </ul>
             </section>
@@ -215,10 +216,10 @@ export function MenuCard({ item, rank }: { item: PublicMenuItem; rank?: number }
   return (
     <MenuCardLink item={item}>
       <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
-      <div className="flex flex-1 flex-col p-5">
-        <div data-s style={sIndex(1)} className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-lg font-bold leading-snug text-charcoal">
-            {item.name}
+      <div className="flex flex-1 flex-col p-3.5 sm:p-5">
+        <div data-s style={sIndex(1)} className="flex flex-col items-start justify-between gap-2.5 sm:flex-row sm:gap-3">
+          <h3 className="font-display leading-snug font-bold text-balance text-charcoal sm:text-lg">
+            <WholeWords text={item.name} />
             {item.nameZh && <span className="mt-0.5 block text-sm font-normal text-muted" lang="zh">{item.nameZh}</span>}
           </h3>
           <PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} />

@@ -12,10 +12,12 @@ import { ArrowIcon, StarIcon } from "@/components/site/Icons";
 import { Parallax } from "@/components/site/Parallax";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
+import { Sentences, WholeWords } from "@/components/site/Sentences";
+import { EmptyState } from "@/components/site/EmptyState";
 import { sIndex } from "@/lib/motion";
 import { MenuBoardBanner } from "@/components/site/MenuBoardBanner";
 import { TrackedLink } from "@/components/site/Track";
-import { button } from "@/components/ui/styles";
+import { button, cx } from "@/components/ui/styles";
 import { contentFor, englishFields, heritageFor, menuFor, promotionsFor } from "@/lib/localize";
 import { getPublicGoogleReviews } from "@/lib/google-reviews";
 import { getPublicInstagram } from "@/lib/instagram";
@@ -69,7 +71,9 @@ export default async function HomePage({ params }: Props) {
     const item = byId.get(p.id);
     return item?.isAvailable ? [{ item, rank: p.rank }] : [];
   });
-  const picks = menu.items.filter((i) => i.isFeatured && i.isAvailable && !ranked.some((r) => r.item.id === i.id));
+  // Among those, dishes that have a photo come first (they keep the menu's order otherwise).
+  const picks = menu.items.filter((i) => i.isFeatured && i.isAvailable && !ranked.some((r) => r.item.id === i.id))
+    .sort((a, b) => Number(!!b.image) - Number(!!a.image));
   const showcase: { item: (typeof menu.items)[number]; rank: number | null; pick: boolean }[] = [
     ...ranked.map((r) => ({ ...r, pick: false })),
     ...picks.slice(0, HOME_SLOTS - ranked.length).map((item) => ({ item, rank: null, pick: true })),
@@ -114,23 +118,23 @@ export default async function HomePage({ params }: Props) {
       {/* ---------------- Hero ---------------- */}
       <section id="hero" className="screen-section relative isolate overflow-hidden bg-charcoal text-cream" aria-labelledby="hero-title">
         {/* Plain brand colour behind the text; the picture on the right (mascot and the kitchen beside it) is HeroStage. On narrow screens it comes first. */}
-        <div className="safe-x mx-auto grid max-w-6xl items-center gap-8 py-8 sm:gap-10 sm:py-24 md:grid-cols-[1.25fr_1fr] md:py-28 lg:items-start">
+        <div className="site-wrap my-auto grid items-center gap-[clamp(0.75rem,2.4svh,2rem)] py-[clamp(0.75rem,2.4svh,2rem)] sm:gap-10 sm:py-20 md:grid-cols-[1.25fr_1fr] md:py-28 lg:items-start">
           <div className="order-2 md:order-none">
-            <p style={sIndex(0)} lang={hero?.eyebrow ? enLang("eyebrow") : undefined} className="hero-item text-xs font-bold uppercase tracking-[0.25em] text-yolk sm:text-sm">{hero?.eyebrow ?? brand?.supporting}</p>
-            <h1 id="hero-title" lang={hero?.headline ? enLang("headline") : undefined} className="hero-title mt-4 font-display text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+            <p style={sIndex(0)} lang={hero?.eyebrow ? enLang("eyebrow") : undefined} className="hero-item text-[0.7rem] font-bold uppercase tracking-[0.14em] text-yolk sm:text-sm sm:tracking-[0.25em] md:max-lg:text-xs md:max-lg:tracking-[0.16em]"><Sentences text={hero?.eyebrow ?? brand?.supporting ?? ""} /></p>
+            <h1 id="hero-title" lang={hero?.headline ? enLang("headline") : undefined} className="hero-title mt-3 font-display text-[min(2.6rem,12.4vw)] font-bold leading-[1.05] tracking-tight text-balance sm:mt-4 sm:text-6xl md:text-[3.25rem] lg:text-7xl 2xl:text-[5.25rem]">
               {hero?.headline ?? h.heroFallback}
             </h1>
-            {hero?.subheadline && <p style={sIndex(2)} lang={enLang("subheadline")} className="hero-item mt-6 max-w-xl text-lg leading-relaxed text-cream/85 sm:text-xl">{hero.subheadline}</p>}
-            <div style={sIndex(3)} className="hero-item mt-8 flex flex-wrap gap-3">
-              <Link href={href("/menu")} className={button("yolk", "lg", "hero-cta")}>
+            {hero?.subheadline && <p style={sIndex(2)} lang={enLang("subheadline")} className="hero-item mt-4 max-w-xl leading-relaxed text-pretty text-cream/85 sm:mt-6 sm:text-xl md:max-lg:text-lg">{hero.subheadline}</p>}
+            <div style={sIndex(3)} className="hero-item mt-5 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
+              <Link href={href("/menu")} className={button("yolk", "lg", "hero-cta max-sm:px-5")}>
                 {primaryCta} <ArrowIcon />
               </Link>
-              <Link href={href("/our-story")} className={button("outline", "lg", "hero-cta border-cream/70 text-cream hover:bg-cream hover:text-charcoal")}>
+              <Link href={href("/our-story")} className={button("outline", "lg", "hero-cta max-sm:px-5 border-cream/70 text-cream hover:bg-cream hover:text-charcoal")}>
                 {secondaryCta}
               </Link>
             </div>
             {since && (
-              <p style={sIndex(4)} className="hero-item mt-8 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-cream/90">
+              <p style={sIndex(4)} className="hero-item mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-cream/90">
                 <span className="size-2 rounded-full bg-leaf" aria-hidden /> {fmt(t.common.registeredSince, { year: since })}
               </p>
             )}
@@ -139,14 +143,14 @@ export default async function HomePage({ params }: Props) {
         </div>
         {brand && (
           <div className="border-t border-white/10 bg-black/30">
-            <p className="safe-x mx-auto max-w-6xl py-4 text-center font-display text-lg italic text-yolk sm:text-xl">&ldquo;{brand.motto}&rdquo;</p>
+            <p className="site-wrap py-4 text-center font-display text-lg italic text-yolk sm:text-xl"><Sentences text={`“${brand.motto}”`} /></p>
           </div>
         )}
       </section>
 
       {/* ---------------- Heritage strip ---------------- */}
-      <section id="heritage" className="screen-section tile-bg overflow-x-clip py-16 sm:py-20" aria-labelledby="heritage-title">
-        <div className="safe-x mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
+      <section id="heritage" className="awning-above tile-bg overflow-x-clip py-16 [--awning:color-mix(in_srgb,var(--color-charcoal)_70%,black)] sm:py-28" aria-labelledby="heritage-title">
+        <div className="site-wrap grid gap-10 md:grid-cols-2 md:items-center lg:gap-16">
           <div>
             <SectionHeading id="heritage-title" eyebrow={h.heritageEyebrow} title={years ? fmt(h.heritageTitleYears, { n: Math.floor(years / 5) * 5 }) : h.heritageTitle}>
               {fmt(h.heritageBody, { year: since ?? "2000" })}
@@ -187,8 +191,8 @@ export default async function HomePage({ params }: Props) {
       </section>
 
       {/* ---------------- Featured food ---------------- */}
-      <section id="dishes" className="py-16 sm:py-20" aria-labelledby="featured-title">
-        <div className="safe-x mx-auto max-w-6xl">
+      <section id="dishes" className="py-16 sm:py-24" aria-labelledby="featured-title">
+        <div className="site-wrap">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <SectionHeading id="featured-title" eyebrow={h.featuredEyebrow} title={h.popularTitle}>
               {popularIntro}
@@ -196,24 +200,24 @@ export default async function HomePage({ params }: Props) {
             <Link href={href("/menu")} className="inline-flex items-center gap-2 font-semibold text-leaf-deep hover:underline pointer-coarse:min-h-11">{h.fullMenu} <ArrowIcon /></Link>
           </div>
           {showcase.length ? (
-            <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ol className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-3">
               {showcase.map(({ item, rank, pick }, i) => (
                 <Reveal as="li" key={item.id} index={i} cols={3}>
                   <TrackedLink event="featured_click" data={{ menuItemId: item.id }} data-cursor="card" href={href(`/menu/${item.slug}`)} className="card-lift group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)]">
                     <div className="relative">
                       <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
                       {rank !== null && (
-                        <span data-s style={sIndex(1)} className="absolute left-3 top-3 rounded-full bg-chili px-3 py-1 text-sm font-bold text-white shadow" aria-label={fmt(h.rankLabel, { n: rank })}>
+                        <span data-s style={sIndex(1)} className="absolute left-2 top-2 rounded-full bg-chili px-2.5 py-1 text-xs font-bold text-white shadow sm:left-3 sm:top-3 sm:px-3 sm:text-sm" aria-label={fmt(h.rankLabel, { n: rank })}>
                           {fmt(h.rankBadge, { n: rank })}
                         </span>
                       )}
-                      {pick && <span data-s style={sIndex(1)} className="absolute left-3 top-3 rounded-full bg-leaf-deep px-3 py-1 text-xs font-semibold text-white shadow">{t.menu.chefPick}</span>}
+                      {pick && <span data-s style={sIndex(1)} className="absolute left-2 top-2 rounded-full bg-leaf-deep px-2.5 py-1 text-[0.7rem] font-semibold text-white shadow sm:left-3 sm:top-3 sm:px-3 sm:text-xs">{t.menu.chefPick}</span>}
                     </div>
-                    <div className="flex flex-1 flex-col p-5">
-                      <div data-s style={sIndex(2)} className="flex items-start justify-between gap-3">
+                    <div className="flex flex-1 flex-col p-3.5 sm:p-5">
+                      <div data-s style={sIndex(2)} className="flex flex-1 flex-col items-start justify-between gap-3 sm:flex-none sm:flex-row">
                         <div>
-                          <p className="text-xs font-semibold uppercase tracking-wider text-chili">{item.categoryName}</p>
-                          <h3 className="mt-1 font-display text-xl font-bold text-charcoal">{item.name}</h3>
+                          <p className="text-[0.65rem] leading-snug font-semibold tracking-wide text-balance uppercase text-chili sm:text-xs sm:tracking-wider"><WholeWords text={item.categoryName} /></p>
+                          <h3 className="mt-1 font-display leading-snug font-bold text-balance text-charcoal sm:text-xl"><WholeWords text={item.name} /></h3>
                         </div>
                         <PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} />
                       </div>
@@ -249,7 +253,7 @@ export default async function HomePage({ params }: Props) {
       {/* ---------------- Promotions teaser ---------------- */}
       {promos.length > 0 && (
         <section className="bg-yolk py-12" aria-labelledby="promo-title">
-          <div className="safe-x mx-auto flex max-w-6xl flex-col items-start justify-between gap-5 md:flex-row md:items-center">
+          <div className="site-wrap flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">{h.limitedTime}</p>
               <h2 id="promo-title" className="font-display text-3xl font-bold text-charcoal">{promos[0].name}</h2>
@@ -265,12 +269,12 @@ export default async function HomePage({ params }: Props) {
       {/* ---------------- Our journey ---------------- */}
       {heritage.timeline.length > 0 && (
         <section id="journey" className="screen-section overflow-x-clip bg-charcoal py-16 text-cream sm:py-24" aria-labelledby="journey-title">
-          <div className="safe-x mx-auto max-w-6xl">
-            <Reveal className="mx-auto max-w-2xl text-center">
+          <div className="site-wrap">
+            <Reveal className="mx-auto max-w-3xl text-center">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-yolk">{h.journeyEyebrow}</p>
-              <h2 id="journey-title" className="mt-2 font-display text-3xl font-bold sm:text-5xl">{h.journeyTitle}</h2>
+              <h2 id="journey-title" className="mt-2 font-display text-3xl font-bold tracking-tight text-balance sm:text-5xl">{h.journeyTitle}</h2>
             </Reveal>
-            <div className="mt-14">
+            <div className="mt-16 sm:mt-28">
               <JourneyTimeline entries={heritage.timeline} tone="dark" labels={{ ...t.story, newTab: t.common.newTab }} />
             </div>
             <p className="mt-12 text-center">
@@ -282,8 +286,8 @@ export default async function HomePage({ params }: Props) {
 
       {/* ---------------- Featured in ---------------- */}
       {heritage.media.length > 0 && (
-        <section className="bg-cream-deep/60 py-16 sm:py-20" aria-labelledby="press-title">
-          <div className="safe-x mx-auto max-w-6xl">
+        <section className="awning-above bg-cream-deep/60 py-16 sm:py-24" aria-labelledby="press-title">
+          <div className="site-wrap">
             <SectionHeading id="press-title" eyebrow={h.pressEyebrow} title={h.pressTitle}>
               {h.pressBody}
             </SectionHeading>
@@ -293,8 +297,8 @@ export default async function HomePage({ params }: Props) {
       )}
 
       {/* ---------------- Reviews ---------------- */}
-      <section id="reviews" className="screen-section tile-bg py-16 sm:py-20" aria-labelledby="reviews-title">
-        <div className="safe-x mx-auto max-w-6xl">
+      <section id="reviews" className={cx("tile-bg py-16 sm:py-24", heritage.media.length === 0 && heritage.timeline.length > 0 && "awning-above")} aria-labelledby="reviews-title">
+        <div className="site-wrap">
           <SectionHeading id="reviews-title" eyebrow={h.reviewsEyebrow} title={h.reviewsTitle} />
           {googlePicks.length ? (
             <>
@@ -322,18 +326,20 @@ export default async function HomePage({ params }: Props) {
               ))}
             </ul>
           ) : (
-            <p className="mt-6 max-w-xl text-muted">
-              {around(h.noReviews, "link")[0]}{info.facebook ? <a className="underline" href={info.facebook} target="_blank" rel="noopener noreferrer">Facebook</a> : h.socialMedia}{around(h.noReviews, "link")[1]}
-            </p>
+            <Reveal className="mt-8">
+              <EmptyState actions={<Link href={href("/reviews")} className={button("outline", "md")}>{h.allReviews}</Link>}>
+                <p>{around(h.noReviews, "link")[0]}{info.facebook ? <a className="underline" href={info.facebook} target="_blank" rel="noopener noreferrer">Facebook</a> : h.socialMedia}{around(h.noReviews, "link")[1]}</p>
+              </EmptyState>
+            </Reveal>
           )}
-          <Link href={href("/reviews")} className={button("outline", "md", "mt-8")}>{h.allReviews}</Link>
+          {(googlePicks.length > 0 || reviews.length > 0) && <Link href={href("/reviews")} className={button("outline", "md", "mt-8")}>{h.allReviews}</Link>}
         </div>
       </section>
 
       {/* ---------------- Instagram ---------------- */}
       {(instagram.posts.length > 0 || instagram.embeds.length > 0 || instagram.accounts.length > 0) && (
-        <section className="py-16 sm:py-20" aria-labelledby="instagram-title">
-          <div className="safe-x mx-auto max-w-6xl">
+        <section className="py-16 sm:py-24" aria-labelledby="instagram-title">
+          <div className="site-wrap">
             <InstagramFeed data={instagram} locale={intl} l={t.ig}
               intro={<SectionHeading id="instagram-title" eyebrow={h.igEyebrow} title={h.igTitle}>
                 {h.igBody}
@@ -343,8 +349,8 @@ export default async function HomePage({ params }: Props) {
       )}
 
       {/* ---------------- Outlets ---------------- */}
-      <section id="visit" className="screen-section bg-cream-deep/60 py-16 sm:py-20" aria-labelledby="visit-title">
-        <div className="safe-x mx-auto max-w-6xl">
+      <section id="visit" className="bg-cream-deep/60 py-16 sm:py-24" aria-labelledby="visit-title">
+        <div className="site-wrap">
           <SectionHeading id="visit-title" eyebrow={h.visitEyebrow} title={h.visitTitle} />
           {outlets.length ? (
             <>
@@ -358,10 +364,7 @@ export default async function HomePage({ params }: Props) {
               <Link href={href("/outlets")} className={button("outline", "md", "mt-6")}>{h.allOutlets} <ArrowIcon /></Link>
             </>
           ) : (
-            <div className="mt-8 max-w-2xl rounded-2xl border border-line bg-paper p-6">
-              <p className="font-semibold">{h.outletsPendingTitle}</p>
-              <p className="mt-2 text-muted">{h.outletsPendingBody}</p>
-            </div>
+            <EmptyState className="mt-8" title={h.outletsPendingTitle}><p>{h.outletsPendingBody}</p></EmptyState>
           )}
         </div>
       </section>

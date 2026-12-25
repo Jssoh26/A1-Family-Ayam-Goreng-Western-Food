@@ -141,7 +141,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
       className={cx("sticky top-0 z-40 transition-[background-color,color,box-shadow] duration-300 ease-out",
         dark ? "bg-charcoal/95 text-cream shadow-[0_8px_30px_-12px_rgb(0_0_0/0.55)] backdrop-blur-md" : "bg-white text-charcoal shadow-[0_1px_0_0_rgb(29_26_22/0.08)]")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-yolk focus:px-3 focus:py-2 focus:text-charcoal">{t.common.skipToContent}</a>
-      <div className="safe-x mx-auto flex h-16 max-w-7xl items-center gap-2 sm:h-[4.5rem] sm:gap-4">
+      <div className="site-wrap flex h-16 items-center gap-2 sm:h-[4.5rem] sm:gap-4">
         {/* The resting look is unchanged. Hover (mouse) and keyboard focus: the badge tilts and swells a little and an underline grows under the name, like the links beside it. Press (touch or mouse): the whole logo dips slightly; the browser's grey tap flash is switched off because that dip is the feedback. */}
         <Link href={href("/")} onClick={onLogoClick} aria-label={t.common.homeAria}
           className="group flex min-h-11 min-w-0 flex-1 origin-left items-center gap-2.5 transition-[scale] duration-150 [-webkit-tap-highlight-color:transparent] active:scale-[0.97] sm:flex-none sm:gap-3">
@@ -190,7 +190,7 @@ export function SiteHeader({ instagram, facebook }: { instagram?: string | null;
       <div ref={panelRef} id="site-menu" role="region" aria-label={t.nav.panel} inert={!open || undefined}
         className={cx("absolute inset-x-0 top-full origin-top border-t border-white/10 bg-charcoal shadow-2xl transition-[opacity,translate,visibility] duration-300",
           open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0")}>
-        <div className="safe-x mx-auto max-h-[calc(100dvh-4rem)] max-w-7xl overflow-y-auto pt-3 pb-6 sm:pt-5 sm:pb-8">
+        <div className="site-wrap max-h-[calc(100dvh-4rem)] overflow-y-auto pt-3 pb-6 sm:pt-5 sm:pb-8">
           {/* Portrait phones (under 480px): the bar has no room for the language button, so the list is the first thing in the panel
               (at the bottom it could sit under the analytics notice on a short screen). From 480px the button is in the bar and the list is at the bottom. */}
           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 pb-3 text-sm text-cream/70 min-[480px]:hidden">{languages}</div>

@@ -153,17 +153,19 @@ export function OutletMap({ outlets, holidays, labels, className }: { outlets: M
             </button>
           );
         })}
-        {outlets.length > 1 && (
-          <button type="button" onClick={() => { if (map.current) { map.current.closePopup(); fitAll(map.current, outlets); } setActive(null); }}
-            className="rounded-full px-4 py-2 text-sm font-semibold text-leaf-deep hover:underline pointer-coarse:min-h-11">
-            {labels.showAll}
-          </button>
-        )}
       </div>
       <div className="relative">
         <div ref={box} role="region" aria-label={labels.region}
           className="a1-map h-[22rem] w-full overflow-hidden rounded-[var(--radius-card)] bg-cream-deep shadow-[var(--shadow-card)] ring-1 ring-black/5 sm:h-[28rem]" />
-        {tilesFailed && <p className="absolute inset-x-3 top-3 z-[500] rounded-xl bg-paper/95 px-3 py-2 text-sm shadow">{labels.tilesFailed}</p>}
+        {/* On the map itself, like its zoom buttons: on its own in the row above it wrapped onto a line by itself. */}
+        {outlets.length > 1 && (
+          <button type="button" onClick={() => { if (map.current) { map.current.closePopup(); fitAll(map.current, outlets); } setActive(null); }}
+            className="absolute right-3 top-3 z-10 rounded-full bg-paper px-4 py-2 text-sm font-semibold text-leaf-deep shadow-[var(--shadow-card)] ring-1 ring-line transition-colors hover:bg-charcoal hover:text-cream pointer-coarse:min-h-11">
+            {labels.showAll}
+          </button>
+        )}
+        {/* At the bottom, clear of the zoom buttons and of the pins' labels. */}
+        {tilesFailed && <p className="absolute inset-x-3 bottom-7 z-10 rounded-xl bg-paper/95 px-3 py-2 text-sm shadow">{labels.tilesFailed}</p>}
       </div>
       <p className="mt-2 text-xs text-muted">{labels.pinHint} {labels.attributionNote}</p>
     </div>

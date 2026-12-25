@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { MenuBoardBanner } from "@/components/site/MenuBoardBanner";
 import { Mascot } from "@/components/site/Mascot";
+import { PageHeader } from "@/components/site/PageHeader";
 import Link from "next/link";
 import { MenuBrowser } from "@/components/site/MenuBrowser";
 import { button } from "@/components/ui/styles";
@@ -24,18 +25,13 @@ export default async function MenuPage({ params, searchParams }: Props) {
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v.slice(0, 80) : "");
   const [{ categories, items }, notices, popularity] = await Promise.all([menuFor(locale), contentFor("notices", locale), getPublicPopularity()]);
   return (
-    <div className="safe-x mx-auto max-w-6xl pb-20 pt-10">
-      <header className="relative">
-        <div className="max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">{m.eyebrow}</p>
-          <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-charcoal sm:text-5xl">{m.title}</h1>
-          <p className="mt-3 text-lg text-muted">{m.pricesNote}</p>
-        </div>
-        {/* Decorative: the mascot beside the introduction on wide screens. */}
-        <Mascot src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="112px" blink helloDelay={600}
-          className="absolute right-4 top-0 hidden lg:block" imageClassName="size-28 rounded-full shadow-lg ring-4 ring-yolk/60" />
-      </header>
-
+    <>
+      {/* The picture is decorative: the mascot beside the introduction on wide screens. */}
+      <PageHeader eyebrow={m.eyebrow} title={m.title}
+        aside={<Mascot src="/brand/a1-family-ayam-goreng-logo-badge.webp" alt="" width={400} height={400} sizes="128px" blink helloDelay={600} imageClassName="size-32 rounded-full shadow-lg ring-4 ring-yolk/60" />}>
+        {m.pricesNote}
+      </PageHeader>
+      <div className="site-wrap pb-20">
       {items.length === 0 ? (
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           <figure className="overflow-hidden rounded-[var(--radius-card)] bg-charcoal">
@@ -49,7 +45,7 @@ export default async function MenuPage({ params, searchParams }: Props) {
           </div>
         </div>
       ) : (
-        <div className="mt-6">
+        <div className="mt-2 sm:mt-4">
           <MenuBrowser categories={categories} items={items} initialCat={one(sp.cat)} initialQuery={one(sp.q)}
             ranks={popularity.categoryRanks} rankedCategoryIds={popularity.rankedCategoryIds} />
         </div>
@@ -66,6 +62,7 @@ export default async function MenuPage({ params, searchParams }: Props) {
           <p><strong className="text-ink">{m.pricing} </strong>{notices.pricing}</p>
         </aside>
       )}
-    </div>
+      </div>
+    </>
   );
 }

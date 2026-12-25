@@ -197,6 +197,13 @@ body {
 .motion-loop.motion-loop { animation-play-state: paused; }
 [data-loop][data-on] .motion-loop { animation-play-state: running; }
 
+/* The lower edge of a dark band, scalloped like the awning of a food stall. It is drawn by the section BELOW the band, over its own top edge. */
+.awning-above { position: relative; --awning: var(--color-charcoal); }
+.awning-above::before {
+  content: ""; position: absolute; inset: -1px 0 auto; height: 0.875rem; pointer-events: none;
+  background: radial-gradient(circle at 50% 0, var(--awning) 0.84rem, transparent 0.875rem) 50% 0 / 1.75rem 0.875rem repeat-x;
+}
+
 /* ---------------------------------------------------------------------
    Hero kitchen (components/site/HeroKitchen.tsx): the mascot with a burger that builds itself and a sizzling pan beside it.
    Everything is transform and opacity. The burger builds once, as the page arrives (plain CSS, so it plays from the first frame);
@@ -205,9 +212,10 @@ body {
    --------------------------------------------------------------------- */
 /* One fixed-proportion box: everything inside is placed in percentages, so the picture looks the same at every size and the space is
    reserved before the mascot loads (no layout shift). On wide screens it is also kept short enough to fit the first screen. */
-.hero-stage-box { width: min(100%, 18rem); }
+/* Phones: as large as leaves room for the headline and the main button on the first screen, never under 15.25rem. */
+.hero-stage-box { width: min(100%, clamp(15.25rem, calc((100svh - 24.5rem) * 0.926), 17.5rem)); }
 @media (min-width: 640px) { .hero-stage-box { width: min(100%, 24rem); } }
-@media (min-width: 768px) { .hero-stage-box { width: min(100%, 30rem, max(18rem, calc((100svh - 13.5rem) * 0.926))); } }
+@media (min-width: 768px) { .hero-stage-box { width: min(100%, 36rem, max(18rem, calc((100svh - 13.5rem) * 0.926))); } }
 .hero-stage { position: relative; aspect-ratio: 100 / 108; }
 .hero-stage .hero-mascot { position: absolute; right: 0; bottom: 0; width: 88%; }
 .hero-stage .float-loop { --float-dy: -6px; }
@@ -472,9 +480,14 @@ html[data-motion="off"] .motion-knob { transform: none; background: var(--color-
 html[data-site] { scroll-padding-bottom: var(--notice-h, 0px); }
 #site-footer { padding-bottom: var(--notice-h, 0px); }
 
-/* The public site's one content column: the header, every section and the footer share these two edges. */
-.site-wrap { width: 100%; max-width: 72rem; margin-inline: auto; padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
-@media (min-width: 96rem) { .site-wrap { max-width: 80rem; } }
+/* The public site's one content column: the header, every section and the footer share these two edges. The content is up to 73rem wide
+   (80rem on big screens); 73rem is also the least the header needs for its links in Tamil, the longest language. */
+.site-wrap {
+  --edge: clamp(1rem, 2.6vw, 2.5rem);
+  width: 100%; max-width: calc(73rem + 2 * var(--edge)); margin-inline: auto;
+  padding-left: max(var(--edge), env(safe-area-inset-left)); padding-right: max(var(--edge), env(safe-area-inset-right));
+}
+@media (min-width: 96rem) { .site-wrap { max-width: calc(80rem + 2 * var(--edge)); } }
 
 .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 .safe-x { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }

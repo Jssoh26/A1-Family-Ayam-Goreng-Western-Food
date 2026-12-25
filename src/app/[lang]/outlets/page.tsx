@@ -2,7 +2,8 @@ import { OutletCard } from "@/components/site/OutletCard";
 import { OutletMap } from "@/components/site/OutletMap";
 import { OutletSelectable } from "@/components/site/OutletStatus";
 import { Reveal } from "@/components/site/Reveal";
-import { SectionHeading } from "@/components/site/SectionHeading";
+import { EmptyState } from "@/components/site/EmptyState";
+import { PageHeader } from "@/components/site/PageHeader";
 import { TrackedLink } from "@/components/site/Track";
 import { button } from "@/components/ui/styles";
 import { i18nFor, pageLocale } from "@/i18n/server";
@@ -26,21 +27,20 @@ export default async function OutletsPage({ params }: Props) {
   const mapOutlets = toMapOutlets(outlets, holidays, (o) => `#${o.slug}`, new Date(), t.hours);
   const hasMap = mapOutlets.length > 0;
   return (
-    <div className="safe-x mx-auto max-w-6xl pb-20 pt-10">
-      <SectionHeading as="h1" eyebrow={p.eyebrow} title={p.title}>{p.intro}</SectionHeading>
-
+    <>
+      <PageHeader eyebrow={p.eyebrow} title={p.title}>{p.intro}</PageHeader>
+      <div className="site-wrap pb-20 pt-8 sm:pt-12">
       {outlets.length === 0 ? (
-        <div className="mt-10 max-w-2xl rounded-2xl border border-line bg-paper p-8">
-          <h2 className="font-display text-2xl font-bold">{p.pendingTitle}</h2>
-          <p className="mt-3 text-muted">{p.pendingBody}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
+        <EmptyState title={p.pendingTitle}
+          actions={<>
             {info.facebook && <TrackedLink event="social_click" href={info.facebook} className={button("primary", "md")}>{p.facebookUpdates}</TrackedLink>}
             {info.instagram && <TrackedLink event="social_click" href={info.instagram} className={button("outline", "md")}>Instagram</TrackedLink>}
-          </div>
-        </div>
+          </>}>
+          <p>{p.pendingBody}</p>
+        </EmptyState>
       ) : (
         <>
-          <div className={`mt-10 grid gap-8 ${hasMap ? "lg:grid-cols-[1.15fr_1fr]" : ""}`}>
+          <div className={`grid gap-6 sm:gap-8 ${hasMap ? "lg:grid-cols-[1.15fr_1fr]" : ""}`}>
             {hasMap && (
               <div className="lg:sticky lg:top-24 lg:self-start">
                 <OutletMap outlets={mapOutlets} holidays={holidays} labels={mapLabels(t)} />
@@ -60,6 +60,7 @@ export default async function OutletsPage({ params }: Props) {
           <p className="mt-4 text-xs text-muted">{p.mapNote}</p>
         </>
       )}
-    </div>
+      </div>
+    </>
   );
 }

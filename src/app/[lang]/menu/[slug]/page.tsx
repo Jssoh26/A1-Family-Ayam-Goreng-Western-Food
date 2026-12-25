@@ -55,17 +55,17 @@ export default async function MenuItemPage({ params }: Props) {
     ...(item.price ? { offers: { "@type": "Offer", price: item.promoPrice ?? item.price, priceCurrency: "SGD", availability: item.isAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" } } : {}),
   };
   return (
-    <article className="safe-x mx-auto max-w-5xl pb-20 pt-8">
+    <article className="site-wrap pb-20 pt-8">
       <script type="application/ld+json" nonce={h.get("x-nonce") ?? undefined} dangerouslySetInnerHTML={jsonLd(ld)} />
       <ItemViewTracker menuItemId={item.id} />
       <nav aria-label={d.breadcrumb} className="text-sm text-muted">
         <Link href={href("/menu")} className="hover:underline">{d.menu}</Link> <span aria-hidden>/</span> <span>{item.categoryName}</span>
       </nav>
-      <div className="mt-6 grid gap-8 md:grid-cols-2">
+      <div className="mt-6 grid gap-8 md:grid-cols-2 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
         <FoodImage image={item.image} name={item.name} className="aspect-square rounded-[var(--radius-card)] shadow-[var(--shadow-card)]" priority sizes="(max-width: 768px) 100vw, 50vw" labels={t.food} />
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-chili">{item.categoryName}</p>
-          <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-charcoal">{item.name}</h1>
+          <h1 className="mt-2 font-display text-4xl leading-[1.1] font-bold tracking-tight text-balance text-charcoal sm:text-5xl">{item.name}</h1>
           {item.nameZh && <p className="mt-1 text-xl text-muted" lang="zh">{item.nameZh}</p>}
           <div className="mt-5 flex items-center gap-3 text-xl"><PriceTag price={item.price} promoPrice={item.promoPrice} labels={t.menu} /></div>
           {item.outletNotes.length > 0 && (
@@ -93,7 +93,7 @@ export default async function MenuItemPage({ params }: Props) {
             {related.map((r) => (
               <li key={r.id}>
                 <Link href={href(`/menu/${r.slug}`)} className="group block overflow-hidden rounded-2xl bg-paper shadow-[var(--shadow-card)]">
-                  <FoodImage image={r.image} name={r.name} className="aspect-[4/3]" labels={t.food} />
+                  <FoodImage image={r.image} name={r.name} className="aspect-[4/3]" sizes="(min-width: 640px) 33vw, 100vw" labels={t.food} />
                   <p className="p-4 font-semibold">{r.name}</p>
                 </Link>
               </li>

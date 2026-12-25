@@ -28,7 +28,7 @@ export function GrabFoodCta({ url, listing, l = GRAB_LABELS }: { url: string | n
   if (!url) return null;
   return (
     <section aria-labelledby="grabfood-heading" className="border-t border-line/70 bg-cream-deep/60">
-      <div className="safe-x mx-auto flex max-w-6xl flex-col gap-6 py-10 sm:py-12 md:flex-row md:items-center md:justify-between">
+      <div className="site-wrap flex flex-col gap-6 py-10 sm:py-12 md:flex-row md:items-center md:justify-between">
         <div className="flex items-start gap-4 sm:gap-5">
           <span className="mt-1 inline-flex shrink-0 items-center rounded-2xl bg-white px-3 py-2.5 shadow-sm ring-1 ring-line/70">
             <Image src="/brand/partners/grab-logo.webp" alt={l.logoAlt} width={245} height={96} className="h-7 w-auto sm:h-8" />

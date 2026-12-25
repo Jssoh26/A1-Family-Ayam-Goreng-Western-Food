@@ -92,7 +92,7 @@ describe("home page hero", () => {
   });
 
   it("keeps the text at the top on wide screens, so a taller picture never pushes the buttons down the first screen", () => {
-    const grid = home.slice(home.indexOf('id="hero"')).match(/<div className="safe-x[^"]*grid[^"]*"/)?.[0] ?? "";
+    const grid = home.slice(home.indexOf('id="hero"')).match(/<div className="site-wrap[^"]*grid[^"]*"/)?.[0] ?? "";
     expect(grid).toContain("items-center"); // centred beside a shorter picture on tablets
     expect(grid).toContain("lg:items-start"); // top-aligned once the picture can be the taller one
   });

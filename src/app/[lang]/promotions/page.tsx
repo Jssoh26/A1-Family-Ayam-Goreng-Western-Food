@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CopyCode } from "@/components/site/CopyCode";
-import { SectionHeading } from "@/components/site/SectionHeading";
+import { EmptyState } from "@/components/site/EmptyState";
+import { PageHeader } from "@/components/site/PageHeader";
 import { button } from "@/components/ui/styles";
 import { formatSGD } from "@/lib/money";
 import { promotionsFor } from "@/lib/localize";
@@ -28,17 +29,13 @@ export default async function PromotionsPage({ params }: LangProps) {
   const sgDate = (iso: string) => dtf.format(new Date(iso));
   const promos = await promotionsFor(locale);
   return (
-    <div className="safe-x mx-auto max-w-6xl pb-20 pt-10">
-      <SectionHeading as="h1" eyebrow={m.eyebrow} title={m.title}>{m.intro}</SectionHeading>
-
+    <>
+      <PageHeader eyebrow={m.eyebrow} title={m.title}>{m.intro}</PageHeader>
+      <div className="site-wrap pb-20 pt-8 sm:pt-12">
       {promos.length === 0 ? (
-        <div className="mt-10 max-w-xl rounded-2xl border border-line bg-paper p-6">
-          <p className="font-semibold">{m.none}</p>
-          <p className="mt-2 text-muted">{m.noneBody}</p>
-          <Link href={href("/menu")} className={button("primary", "md", "mt-5")}>{m.browseMenu}</Link>
-        </div>
+        <EmptyState title={m.none} actions={<Link href={href("/menu")} className={button("primary", "md")}>{m.browseMenu}</Link>}><p>{m.noneBody}</p></EmptyState>
       ) : (
-        <ul className="mt-10 grid gap-6 md:grid-cols-2">
+        <ul className="grid gap-6 md:grid-cols-2">
           {promos.map((p) => (
             <li key={p.id} className="flex flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)]">
               <div className="bg-charcoal px-6 py-5 text-cream">
@@ -72,14 +69,15 @@ export default async function PromotionsPage({ params }: LangProps) {
         </ul>
       )}
 
-      <section className="mt-14 rounded-2xl bg-cream-deep p-6 sm:p-8" aria-labelledby="how">
+      <section className="mt-10 rounded-[var(--radius-card)] bg-cream-deep p-6 sm:mt-14 sm:p-8" aria-labelledby="how">
         <h2 id="how" className="font-display text-2xl font-bold">{m.howTitle}</h2>
-        <ol className="mt-4 grid gap-4 sm:grid-cols-4">
+        <ol className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {m.steps.map((s, i) => (
-            <li key={i} className="rounded-xl bg-paper p-4 text-sm"><span className="font-display text-2xl font-bold text-chili">{i + 1}</span><p className="mt-1">{s}</p></li>
+            <li key={i} className="flex items-baseline gap-4 rounded-xl bg-paper p-4 text-sm lg:block"><span className="font-display text-2xl font-bold text-chili">{i + 1}</span><p className="text-pretty lg:mt-1">{s}</p></li>
           ))}
         </ol>
       </section>
-    </div>
+      </div>
+    </>
   );
 }
