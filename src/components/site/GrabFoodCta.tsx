@@ -44,7 +44,7 @@ export function GrabFoodCta({ url, listing, l = GRAB_LABELS }: { url: string | n
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-2 md:max-w-xs md:items-end md:text-right">
-          <TrackedLink event="order_click" href={url}
+          <TrackedLink event="order_click" href={url} data-magnet
             className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-leaf-deep px-6 font-semibold text-white shadow-[var(--shadow-card)] transition-colors hover:bg-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-charcoal">
             {l.button}<ExternalIcon className="size-4" /><span className="sr-only"> {l.newTab}</span>
           </TrackedLink>

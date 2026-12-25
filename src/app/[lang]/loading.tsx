@@ -1,11 +1,10 @@
 "use client";
+import { usePathname } from "next/navigation";
+import { PageSkeleton } from "@/components/site/PageSkeleton";
 import { useI18n } from "@/i18n/client";
+import { splitLocale } from "@/i18n/config";
 
 export default function Loading() {
   const { t } = useI18n();
-  return (
-    <div className="flex min-h-[100dvh] items-start justify-center pt-[30dvh]" role="status" aria-label={t.common.loading}>
-      <span className="size-10 animate-spin rounded-full border-4 border-yolk border-t-charcoal" />
-    </div>
-  );
+  return <PageSkeleton path={splitLocale(usePathname()).path} label={t.common.loading} />;
 }

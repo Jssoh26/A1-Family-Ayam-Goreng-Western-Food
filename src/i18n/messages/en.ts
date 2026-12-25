@@ -359,6 +359,14 @@ export const en = {
     privacy: "Privacy Policy",
     send: "Send message",
     sending: "Sending…",
+    // Beside a field that needs another look (lib/contact-fields.ts); the server checks the same things again.
+    hint: {
+      name: "Please enter your name.",
+      email: "Please enter a full email address, like name@example.com.",
+      phone: "Please use only digits, spaces, brackets, + and -.",
+      message: "Please write at least 10 characters.",
+      consent: "Please tick this box so that we may reply to you.",
+    },
     result: {
       sent: "Thank you! We’ve received your message and will get back to you as soon as we can.",
       wait: "Please wait a moment and try sending again.",

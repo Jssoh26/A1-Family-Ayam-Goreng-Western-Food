@@ -91,8 +91,8 @@ export default async function MenuItemPage({ params }: Props) {
           <h2 id="related" className="font-display text-2xl font-bold">{fmt(d.more, { category: locale === "en" ? item.categoryName.toLowerCase() : item.categoryName })}</h2>
           <ul className="mt-5 grid gap-4 sm:grid-cols-3">
             {related.map((r) => (
-              <li key={r.id}>
-                <Link href={href(`/menu/${r.slug}`)} className="group block overflow-hidden rounded-2xl bg-paper shadow-[var(--shadow-card)]">
+              <li key={r.id} className="card-cell">
+                <Link href={href(`/menu/${r.slug}`)} data-cursor="card" className="card-lift group block h-full overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)]">
                   <FoodImage image={r.image} name={r.name} className="aspect-[4/3]" sizes="(min-width: 640px) 33vw, 100vw" labels={t.food} />
                   <p className="p-4 font-semibold">{r.name}</p>
                 </Link>

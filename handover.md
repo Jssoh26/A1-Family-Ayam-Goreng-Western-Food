@@ -59,6 +59,9 @@ The owner's brief for this round, "Visual enhancement, 3D experience, applicatio
 | 25 Dec | **The analytics notice no longer covers the end of the footer.** Its height is measured and the footer keeps that much room free while it is open; keyboard focus is scrolled clear of it too | `ConsentBanner`, `globals.css` (`--notice-h`) | Yes: phone and laptop |
 | 25 Dec | **Layout: everything shares two edges.** Header, content and footer line up at every width (`.site-wrap`: up to 73rem of content, 80rem on big screens). Inner pages open the same way, empty lists look the same. The home page lost two screenfuls of empty space (Heritage, Reviews), dark bands end like a stall's awning, the first phone screen holds the whole message and both buttons. Dishes stand two to a row on phones; dishes without a photo show an empty plate, and Chef's Picks with a photo come first. "Show both outlets" sits on the map and a map notice no longer covers the zoom buttons | `globals.css` (`.site-wrap`, `.awning-above`, `.hero-stage-box`), `PageHeader` (new), `EmptyState` (new), `SectionHeading`, `Sentences` (`WholeWords`), `FoodImage`, `SiteHeader`, `GrabFoodCta`, `MenuBrowser`, `OutletMap`, `OutletCard`, `LegalPage`, all public pages | Yes: 212 browser tests around it, pictures at nine sizes, Tamil and English |
 | 25 Dec | **The hero burger is a real 3D object.** The drawing builds itself as before; about half a second after it has finished, the same burger takes over in 3D without a visible change, opens and turns once, looks towards the mouse, comes apart as the page is scrolled and makes a quarter turn with each hop. Same six layers, same colours, same line. It is also larger than before (45 % of the picture instead of 38 %) | `HeroBurger` (new: decides whether and when), `burger3d/` (new: `geometry` shapes, `toon` paint, `Burger` layers, `BurgerScene` movement), `src/lib/webgl.ts` (new), `src/lib/gsap.ts` (new), `HeroKitchen`, `globals.css` (`.kb-box`, `.kb-3d`) | Yes: 12 new browser tests that read the real pixels, 18 new unit tests |
+| 25 Dec | **Things lean towards the mouse.** Dish cards turn their face to the pointer (up to 5 degrees, real depth), the four main buttons lean up to 9 px, and a warm lamp travels with the mouse over the dark Our Journey band. Mouse only, off with motion, no download: `CursorFollower` hands the numbers to the stylesheet, whose transitions do the smoothing. The cursor ring now moves at the same pace on 60 and 144 Hz screens. Related dishes got the same card behaviour as the menu | `src/lib/pointer-effects.ts` (new), `CursorFollower`, `globals.css` (`.card-cell`, `.card-lift`, `[data-magnet]`, `.lamp`), `MenuBrowser`, `GrabFoodCta`, home and dish pages | Yes: 6 browser tests, 7 unit tests |
+| 25 Dec | **The outline of the next page is there at once**, instead of a spinner on white. Dark pages stay dark while they load. Found on the way: from the menu to a dish nothing happened on screen until the dish had arrived (2.6 s with a slow answer, also before this round); it now reacts in 0.2 s or less | `PageSkeleton` (new), `[lang]/loading.tsx`, `[lang]/menu/loading.tsx` (new) | Yes: 3 browser tests with slowed answers |
+| 25 Dec | **The contact form helps while it is filled in.** A slip is explained beside its field when the visitor leaves it or presses Send, and the note goes away the moment it is right; finished fields get a small tick; Singapore numbers are grouped (+65 9123 4567). Screen readers hear the same. The server still checks everything and alone decides | `src/lib/contact-fields.ts` (new), `ContactForm`, four message files (`contact.hint`) | Yes: 6 browser tests (the first that really send an enquiry), 9 unit tests that compare the form's checks with the server's |
 
 Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar (commit `194634c`), was released on 21 December 2026.
 
@@ -74,7 +77,7 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | 2 | Footer rebuilt around it: balanced columns, clean language list, the switch in the bottom bar, back to top | **done** |
 | 3 | One page width for header, content and footer; remove large empty bands; phone hero with both buttons on the first screen; calmer Journey heading gap; consistent page headers; better empty states | **done** |
 | 4 | The hero's drawn burger becomes a real 3D burger in the same cartoon style: it turns towards the pointer and opens as you scroll | **done** |
-| 5 | Small interactions: tilting dish cards, magnetic main buttons, warm light on the Journey band, page skeletons, help while filling in the contact form | planned |
+| 5 | Small interactions: tilting dish cards, magnetic main buttons, warm light on the Journey band, page skeletons, help while filling in the contact form | **done** |
 | 6 | Privacy: enquiry clean-up that matches the policy, a control to change the analytics choice, updated policy pages | planned |
 | 7 | Full test run, pictures at every size, documents finished | planned |
 
@@ -97,6 +100,8 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | 25 Dec | 3D burger, first try: the quarter turn never happened | The script listened below the element that sends the "bounce repeats" event. Fixed, and a test now waits for a real hop |
 | 25 Dec | 3D burger, first try: its download started while the drawing was still building itself, which could make the drawing stutter on slow phones | It now waits until the drawing has finished, and builds its shapes in small steps |
 | 25 Dec | 3D burger, tests: three of the first twelve failed | The tests took the short pause before the greeting for the burger being at rest. Corrected in the tests |
+| 25 Dec | Small interactions, first version: two flaws found by reading the code again | The outline's fade-in would have made its faint blocks solid for a moment; and a note appearing under a field while "Send" is being pressed would have pushed the button away and lost the press. Both fixed; the second has a test that presses slowly |
+| 25 Dec | Small interactions, tests: three of 15 failed twice | First explanation (the page was still settling) was wrong. Measuring showed the pointer had been aimed at the empty corner beside a rounded button and at things below the visible screen. The tests now bring things into view first; the site needed no change |
 | 25 Dec | The ready-made `<Canvas>` of `@react-three/fiber` | Works, but pulls in all of three.js: 245 KB compressed instead of 186 KB. The scene is mounted with `createRoot` instead, and only the parts it uses are registered |
 | 25 Dec | Opening Singapore Statutes Online and the PDPC website directly to read the law in full | **Not possible from this environment** (its network only allows certain sites). The rules in section 8 were taken from search results that quote those official pages. They are marked "excerpt" and the full text should be opened before relying on exact wording |
 | 24 Dec | Speech recognition models from two usual download sites, to transcribe the videos | Blocked. A model published on GitHub worked, so all five videos were heard as well as watched |
@@ -115,6 +120,8 @@ Earlier rounds (all live): see `PROJECT_LOG.md`. The last one, the admin sidebar
 | **3D is skipped** when motion is off, the visitor saves data, the phone reports 2 GB of memory or less, WebGL 2 is missing or done in software, or more than half of the greeting's frames take over 90 ms | The drawing is a complete picture on its own; a slide show is worse than a drawing | Browsers do not all report memory or data saving |
 | **The burger draws only when something moves** | A picture at rest costs no battery. The hop turns it for about one second in every five while the hero is on screen; off screen nothing runs | |
 | **GSAP only where movement must be able to change its mind** (pointer, 3D pose), always loaded after the page, always through `src/lib/gsap.ts` | Entrances and hover effects are cheaper in the stylesheet, and one owner per element avoids fights. GSAP's clock is told to stop quickly so a page at rest asks for no frames | GSAP's licence is free for commercial sites like this one but is not an open-source licence |
+| **Cards, buttons and the lamp do not use GSAP** | The stylesheet's own transitions already follow a moving target and can change their mind, so every page is spared a 27 KB download | |
+| **The contact form has its own few lines of checks** instead of sending the server's validation library to every phone | A courtesy should not cost a download. A unit test runs the same samples through both, so they cannot drift apart | Two places to change if a rule changes |
 | **One column of 73rem for header, content and footer** | 73rem is the least the navigation needs in Tamil, the longest language | |
 | **Two dishes per row on phones** | Four of the six home dishes have no photo yet; one per row made the page very long | Names wrap to two or three lines on 320 px |
 | **The five packages the owner listed are installed** (`gsap`, `@gsap/react`, `three`, `@react-three/fiber`, `@react-three/drei`), plus `@types/three` for development | The owner asked for them. Only the parts used are imported, and only where needed | More packages to keep updated |
@@ -263,7 +270,7 @@ See `PROJECT_LOG.md` section 5 for the setup. The browser tests can run as three
 
 1. `admin-flow admin-nav security public responsive`
 2. `header hero logo-home parity burger3d`
-3. `menu-tabs motion motion-switch`
+3. `menu-tabs motion motion-switch interactions`
 
 Stop and restart the server after a new build; the tests reuse a running one without checking its age.
 
@@ -287,6 +294,8 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 3. Ask the owner for permission before moving `main`.
 
 ## 12. Last updated
+
+**25 December 2026 (night):** step 5 (small interactions) is finished and tested. Next: step 6, privacy.
 
 **25 December 2026 (evening):** steps 3 (layout) and 4 (3D burger) are finished and tested. Next: step 5, small interactions, then the privacy work.
 

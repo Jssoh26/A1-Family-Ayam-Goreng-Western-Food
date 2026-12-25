@@ -262,19 +262,23 @@ body {
 .kp-toss { transform-box: fill-box; transform-origin: 50% 50%; animation: kp-toss 4.8s linear infinite; }
 
 /* ---------------------------------------------------------------------
-   Dish cards (menu list, home "most popular"): lift on hover, a soft light that follows the mouse (set by CursorFollower, mouse only),
-   and a light press. Hover effects only apply where there is a real hover (not on touch).
+   Dish cards (menu list, home "most popular", related dishes): on hover they lift and turn their face towards the mouse (--tilt-x / --tilt-y),
+   with a soft light under it (--mx / --my; all four set by CursorFollower, mouse only), and a light press. Hover effects only apply where
+   there is a real hover (not on touch).
+   The cell around the card gives it depth and holds the hover as well: it stays put while the card moves, so a pointer resting on the card's
+   very edge cannot make it flicker.
    --------------------------------------------------------------------- */
+.card-cell { perspective: 56rem; }
 .card-lift { position: relative; transition: transform var(--dur-base) var(--ease-brand), box-shadow var(--dur-base) var(--ease-brand); }
 .card-lift::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--dur-base) var(--ease-std);
   background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgb(255 210 63 / 0.18), transparent 65%);
 }
 @media (hover: hover) {
-  .card-lift:hover { transform: translateY(var(--lift)); box-shadow: var(--shadow-lift); }
+  .card-lift:hover, :where(.card-cell:hover) > .card-lift { transform: translateY(var(--lift)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); box-shadow: var(--shadow-lift); }
   .card-lift:hover::after { opacity: 1; }
 }
-.card-lift:active { transform: translateY(-1px) scale(0.995); transition-duration: var(--dur-fast); }
+.card-lift:active { transform: translateY(-1px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(0.995); transition-duration: var(--dur-fast); }
 
 /* ---------------------------------------------------------------------
    Our Journey timeline (components/site/JourneyTimeline.tsx).
@@ -419,6 +423,26 @@ html[data-motion="off"] {
 
 /* Buttons on the public site rise a couple of pixels on hover (a press still squeezes them, see ui/styles.ts). The admin keeps its own, calmer buttons. */
 @media (hover: hover) { html[data-site] .btn:not(:disabled):hover { transform: translateY(-2px); } }
+/* The main buttons ([data-magnet]) also lean a few pixels towards the mouse and settle back when it leaves (--pull-x / --pull-y from
+   CursorFollower). `translate` belongs to this effect alone: the rise uses transform and the press uses scale, so none of them fight. */
+@media (hover: hover) and (pointer: fine) {
+  [data-magnet] {
+    transition: translate var(--dur-base) var(--ease-brand), transform var(--dur-fast) var(--ease-std), scale var(--dur-fast) var(--ease-std),
+      background-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
+  }
+  [data-magnet]:hover { translate: var(--pull-x, 0) var(--pull-y, 0); }
+}
+
+/* A lamp over a dark band ([data-lamp], Our Journey): a warm light that travels with the mouse, like holding a lamp to old photographs. One fixed
+   gradient that is moved by transform (CursorFollower), so nothing is repainted. It lies behind the text and exists for a mouse only. */
+.lamp { display: none; position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; opacity: 0; transition: opacity var(--dur-slow) var(--ease-std); }
+.lamp-light {
+  position: absolute; left: -24rem; top: -24rem; width: 48rem; height: 48rem;
+  background: radial-gradient(closest-side, rgb(255 210 63 / 0.2), rgb(255 210 63 / 0.08) 48%, transparent);
+}
+@media (hover: hover) and (pointer: fine) { .lamp { display: block; } }
+[data-lit] > .lamp { opacity: 1; }
+[data-lit] > .lamp > .lamp-light { will-change: transform; }
 
 /* Review stars fill in one after another when their card is revealed (the rating is also in the text and the aria-label). */
 .reveal.is-armed [data-stars] > svg { opacity: 0; transform: scale(0.6); }
@@ -460,6 +484,8 @@ html[data-site] div:has(> :is(input, select, textarea):focus-visible) > label.bl
 /* A loading placeholder that pulses a few times (5 × 2s) and then rests, so a stalled third-party embed never animates for ever. */
 @keyframes skeleton-pulse { 50% { opacity: 0.5; } }
 .skeleton-pulse { animation: skeleton-pulse 2s var(--ease-std) 5; }
+/* The outline of a page that is on its way (components/site/PageSkeleton.tsx). It waits a moment before it appears, so a page that is quick never flashes it. */
+.page-block { animation: fade var(--dur-base) var(--ease-std) 140ms backwards, skeleton-pulse 2s var(--ease-std) 800ms 5; }
 
 /* The "Motion & 3D" switch in the footer (components/site/MotionSwitch.tsx). `data-motion` decides which side it shows. */
 html:not([data-motion]) .motion-switch { display: none; } /* no JavaScript: nothing to switch */
@@ -521,6 +547,9 @@ html[data-motion="off"] {
   .reveal.is-armed [data-deco] { rotate: var(--deco-rot, 0deg) !important; scale: 1 !important; }
   [data-parallax] { transform: none !important; }
   .float-loop, .motion-loop, .mascot-blink, .mascot-hello { animation: none !important; }
+  .card-lift, .card-lift:is(:hover, :active) { transform: none !important; }
+  [data-magnet] { translate: none !important; }
+  .lamp { display: none; }
 }
 /* Where nobody has given that answer (a browser with JavaScript off, or the page shown when everything else has failed), the device's setting
    decides by itself. Nothing is hidden, looped or moved by a script there, so switching off animations, transitions and smooth scrolling is

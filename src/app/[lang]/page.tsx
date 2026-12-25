@@ -126,10 +126,10 @@ export default async function HomePage({ params }: Props) {
             </h1>
             {hero?.subheadline && <p style={sIndex(2)} lang={enLang("subheadline")} className="hero-item mt-4 max-w-xl leading-relaxed text-pretty text-cream/85 sm:mt-6 sm:text-xl md:max-lg:text-lg">{hero.subheadline}</p>}
             <div style={sIndex(3)} className="hero-item mt-5 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
-              <Link href={href("/menu")} className={button("yolk", "lg", "hero-cta max-sm:px-5")}>
+              <Link href={href("/menu")} data-magnet className={button("yolk", "lg", "hero-cta max-sm:px-5")}>
                 {primaryCta} <ArrowIcon />
               </Link>
-              <Link href={href("/our-story")} className={button("outline", "lg", "hero-cta max-sm:px-5 border-cream/70 text-cream hover:bg-cream hover:text-charcoal")}>
+              <Link href={href("/our-story")} data-magnet className={button("outline", "lg", "hero-cta max-sm:px-5 border-cream/70 text-cream hover:bg-cream hover:text-charcoal")}>
                 {secondaryCta}
               </Link>
             </div>
@@ -202,7 +202,7 @@ export default async function HomePage({ params }: Props) {
           {showcase.length ? (
             <ol className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-3">
               {showcase.map(({ item, rank, pick }, i) => (
-                <Reveal as="li" key={item.id} index={i} cols={3}>
+                <Reveal as="li" key={item.id} index={i} cols={3} className="card-cell">
                   <TrackedLink event="featured_click" data={{ menuItemId: item.id }} data-cursor="card" href={href(`/menu/${item.slug}`)} className="card-lift group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-paper shadow-[var(--shadow-card)]">
                     <div className="relative">
                       <FoodImage image={item.image} name={item.name} className="aspect-[4/3]" labels={t.food} />
@@ -259,7 +259,7 @@ export default async function HomePage({ params }: Props) {
               <h2 id="promo-title" className="font-display text-3xl font-bold text-charcoal">{promos[0].name}</h2>
               {promos[0].description && <p className="mt-1 max-w-xl text-charcoal/80">{promos[0].description}</p>}
             </div>
-            <TrackedLink event="promotion_click" data={{ promotionId: promos[0].id }} href={href("/promotions")} className={button("primary", "lg")}>
+            <TrackedLink event="promotion_click" data={{ promotionId: promos[0].id }} data-magnet href={href("/promotions")} className={button("primary", "lg")}>
               {promos.length > 1 ? fmt(h.viewPromotions, { n: promos.length }) : h.viewPromotion} <ArrowIcon />
             </TrackedLink>
           </div>
@@ -268,7 +268,8 @@ export default async function HomePage({ params }: Props) {
 
       {/* ---------------- Our journey ---------------- */}
       {heritage.timeline.length > 0 && (
-        <section id="journey" className="screen-section overflow-x-clip bg-charcoal py-16 text-cream sm:py-24" aria-labelledby="journey-title">
+        <section id="journey" data-lamp className="screen-section relative isolate overflow-x-clip bg-charcoal py-16 text-cream sm:py-24" aria-labelledby="journey-title">
+          <div className="lamp" aria-hidden><div className="lamp-light" /></div>
           <div className="site-wrap">
             <Reveal className="mx-auto max-w-3xl text-center">
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-yolk">{h.journeyEyebrow}</p>

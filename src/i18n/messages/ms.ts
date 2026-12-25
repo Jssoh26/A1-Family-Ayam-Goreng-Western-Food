@@ -364,6 +364,13 @@ export const ms: DeepPartial<Messages> = {
     privacy: "Dasar Privasi",
     send: "Hantar mesej",
     sending: "Menghantar…",
+    hint: {
+      name: "Sila masukkan nama anda.",
+      email: "Sila masukkan alamat e-mel yang lengkap, seperti name@example.com.",
+      phone: "Sila gunakan angka, ruang, kurungan, + dan - sahaja.",
+      message: "Sila tulis sekurang-kurangnya 10 aksara.",
+      consent: "Sila tandakan kotak ini supaya kami boleh membalas anda.",
+    },
     result: {
       sent: "Terima kasih! Kami telah menerima mesej anda dan akan membalas secepat mungkin.",
       wait: "Sila tunggu sebentar dan cuba hantar semula.",

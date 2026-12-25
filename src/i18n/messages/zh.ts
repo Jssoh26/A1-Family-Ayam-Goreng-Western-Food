@@ -364,6 +364,13 @@ export const zh: DeepPartial<Messages> = {
     privacy: "隐私政策",
     send: "发送留言",
     sending: "发送中…",
+    hint: {
+      name: "请填写您的姓名。",
+      email: "请填写完整的电邮地址，例如 name@example.com。",
+      phone: "请只使用数字、空格、括号、+ 和 -。",
+      message: "请至少写 10 个字符。",
+      consent: "请勾选此项，我们才能回复您。",
+    },
     result: {
       sent: "谢谢你！我们已收到你的留言，会尽快回复。",
       wait: "请稍等片刻再试一次。",
