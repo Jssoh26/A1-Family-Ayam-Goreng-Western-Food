@@ -403,6 +403,8 @@ Stop and restart the server after a new build; the tests reuse a running one wit
 
 **27 December 2026, Singapore time (release of one correction):** the owner approved publishing the button that grows with its words (`ConsentBanner.tsx`, section 5, 26 Dec), and `main` moved forward to it, together with the notes written since. Nothing else in the site changed; no SQL and no new environment variable. Instant Rollback now leads back to `e218173`, the release of 26 December, no longer to the version before round 6.
 
+Checked on the live site right after (`a4d7ac8`), read only, one page after another, nothing refused: the button at 320 and 360 px on a touch phone in four languages, 8 of 8 (it is now up to 69 px high where it was fixed at 44), also looked at in pictures; then the whole check of 26 December again at 390 and 1366 px, 38 of 38. Not checked: the same gaps as on 26 December (a real phone, Safari, Firefox, Instagram's pictures, the signed-in admin).
+
 **26 December 2026, Singapore time (release):** the owner approved round 6 and `main` was moved forward to it, which makes Vercel publish it. From now on the daily clean-up (between 03:00 and 04:00 Singapore time) follows the Privacy Policy: enquiries go 2 years after their last update, voucher phone codes 12 months after a promotion ended. The site is only weeks old, so nothing is due yet.
 
 Checked on the live site afterwards, read only, in Chromium, one screen size at a time:
